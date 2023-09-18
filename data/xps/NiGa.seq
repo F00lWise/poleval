@@ -1,0 +1,1381 @@
+[Sequence]
+RunMode=Add Dimension
+Normal=0
+CFS=67
+CIS=68
+Number of Sweeps=-1
+Confirm=0
+Set Monochromator=0
+Number of Regions=32
+Calibrate Offset=0
+
+[CFS 67]
+startEnergy=4595.600000
+stopEnergy=4595.600000
+stepCount=1
+
+[CIS 68]
+startEnergy=4595.600000
+stopEnergy=4595.600000
+stepCount=1
+
+[Spectrum]
+Spectrum Base File Name=
+User=Stockholm University
+Sample=Pt111
+Location=POLARIS
+Number of Comment Lines=1
+Comments0=
+Spectrum Base Directory=D:\Data\2023_03_08_Pt111_CH2CH2_H2\
+Spectrum Name Format=%N%R
+Spectrum File Extension=.pxt,.ibw,.txt
+DateTime Name=0
+Sort by User=0
+Sort by Sample=0
+Autosave=1
+SaveAfter=2
+
+[Region 0]
+Special Region=0
+Name=Survey
+Lens Mode=T_HiPPHAXPES
+Pass Energy=50
+Excitation Energy=5996.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3496.4
+High Energy=6004.4
+Energy Step=1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=137
+CIS=138
+
+[CFS 137]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 138]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 1]
+Special Region=0
+Name=Survey
+Lens Mode=T_HiPPHAXPES
+Pass Energy=200
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=2096.4
+High Energy=4604.4
+Energy Step=1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=69
+CIS=70
+
+[CFS 69]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 70]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 2]
+Special Region=0
+Name=S1s
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=2106.4
+High Energy=2136.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=71
+CIS=72
+
+[CFS 71]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 72]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 3]
+Special Region=0
+Name=Si1s
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=2745.4
+High Energy=2762.4
+Energy Step=0.2
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=73
+CIS=74
+
+[CFS 73]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 74]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 4]
+Special Region=0
+Name=C1s_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4300.4
+High Energy=4315.4
+Energy Step=0.1
+Step Time=86
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=75
+CIS=76
+
+[CFS 75]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 76]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 5]
+Special Region=0
+Name=Si1s_fast
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=2745.4
+High Energy=2762.4
+Energy Step=0.2
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=77
+CIS=78
+
+[CFS 77]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 78]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 6]
+Special Region=0
+Name=Si1s_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=2745.4
+High Energy=2762.4
+Energy Step=0.2
+Step Time=286
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=79
+CIS=80
+
+[CFS 79]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 80]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 7]
+Special Region=0
+Name=Ni2p
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3737
+High Energy=3748
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=81
+CIS=82
+
+[CFS 81]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 82]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 8]
+Special Region=0
+Name=Ni2p_fast
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3737
+High Energy=3748
+Energy Step=0.1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=83
+CIS=84
+
+[CFS 83]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 84]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 9]
+Special Region=0
+Name=Ni2p_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3737
+High Energy=3748
+Energy Step=0.1
+Step Time=114
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=85
+CIS=86
+
+[CFS 85]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 86]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 10]
+Special Region=0
+Name=Ga2p
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3472
+High Energy=3485
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=87
+CIS=88
+
+[CFS 87]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 88]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 11]
+Special Region=0
+Name=Ga2p_fast
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3472
+High Energy=3485
+Energy Step=0.1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=89
+CIS=90
+
+[CFS 89]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 90]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 12]
+Special Region=0
+Name=Ga2p_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3472
+High Energy=3485
+Energy Step=0.1
+Step Time=214
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=91
+CIS=92
+
+[CFS 91]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 92]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 13]
+Special Region=0
+Name=O1s
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4054.4
+High Energy=4069.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=93
+CIS=94
+
+[CFS 93]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 94]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 14]
+Special Region=0
+Name=O1s_fast
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4054.4
+High Energy=4069.4
+Energy Step=0.1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=95
+CIS=96
+
+[CFS 95]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 96]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 15]
+Special Region=0
+Name=O1s_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4054.4
+High Energy=4069.4
+Energy Step=0.1
+Step Time=286
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=97
+CIS=98
+
+[CFS 97]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 98]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 16]
+Special Region=0
+Name=C1s
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4307.4
+High Energy=4316.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=99
+CIS=100
+
+[CFS 99]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 100]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 17]
+Special Region=0
+Name=C1s_short
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=5996.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=5707.4
+High Energy=5713.9
+Energy Step=0.1
+Step Time=600
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=101
+CIS=102
+
+[CFS 101]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 102]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 18]
+Special Region=0
+Name=C1s_HR
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=5996.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=5707.4
+High Energy=5713.9
+Energy Step=0.05
+Step Time=600
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=103
+CIS=104
+
+[CFS 103]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 104]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 19]
+Special Region=0
+Name=Pt 4p
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=2296.4
+High Energy=2516.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=105
+CIS=106
+
+[CFS 105]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 106]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 20]
+Special Region=0
+Name=Pt 4d
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4236.4
+High Energy=4306.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=107
+CIS=108
+
+[CFS 107]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 108]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 21]
+Special Region=0
+Name=Pt 4d_short
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=5996.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=5673.4
+High Energy=5691.4
+Energy Step=0.1
+Step Time=400
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=109
+CIS=110
+
+[CFS 109]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 110]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 22]
+Special Region=0
+Name=Pt 4f
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4511.4
+High Energy=4532.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=111
+CIS=112
+
+[CFS 111]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 112]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 23]
+Special Region=0
+Name=Pt 4f
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4516.4
+High Energy=4528.4
+Energy Step=0.05
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=113
+CIS=114
+
+[CFS 113]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 114]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 24]
+Special Region=0
+Name=VB
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4581.4
+High Energy=4597.9
+Energy Step=0.05
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=115
+CIS=116
+
+[CFS 115]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 116]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 25]
+Special Region=0
+Name=EF
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=5996.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=5993.4
+High Energy=5997.9
+Energy Step=0.05
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=1
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=117
+CIS=118
+
+[CFS 117]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 118]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 26]
+Special Region=0
+Name=C1s_fast
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4302.4
+High Energy=4315.4
+Energy Step=0.1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=119
+CIS=120
+
+[CFS 119]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 120]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 27]
+Special Region=0
+Name=C1s_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4300.4
+High Energy=4315.4
+Energy Step=0.1
+Step Time=571
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=121
+CIS=122
+
+[CFS 121]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 122]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 28]
+Special Region=0
+Name=Fermi
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4594.4
+High Energy=4598.4
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=123
+CIS=124
+
+[CFS 123]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 124]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 29]
+Special Region=0
+Name=Fermi_fast
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4594.4
+High Energy=4598.4
+Energy Step=0.1
+Step Time=71
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=125
+CIS=126
+
+[CFS 125]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 126]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 30]
+Special Region=0
+Name=Fermi_fast2
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=4594.4
+High Energy=4598.4
+Energy Step=0.1
+Step Time=357
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=127
+CIS=128
+
+[CFS 127]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 128]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[Region 31]
+Special Region=0
+Name=Ga2s
+Lens Mode=T_HiPPHAXPES
+Pass Energy=100
+Excitation Energy=4596.4
+Kinetic=0
+Fixed=0
+Fix Energy=9
+Low Energy=3288
+High Energy=3301
+Energy Step=0.1
+Step Time=300
+Use Region Detector=0
+Drift Region=0
+First X-Channel=1
+Last X-Channel=1024
+First Y-Channel=1
+Last Y-Channel=1024
+Slices=1
+ADC Mode=1
+ADC Mask=255
+Discriminator Level=10
+Enabled=0
+Number of Sweeps=1
+Confirm=0
+Set Monochromator=1
+Active Detectors=1
+Run Mode=Add Dimension
+CFS=129
+CIS=130
+
+[CFS 129]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
+[CIS 130]
+startEnergy=0.000000
+stopEnergy=0.000000
+stepCount=1
+
