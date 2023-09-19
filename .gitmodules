@@ -1,0 +1,6 @@
+[submodule "haxquantpy"]
+	path = haxquantpy
+	url = https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy
+[submodule "specqp"]
+	path = specqp
+	url = https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp
