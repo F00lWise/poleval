@@ -71,7 +71,7 @@ class Sequence:
 
     Methods:
     - _correct_filename(datadir, file_to_load, prefix): Correctly generates a filename for loading data.
-    - __init__(config, to_load, sequence_name=None): Initializes a Sequence instance, either by loading data from a file or from a list of regions.
+    - __init__(config, to_load, name=None): Initializes a Sequence instance, either by loading data from a file or from a list of regions.
     - __add__(other): Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
 
     Example usage:
@@ -111,13 +111,13 @@ class Sequence:
             raise ValueError(
                 f'Cannot generate a valid filename from given s{type(file_to_load)} value ' + str(file_to_load))
 
-    def __init__(self, config: ExperimentConfig, to_load, sequence_name=None) -> None:
+    def __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
         """
         Initializes a Sequence instance.
 
         :param config: ExperimentConfig object defining parameters that do not change (frequently) during the experiment.
         :param to_load: Either a file name (int or string) or a list of regions.
-        :param sequence_name: Name to assign to the sequence (optional).
+        :param name: Name to assign to the sequence (optional).
         """
 
         self.Config = config
@@ -128,41 +128,18 @@ class Sequence:
                 filename=self._correct_filename(config.datadir, to_load, prefix=config.prefix))
 
             # If not given, generate a name for the sequence from the filename
-            if sequence_name is None:
-                sequence_name = self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]
+            if name is None:
+                name = self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]
 
         # alternatively generate directly from a given list of regions
         elif type(to_load) is list and type(to_load[0] is specqp.Region):
             self.regions = to_load
-            if sequence_name is None:
+            if name is None:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
-                sequence_name = 'Unnamed sequence'
+                name = 'Unnamed sequence'
 
-        self.name = sequence_name  # Save out the region names separately for convenience
+        self.name = name  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
-
-    # def __add__(self, other):
-    #     """
-    #     Allows for adding two Sequence objects together. Calls region.__add__ on all corresponding regions. Assumes that both sequences have corresponding regions!
-    #
-    #     :param other: Another Sequence object with the same region names and configuration.
-    #     :return: A new Sequence object representing the sum of the regions.
-    #     """
-    #     # TODO: Allow for different order of the same regions (in case this ever comes up)
-    #     assert self.region_names==other.region_names,'Could not add sequences since the region names do not correspond'
-    #     assert self.Config == other.Config, 'Can only add regions with the same config'
-    #
-    #     new_regions = []
-    #     for i, region in enumerate(self.regions):
-    #         new_region =   region + other.regions[i]
-    #         new_region.name = self.region_names[i]
-    #         new_regions.append(new_region)
-    #
-    #
-    #     summed_sequence = Sequence(self.Config, new_regions, sequence_name= self.name + '+' + other.name)
-    #     summed_sequence.region_names = self.region_names
-    #
-    #     return summed_sequence
 
     def __add__(self, other, enforce_correspondence=True):
         # Ensure that the sequences have the same configuration
@@ -207,10 +184,13 @@ class Sequence:
                     merged_region_names.append(name)
 
         # Create a new Sequence instance with the merged regions
-        summed_sequence = Sequence(self.Config, new_regions, sequence_name=self.name + '+' + other.name)
+        summed_sequence = Sequence(self.Config, new_regions, name=self.name + '+' + other.name)
         summed_sequence.region_names = merged_region_names
 
         return summed_sequence
+
+    def plot(self, *args, **kwargs):
+        return Plotter.plot(self, *args,**kwargs)
 
 
 class SequenceGroup:
@@ -291,7 +271,8 @@ class SequenceGroup:
             new_seq.name = name
         return new_seq
 
-
+    def plot(self, *args, **kwargs):
+        return Plotter.plot(self, *args,**kwargs)
 class Plotter:
     """
     Provides mostly static functionality for plotting sequences and regions.
