@@ -1,5 +1,4 @@
 import numpy as np
-from poleval.processing import region_modification
 
 
 def flatten_list(nested_list):
@@ -64,7 +63,6 @@ def flatten_list(nested_list):
 #     else:
 #         return B
 
-@region_modification(read_column='final', overwrite=True)
 def subtract_linear_bg(x, y, endpoint_widths=1):
     """
     Subtract linear background from the input data.
