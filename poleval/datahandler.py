@@ -170,16 +170,23 @@ class Sequence:
         ## apply basic corrections only if loading from file:
         if loading_from_file:
             for region in self.regions:
-                region.set_excitation_energy(config.photon_energy)
+                if self.config.binding:
+                    if region.is_binding():
+                        # Data saved as binding but refering to a different photon energy than in config
+                        region.invert_to_kinetic()
+                        region.set_excitation_energy(config.photon_energy)
+                        region.invert_to_binding()
+                    region.invert_to_binding()
+                else:
+                    region.invert_to_kinetic()
+                    region.set_excitation_energy(config.photon_energy)
+
                 if 'energy_shift' in config.additional_params:
                     ES = config.energy_shift
                     region.correct_energy_shift(ES)
                     region.add_correction(f"Energy shift corrected by {ES} eV")
 
-                if self.config.binding:
-                    region.invert_to_binding()
-                else:
-                    region.invert_to_kinetic()
+
 
                 if self.config.normalize_by_sweeps:
                     region.normalize_by_sweeps()
@@ -396,7 +403,10 @@ class Plotter:
 
         x, y = specqp.plotter._get_arrays(region, x_data, y_data)
         axes.plot(x, y, label=label, **kwargs)
-        axes.set_xlabel(x_data)
+        if region.is_binding():
+            axes.set_xlabel('Binding Energy')
+        else:
+            axes.set_xlabel('Kinetic Energy')
         axes.legend()
         return axes
 

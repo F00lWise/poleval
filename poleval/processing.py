@@ -34,7 +34,7 @@ def make_region_modifier(read_column='final', overwrite=True, write_column='auto
 
             # Read region data
             x = region.get_data('energy')
-            y = region.get_data('final')
+            y = region.get_data(read_column)
 
             # Execute the function
             result = func(x, y, *args, **kwargs)
@@ -47,7 +47,7 @@ def make_region_modifier(read_column='final', overwrite=True, write_column='auto
             if write_column == 'auto':
                 write_column = func.__name__
             region.add_column(column_label=write_column, array=result, overwrite=overwrite)
-            region.add_correction(write_column)
+            region.add_correction(func.__name__)
 
             return result
 
