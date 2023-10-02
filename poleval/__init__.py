@@ -1,5 +1,4 @@
 from .datahandler import Plotter, ExperimentConfig, Sequence, SequenceGroup
 
-from .processing import custom_region_modification
-
+from .processing import make_region_modifier, mod_region
 import poleval.utilities

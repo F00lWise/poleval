@@ -1,7 +1,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import specqp
-def custom_region_modification(read_column='final', overwrite=True, write_column='auto'):
+
+
+def make_region_modifier(read_column='final', overwrite=True, write_column='auto'):
     """
     This is a decorator factory for modifying a 'region' object by applying a function to its data and adding the result as a new column.
 
@@ -54,3 +56,5 @@ def custom_region_modification(read_column='final', overwrite=True, write_column
     return decorator
 
 
+# Define a stadart decorator that can be used
+mod_region = make_region_modifier(read_column='final', write_column='final', overwrite=True)

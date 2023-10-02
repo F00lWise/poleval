@@ -7,6 +7,23 @@ import copy
 
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
+    """
+    Standard entries to the parameter dictionary config_dict:
+
+    basic_params (all are required):
+    'datadir': str, where to read data from
+    'prefix': prefix for data files
+    'photon energy': float
+    'normalize_by_sweeps': bool
+    'normalize_by_dwell_time': bool
+    'binding': True if binding energy axis, False for kinetic
+
+    additional params (optional):
+    'T_calib_setpoints': list of setpoints
+    'T_calib_measured_points': list of measured points
+    'energy_shift': float by which every spectrum will be shifted upon loading from file
+
+    """
     # attributes
     additional_params = list[str]
     basic_params = list[str]
@@ -43,11 +60,15 @@ class ExperimentConfig:
         return T_real
 
     def __init__(self, config_dict):
-        self.basic_params = ['datadir', 'prefix', 'T_calib_setpoints', 'T_calib_measured_points']
+        self.basic_params = ['datadir', 'prefix', 'photon_energy', 'normalize_by_sweeps',
+                             'normalize_by_dwell_time', 'binding']
 
         # Save basic fields
         for par in self.basic_params:
-            self.__setattr__(par, config_dict[par])
+            try:
+                self.__setattr__(par, config_dict[par])
+            except KeyError:
+                print(f'Parameter {par} not found in config dict.')
 
         # Save additional fields
         self.additional_params = [k for k in config_dict.keys() if
@@ -55,8 +76,10 @@ class ExperimentConfig:
         for k in self.additional_params:
             self.__setattr__(k, config_dict[k])
 
-        self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
-                                               T_calib_measured_points=self.T_calib_measured_points)
+        if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_points' in self.additional_params):
+            # calculate the temperature calibration
+            self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
+                                                   T_calib_measured_points=self.T_calib_measured_points)
 
 
 class Sequence:
@@ -83,7 +106,7 @@ class Sequence:
 
     name: str
     regions: list[specqp.Region]
-    Config: ExperimentConfig
+    config: ExperimentConfig
     region_names: list[str]
 
     @staticmethod
@@ -120,10 +143,12 @@ class Sequence:
         :param name: Name to assign to the sequence (optional).
         """
 
-        self.Config = config
+        self.config = config
 
+        loading_from_file = None
         # Load from data
         if type(to_load) in (str, int):
+            loading_from_file = True
             self.regions = specqp.datahandler.load_scienta_txt(
                 filename=self._correct_filename(config.datadir, to_load, prefix=config.prefix))
 
@@ -133,6 +158,7 @@ class Sequence:
 
         # alternatively generate directly from a given list of regions
         elif type(to_load) is list and type(to_load[0] is specqp.Region):
+            loading_from_file = False
             self.regions = to_load
             if name is None:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
@@ -141,9 +167,31 @@ class Sequence:
         self.name = name  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
 
+        ## apply basic corrections only if loading from file:
+        if loading_from_file:
+            for region in self.regions:
+                region.set_excitation_energy(config.photon_energy)
+                if 'energy_shift' in config.additional_params:
+                    ES = config.energy_shift
+                    region.correct_energy_shift(ES)
+                    region.add_correction(f"Energy shift corrected by {ES} eV")
+
+                if self.config.binding:
+                    region.invert_to_binding()
+                else:
+                    region.invert_to_kinetic()
+
+                if self.config.normalize_by_sweeps:
+                    region.normalize_by_sweeps()
+                    region.make_final_column("sweepsNormalized", overwrite=True)
+                    region.add_correction(f"Normalized by {region.get_info('Sweeps Number')} sweeps")
+                if self.config.normalize_by_dwell_time:
+                    region.normalize_by_dwell_time()
+                    region.make_final_column("dwellNormalized", overwrite=True)
+                    region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
     def __add__(self, other, enforce_correspondence=True):
         # Ensure that the sequences have the same configuration
-        assert self.Config == other.Config, 'Can only add sequences with the same config'
+        assert self.config == other.config, 'Can only add sequences with the same config'
 
         # Create a mapping of region names to indices for both sequences
         self_region_map = {name: i for i, name in enumerate(self.region_names)}
@@ -184,7 +232,7 @@ class Sequence:
                     merged_region_names.append(name)
 
         # Create a new Sequence instance with the merged regions
-        summed_sequence = Sequence(self.Config, new_regions, name=self.name + '+' + other.name)
+        summed_sequence = Sequence(self.config, new_regions, name=self.name + '+' + other.name)
         summed_sequence.region_names = merged_region_names
 
         return summed_sequence
