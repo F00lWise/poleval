@@ -240,6 +240,19 @@ class Sequence:
     def plot(self, *args, **kwargs):
         return Plotter.plot(self, *args,**kwargs)
 
+    def apply_to_all(self, fun, *args, **kwargs):
+        for region in self.regions:
+            fun(region, *args, **kwargs)
+
+    def apply_by_region_name(self,fun, region_names: list[str], *args,**kwargs):
+        modified_count = 0
+        for rname, region in zip(self.region_names, self.regions):
+            if rname in region_names:
+                fun(region, *args, **kwargs)
+                modified_count+=1
+        assert modified_count == len(region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
+
+
 
 class SequenceGroup:
     """
@@ -318,6 +331,16 @@ class SequenceGroup:
         else:
             new_seq.name = name
         return new_seq
+
+
+    def apply_to_all(self, fun, *args, **kwargs):
+        for seq in self.sequences:
+            seq.apply_to_all(fun, *args, **kwargs)
+
+    def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        for seq in self.sequences:
+            seq.apply_by_region_name(fun, region_names, *args, **kwargs)
+
 
     def plot(self, *args, **kwargs):
         return Plotter.plot(self, *args,**kwargs)
