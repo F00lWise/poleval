@@ -1,9 +1,11 @@
 import specqp
 import numpy as np
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import warnings
 import copy
 import ntpath
+import yaml
 
 
 # noinspection PyUnresolvedReferences
@@ -68,7 +70,7 @@ class ExperimentConfig:
         T_real = int(np.round(T_set - self.T_calib_fit(T_set), 0)) + 273  # Temperature converted to K
         return T_real
 
-    def __init__(self, config_dict: dict) -> None:
+    def __init__(self, config_dict) -> None:
         self.basic_params = ['datadir',
                              'prefix',
                              'photon_energy',
@@ -76,6 +78,10 @@ class ExperimentConfig:
                              'normalize_by_dwell_time',
                              'binding']
 
+        # Load from config file option
+        if type(config_dict) is str:
+            with open(config_dict,'r') as config_file:
+                config_dict = yaml.load(config_file, Loader = yaml.FullLoader)
         # Save basic fields
         for par in self.basic_params:
             try:
@@ -95,6 +101,21 @@ class ExperimentConfig:
                                                    T_calib_measured_points=self.T_calib_measured_points)
 
 
+    def save_config_to_file(self,filename:str)-> None:
+        if not filename[-5:] == '.yaml':
+            filename = filename + '.yaml'
+        config_dict = {}
+        for parname in self.basic_params + self.additional_params:
+            config_dict[parname] = self.__getattribute__(parname)
+        with open(filename,'w') as config_file:
+            yaml.dump(config_dict, config_file, default_flow_style=False)
+
+    def add_param(self, name, value):
+        self.additional_params[name] = value
+        self.__setattr__(name, value)
+    def del_param(self, name):
+        del self.additional_params[name]
+        del self.name
 # This is an exact copy from specqp, but initiates the modified poleval.Region rather than the specqp.datahandler.Region
 def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
     """Opens and parses provided scienta.txt file returning the data and info for all regions
@@ -876,7 +897,7 @@ class Plotter:
         return axes
 
     @staticmethod
-    def _plot_sequence_group(sequence_group, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
+    def _plot_sequence_group(sequence_group, axes=None, y_data='final', label=None, legend_features=None, colormap='coolwarm', **kwargs):
         """
         Plots a group of sequences on subplots.
 
@@ -885,8 +906,11 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
-        for sequence in sequence_group.sequences:
-            axes = Plotter._plot_sequence(sequence, axes, y_data=y_data, label=label, legend_features=legend_features,
+        cmap = plt.get_cmap(colormap, len(sequence_group.sequences))
+        colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+        for color, sequence in zip(colors, sequence_group.sequences):
+            axes = Plotter._plot_sequence(sequence, axes, y_data=y_data, label=label,
+                                          legend_features=legend_features, color=color,
                                           **kwargs)
         return axes
 
