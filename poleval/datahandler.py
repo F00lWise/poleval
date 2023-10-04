@@ -594,6 +594,11 @@ class Sequence:
         self.name = name  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
 
+        # Check for doubles in regions
+        doubles = set([r for r in self.region_names if self.region_names.count(r) > 1])
+        if len(doubles)>0:
+            raise ValueError(f'Found doubled regions in this sequence. Do not do this! Doubles: {doubles}')
+
         ## apply basic corrections only if loading from file:
         if loading_from_file:
             for region in self.regions:
@@ -708,6 +713,18 @@ class Sequence:
                 modified_count += 1
         assert modified_count == len(
             region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
+
+    def get_region(self, region_name: str, return_index = False) -> Region:
+        if region_name in self.region_names:
+            for i, (rname, region) in enumerate(zip(self.region_names, self.regions)):
+                if region_name == rname:
+                    return region, (i if return_index else None)
+        else:
+            warnings.warn('No exact match found, attempting partial match.')
+            for i, (rname, region) in enumerate(zip(self.region_names, self.regions)):
+                if region_name in rname:
+                    return region, (i if return_index else None)
+        raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
 
 
 class SequenceGroup:
