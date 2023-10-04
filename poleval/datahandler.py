@@ -802,7 +802,10 @@ class SequenceGroup:
             new_seq = new_seq.__add__(add_seq, enforce_correspondence, combine_by=combine_by, ignore_rel_weight= ignore_rel_weight)
 
         if name is None:
-            new_seq.name = 'SUM:' + self.name
+            if combine_by in ['auto','average']:
+                new_seq.name = '<' + self.name + '>'
+            else:
+                new_seq.name = 'SUM:' + self.name
         else:
             new_seq.name = name
         return new_seq
