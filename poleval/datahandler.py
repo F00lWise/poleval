@@ -873,6 +873,9 @@ class Plotter:
         axes.plot(x, y, label=label, **kwargs)
         if region.is_binding():
             axes.set_xlabel('Binding Energy')
+            if not axes.xaxis_inverted():
+                # If it's not inverted, invert it
+                axes.invert_xaxis()
         else:
             axes.set_xlabel('Kinetic Energy')
         axes.legend()
