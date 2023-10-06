@@ -320,9 +320,15 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
 
-    def __init__(self, *args, **kwargs):
-        # TODO: This could at some point receive a customized Plotter object to be used for plotting.
-        super().__init__(*args, **kwargs)
+    # def __init__(self,energy, counts,
+    #              add_dimension_flag=False, add_dimension_data=None,
+    #              info=None, conditions=None, excitation_energy=None,
+    #              id_=None, fermi_flag=False, flags=None):
+    #     # TODO: This could at some point receive a customized Plotter object to be used for plotting.
+    #     super().__init__(energy, counts,
+    #              add_dimension_flag, add_dimension_data,
+    #              info, conditions, excitation_energy,
+    #              id, fermi_flag, flags)
 
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
@@ -331,8 +337,10 @@ class Region(specqp.Region):
         return self._relative_weight
 
     def plot(self, *args, **kwargs):
-        Plotter.plot(self, *args, **kwargs)
+        return Plotter.plot(self, *args, **kwargs)
 
+    def plot_sweeps(self, *args, **kwargs):
+        return Plotter.plot_region_sweeps(self, *args, **kwargs)
     def __add__(self, other):
         """
         Calls addition or averaging, depending on if the regions are normalized or not.
@@ -714,18 +722,29 @@ class Sequence:
         assert modified_count == len(
             region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
 
-    def get_region(self, region_name: str, return_index = False) -> Region:
+    def get_region(self, region_name: str,) -> Region:
         if region_name in self.region_names:
-            for i, (rname, region) in enumerate(zip(self.region_names, self.regions)):
+            for rname, region in zip(self.region_names, self.regions):
                 if region_name == rname:
-                    return region, (i if return_index else None)
+                    return region
         else:
             warnings.warn('No exact match found, attempting partial match.')
-            for i, (rname, region) in enumerate(zip(self.region_names, self.regions)):
+            for rname, region in zip(self.region_names, self.regions):
                 if region_name in rname:
-                    return region, (i if return_index else None)
-        raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
+                    return region
+            raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
 
+    def get_region_index(self, region_name: str) -> Region:
+        if region_name in self.region_names:
+            for i, rname in enumerate(self.region_names):
+                if region_name == rname:
+                    return i
+        else:
+            warnings.warn('No exact match found, attempting partial match.')
+            for i, rname in enumerate(self.region_names):
+                if region_name in rname:
+                    return i
+            raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
 
 class SequenceGroup:
     """
@@ -936,6 +955,38 @@ class Plotter:
                                           legend_features=legend_features, color=color,
                                           **kwargs)
         return axes
+
+    @staticmethod
+    def plot_region_sweeps(region, axes = None, y_data = 'final',colormap='viridis',**kwargs) -> mpl.axes._axes.Axes:
+        if axes is None:
+            axes = plt.gca()
+
+        # Make default linewidth 0.5
+        if not ('lw' in kwargs.keys()) or ('linewidth' in kwargs.keys()):
+            kwargs['lw'] = 0.7
+
+        N = region.get_add_dimension_counter()
+
+        cmap = plt.get_cmap(colormap, N)
+        colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+
+        x = region.get_data('energy')
+        for i in range(N):
+            colname = y_data+str(i)
+            y = region.get_data(colname)
+            plt.plot(x,y,label=colname,**kwargs)
+
+        if region.is_binding():
+            axes.set_xlabel('Binding Energy')
+            if not axes.xaxis_inverted():
+                # If it's not inverted, invert it
+                axes.invert_xaxis()
+        else:
+            axes.set_xlabel('Kinetic Energy')
+        axes.legend()
+        return axes
+
+
 
     @staticmethod
     def plot(thing_to_plot, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
