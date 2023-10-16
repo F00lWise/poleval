@@ -1,16 +1,44 @@
 import specqp
 import numpy as np
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import warnings
 import copy
+import ntpath
+import yaml
 
 
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
+    """
+    Standard entries to the parameter dictionary config_dict:
+
+    basic_params (all are required):
+    'datadir': str, where to read data from
+    'prefix': prefix for data files
+    'photon energy': float
+    'normalize_by_sweeps': bool
+    'normalize_by_dwell_time': bool
+    'binding': True if binding energy axis, False for kinetic
+
+    additional params (optional):
+    'T_calib_setpoints': list of setpoints
+    'T_calib_measured_points': list of measured points
+    'energy_shift': float by which every spectrum will be shifted upon loading from file
+
+    """
     # attributes
     additional_params = list[str]
     basic_params = list[str]
     T_calib_fit = None
+
+    # basic params - required to specify at creation:
+    datadir = None
+    prefix = None
+    photon_energy = None
+    normalize_by_sweeps = None
+    normalize_by_dwell_time = None
+    binding = None
 
     def __eq__(self, other):
         matching = True
@@ -42,12 +70,24 @@ class ExperimentConfig:
         T_real = int(np.round(T_set - self.T_calib_fit(T_set), 0)) + 273  # Temperature converted to K
         return T_real
 
-    def __init__(self, config_dict):
-        self.basic_params = ['datadir', 'prefix', 'T_calib_setpoints', 'T_calib_measured_points']
+    def __init__(self, config_dict) -> None:
+        self.basic_params = ['datadir',
+                             'prefix',
+                             'photon_energy',
+                             'normalize_by_sweeps',
+                             'normalize_by_dwell_time',
+                             'binding']
 
+        # Load from config file option
+        if type(config_dict) is str:
+            with open(config_dict,'r') as config_file:
+                config_dict = yaml.load(config_file, Loader = yaml.FullLoader)
         # Save basic fields
         for par in self.basic_params:
-            self.__setattr__(par, config_dict[par])
+            try:
+                self.__setattr__(par, config_dict[par])
+            except KeyError:
+                print(f'Parameter {par} required but not found in config dict.')
 
         # Save additional fields
         self.additional_params = [k for k in config_dict.keys() if
@@ -55,35 +95,496 @@ class ExperimentConfig:
         for k in self.additional_params:
             self.__setattr__(k, config_dict[k])
 
-        self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
-                                               T_calib_measured_points=self.T_calib_measured_points)
+        if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_points' in self.additional_params):
+            # calculate the temperature calibration
+            self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
+                                                   T_calib_measured_points=self.T_calib_measured_points)
 
 
+    def save_config_to_file(self,filename:str)-> None:
+        if not filename[-5:] == '.yaml':
+            filename = filename + '.yaml'
+        config_dict = {}
+        for parname in self.basic_params + self.additional_params:
+            config_dict[parname] = self.__getattribute__(parname)
+        with open(filename,'w') as config_file:
+            yaml.dump(config_dict, config_file, default_flow_style=False)
+
+    def add_param(self, name, value):
+        self.additional_params[name] = value
+        self.__setattr__(name, value)
+    def del_param(self, name):
+        del self.additional_params[name]
+        del self.name
+# This is an exact copy from specqp, but initiates the modified poleval.Region rather than the specqp.datahandler.Region
+def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
+    """Opens and parses provided scienta.txt file returning the data and info for all regions
+    as a list of Region objects. Variable 'regions_number_line' gives the
+    number of the line in the scienta file where the number of regions is given
+    (the line numbering starts with 0 and by default it is the line number 1 that
+    contains the information).
+    The functions doesn't do any internal checks for file format, file access, file errors etc. and, therefore,
+    should be wrapped with error handler when in use.
+    """
+
+    def parse_scienta_file_info(lines_):
+        """Helper function that parses the list of lines acquired from Scienta.txt
+        file info block and returns 'info' dictionary {property: value}
+        """
+        info = {}
+        for line_ in lines_:
+            if '=' in line_:
+                line_content = line_.strip().split('=', 1)
+                # Modify the file name
+                if line_content[0].strip() == "File":
+                    line_content[1] = ntpath.basename(line_content[1]).split('.', 1)[0]
+                info[line_content[0].strip()] = line_content[1].strip()
+        return info
+
+    with open(filename) as f:
+        lines = f.read().splitlines()
+
+    # Dictionary that contains the map of the file, where the name of the section (specific region) is
+    # the key and the lists of first and last indices of Region, Info and Data subsections are the values
+    # Example: {"Region 1": [[0, 2], [3, 78], [81, 180]]}
+    #                        Region    Info      Data
+    file_map = {}
+    # Reading the number of regions from the specified line of the file
+    regions_number = int(lines[regions_number_line].split("=", 1)[1])
+    # We make a list of region objects even for just one region
+    regions = []
+    # Temporary counter to know the currently treated region number in the for-loop below
+    cnt = first_region_number  # (=1 by default)
+    # Temporary list variables to store the first and the last indices of the
+    # region, the info and the data blocks for every region
+    region_indices = []
+    info_indices = []
+    data_indices = []
+    nm_region = []
+
+    # Parsing algorithm below assumes that the file structure is constant and the blocks follow the sequence:
+    # [Region N] - may contain info about add-dimension mode (there is two of these! Region Iterations and Sequence Iterations
+    # [Info N] - important info
+    # [Data N] - data, used for either sequence or region iterations
+    # [Data N: M] - used if both is true. The current implementation will just join region iterations into the sequence iterations and make N*M long add_dim_num
+    scanning_dim3 = False
+    i = 0
+    dim1_sizes = []
+    dim3_sizes = []
+    while i < len(lines):
+        line = lines[i]
+        if not scanning_dim3:
+            if f"[Region {cnt}]" in line:
+                region_indices.append(i + 1)
+                # If it is not the first region, than the data section of the previous
+                # region ends on the previous line
+                if cnt > 1:
+                    data_indices.append(i - 1)
+                i += 1
+                continue
+            if f"[Info {cnt}]" in line:
+                info_indices.append(i + 1)
+                region_indices.append(i - 1)  # Region section ends on the previous line
+                i += 1
+                continue
+            if f"[Data {cnt}]" in line:
+                data_indices.append(i + 1)
+                info_indices.append(i - 1)  # Info section ends on the previous line
+                # If it is the last region, the current Data section is the last. The last line of the file is the last
+                # line of the current Data section. Else, we go to the next region.
+                if cnt == regions_number:
+                    data_indices.append(len(lines) - 1)
+                    break
+                else:
+                    cnt += 1
+            if f"[Data {cnt}:" in line:
+                scanning_dim3 = True
+                info_indices.append(i - 1)  # Info section ends on the previous line
+                i -= 1  # set i to previous line so next iteration correctly starts while loop in the "[Data N:"... line
+            i += 1
+        else:
+            for region_line in lines[region_indices[-2]:region_indices[-1] + 1]:
+                if "Dimension 1 size" in region_line:
+                    dim1_size = int(region_line.split('=')[-1])
+                    dim1_sizes.append(dim1_size)
+                if "Dimension 3 size" in region_line:
+                    dim3_size = int(region_line.split('=')[-1])
+                    dim3_sizes.append(dim3_size)
+            first_data = i + 1
+            data_starts = np.zeros(dim3_size, dtype=int) + first_data
+            data_ends = np.zeros(dim3_size, dtype=int) + first_data + dim1_size
+            data_offset = dim1_size + 2
+            for j in range(1, dim3_size):
+                data_starts[j:] += data_offset
+                data_ends[j:] += data_offset
+            data_indices.append(data_starts)
+            # If it is the last region, the current Data section is the last. The last line of the file is the last
+            # line of the current Data section. Else, we go to the next region.
+            if cnt == regions_number:
+                data_indices.append(len(lines) - 1)
+                break
+            else:
+                cnt += 1
+                i = data_ends[-1]
+                scanning_dim3 = False
+
+    # Resetting region number counter to 1 to start again from the first region and do the mapping procedure
+    cnt = first_region_number  # (=1 by default)
+    # Iterate through every pair [begin, end] of Region, Info and Data indices to populate the mapping dictionary
+    for j in range(1, len(region_indices), 2):
+        file_map[f"Region {cnt}"] = [[region_indices[j - 1], region_indices[j]],
+                                     [info_indices[j - 1], info_indices[j]],
+                                     [data_indices[j - 1], data_indices[j]]]
+        cnt += 1
+
+    # Iterating through the mapping dictionary
+    for val in file_map.values():
+        # Variables which are necessary for the case of add-dimension region
+        add_dimension_flag = False
+        add_dimension_data = None
+
+        # Region block of the current region
+        region_block = lines[val[0][0]:val[0][1] + 1]  # List of lines within [begin, end] indices including end-values
+        for line in region_block:
+            # If the region is measured in add-dimension mode
+            if "Dimension 2 size" in line:
+                add_dimension_flag = True
+                add_dimension_data = []
+                break
+
+        # Info block of the current region
+        info_lines = parse_scienta_file_info(lines[val[1][0]:val[1][1] + 1])
+        # Not all info entries are important for data analysis,
+        # Choose only important ones
+        info_lines_revised = {Region.info_entries[0]: info_lines["Region Name"],
+                              Region.info_entries[1]: info_lines["Pass Energy"],
+                              Region.info_entries[2]: info_lines["Number of Sweeps"],
+                              Region.info_entries[3]: info_lines["Excitation Energy"],
+                              Region.info_entries[4]: info_lines["Energy Scale"],
+                              Region.info_entries[5]: info_lines["Energy Step"],
+                              # We want to have it in seconds instead of microseconds
+                              Region.info_entries[6]: str(float(info_lines["Step Time"]) / 1000),
+                              Region.info_entries[7]: info_lines["File"],
+                              Region.info_entries[8]: f"{info_lines['Date']} {info_lines['Time']}"}
+
+        region_conditions = {"Comments": info_lines["Comments"]}
+
+        j = 0
+        if not isinstance(val[2][0], np.ndarray):  # regular region
+            # Data block of the current region
+            data_block = lines[val[2][0]:val[2][1] + 1]
+            energy, counts = [], []
+            for i, line in enumerate(data_block):
+                if not line.strip():
+                    continue  # Skip empty lines
+                else:
+                    xy = list(map(float, line.split()))
+                    energy.append(xy[0])
+                    if not add_dimension_flag:
+                        counts.append(xy[1])
+                    # If add-dimension mode is one, there will be a number of columns instead of just two
+                    # We read them row by row and then transpose the whole thing to get columns
+                    else:
+                        row_counts_values = []
+                        # We skip the first value every time because it contains energy which is the same for all columns
+                        for ncol in range(1, len(xy)):
+                            row_counts_values.append(xy[ncol])
+                        counts.append(sum(row_counts_values))  # 'counts' list value contains integrated rows
+                        add_dimension_data.append(row_counts_values)
+            if add_dimension_flag:
+                add_dimension_data = list(map(list, zip(*add_dimension_data)))  # Transpose
+        else:  # dim3 type region
+            data_lines = val[2][0]
+            n_iterations = dim3_sizes[j]
+            n_rows = dim1_sizes[j]
+            energy = np.genfromtxt(filename, skip_header=data_lines[0], max_rows=n_rows)[:, 0]
+            data = np.zeros((n_iterations, n_rows))
+            for i, line_idx in enumerate(data_lines):
+                temp_data = np.genfromtxt(filename, skip_header=line_idx, max_rows=n_rows)[:, 1:]
+                temp_data = np.average(temp_data, axis=1)
+                data[i] = temp_data
+            add_dimension_data = data
+            counts = np.sum(data, axis=0)
+            j += 1
+
+        # Create a Region object for the current region
+        region_id = f"{info_lines_revised[Region.info_entries[7]]} : {info_lines_revised[Region.info_entries[0]]}"
+        regions.append(Region(energy, counts, id_=region_id,
+                              add_dimension_flag=add_dimension_flag, add_dimension_data=add_dimension_data,
+                              info=info_lines_revised, conditions=region_conditions,
+                              excitation_energy=info_lines['Excitation Energy']))
+
+    return regions
+
+
+class Region(specqp.Region):
+    _relative_weight = 1  # Float, arbitrary factor that is used in averaging
+
+    # def __init__(self,energy, counts,
+    #              add_dimension_flag=False, add_dimension_data=None,
+    #              info=None, conditions=None, excitation_energy=None,
+    #              id_=None, fermi_flag=False, flags=None):
+    #     # TODO: This could at some point receive a customized Plotter object to be used for plotting.
+    #     super().__init__(energy, counts,
+    #              add_dimension_flag, add_dimension_data,
+    #              info, conditions, excitation_energy,
+    #              id, fermi_flag, flags)
+
+    def set_relative_weight(self, new_val):
+        self._relative_weight = new_val
+
+    def get_relative_weight(self):
+        return self._relative_weight
+
+    def plot(self, *args, **kwargs):
+        return Plotter.plot(self, *args, **kwargs)
+
+    def plot_sweeps(self, *args, **kwargs):
+        return Plotter.plot_region_sweeps(self, *args, **kwargs)
+    def __add__(self, other):
+        """
+        Calls addition or averaging, depending on if the regions are normalized or not.
+        :param other:
+        :param ignore_rel_weight: hardcoded as False; call specific method if you want to change this
+        :return:
+        """
+        if not Region.check_compatibility((self, other), equalenergy=False):
+            raise Exception("The regions are incompatible (Acquisition conditions are different)")
+
+        if self.get_flags('sweeps_normalized') and self.get_flags('dwell_time_normalized'):
+            result = self.average(other, ignore_rel_weight=False)
+        # Case only one is normalized
+        elif self.get_flags('sweeps_normalized') ^ self.get_flags('dwell_time_normalized'):
+            result = self.addition(other, ignore_rel_weight=False)
+        # Case neither normalized
+        elif not (self.get_flags('sweeps_normalized') or self.get_flags('dwell_time_normalized')):
+            result = self.addition(other, ignore_rel_weight=False)
+        return result
+
+    def addition(self, other, ignore_rel_weight=False):
+        """
+        Implements a naive additon of the two final columns. Figure out normalization yourself!
+        :param other:
+        :param ignore_rel_weight:
+        :return:
+        """
+        return Region.do_math(self, other, math='addition', ydata='final', ignore_rel_weight=ignore_rel_weight)
+
+    def average(self, other, ignore_rel_weight=False):
+        """
+        implements an averaging between two regions. This makes sense for data that are normalized to counts-per-second.
+        :param other:
+        :param ignore_rel_weight:
+        :return:
+        """
+        return Region.do_math(self, other, math='average', ydata='final', ignore_rel_weight=ignore_rel_weight)
+
+    def do_math(first, second, math, ydata='final', truncate='True', ignore_rel_weight=False):
+        """
+        Takes two regions and combines them in a single region adding up or subtracting sweeps and results.
+        The method checks for regions' energy spans and truncates to the overlapping interval if truncate=True. Skips
+        non-matching regions if truncate=False
+        :param second:
+        :param math: str, EITHER OF 'average', 'addition'
+        :param ydata: Which column of the region dataframe to use for doing math
+        :param truncate: if regions of different length are combined and truncate == True, the method
+        is applied only in the overlapping region and returns truncated regions as the result
+        :param ignore_rel_weight: If set to true, the relative weight of both regions is considered equal.
+        :return:
+        """
+
+        def _find_overlap(a, b):
+            ab_intersect = np.in1d(a, b).nonzero()[0]
+            ba_intersect = np.in1d(b, a).nonzero()[0]
+            if len(ab_intersect) == 0 or len(ba_intersect) == 0:
+                return None, None
+            return [ab_intersect[0], ab_intersect[-1]], [ba_intersect[0], ba_intersect[-1]]
+
+        if not Region.check_compatibility((first, second), equalenergy=False):
+            raise Exception("The regions are incompatible (Acquisition conditions are different)")
+        new_region_flags = copy.deepcopy(first.get_flags())
+        new_region_flags[Region.region_flags[4]] = False
+        new_region_info = copy.deepcopy(first.get_info())
+        new_region_info[Region.info_entries[7]] = f" <{first.get_info(Region.info_entries[7])}, " \
+                                                  f"{second.get_info(Region.info_entries[7])}>"
+        if not first.is_add_dimension() and not second.is_add_dimension():
+            first_sweeps_number = int(first.get_info(Region.info_entries[2]))
+            second_sweeps_number = int(second.get_info(Region.info_entries[2]))
+        elif first.is_add_dimension() and second.is_add_dimension():
+            first_sweeps_number = int(first.get_info(Region.info_entries[2])) * first.get_add_dimension_counter()
+            second_sweeps_number = int(second.get_info(Region.info_entries[2])) * second.get_add_dimension_counter()
+        elif not first.is_add_dimension() and second.is_add_dimension():
+            first_sweeps_number = int(first.get_info(Region.info_entries[2]))
+            second_sweeps_number = int(second.get_info(Region.info_entries[2])) * second.get_add_dimension_counter()
+        elif first.is_add_dimension() and not second.is_add_dimension():
+            first_sweeps_number = int(first.get_info(Region.info_entries[2])) * first.get_add_dimension_counter()
+            second_sweeps_number = int(second.get_info(Region.info_entries[2]))
+
+        indxs1, indxs2 = _find_overlap(first.get_data('energy'), second.get_data('energy'))
+        if indxs1 is None or indxs2 is None:
+            raise Exception("The regions are incompatible (They don't have any overlap in energy.)")
+        if indxs1 != indxs2:
+            if truncate:
+                if not (indxs1[0] == 0 and indxs1[1] == first.get_data('energy') + 1):
+                    first.crop_region(start=first.get_data('energy')[indxs1[0]],
+                                      stop=first.get_data('energy')[indxs1[1]],
+                                      changesource=True)
+                    second.crop_region(start=second.get_data('energy')[indxs2[0]],
+                                       stop=second.get_data('energy')[indxs2[1]],
+                                       changesource=True)
+            else:
+                return None
+
+        # This normalizes both region counts by the dwell time ratio and sweep number of both regions and finally multiplies with that of the first
+        first_dwell_time = float(first.get_info(Region.info_entries[6]))
+        second_dwell_time = float(second.get_info(Region.info_entries[6]))
+        first_acq_time = first_dwell_time * first_sweeps_number
+        second_acq_time = second_dwell_time * second_sweeps_number
+
+        # I decide that it makes more sense to have an odd dwell time than an odd sweep number.
+        new_acq_time = first_acq_time + second_acq_time
+        new_sweeps_number = first_sweeps_number + second_sweeps_number
+        new_dwell_time = new_acq_time / new_sweeps_number
+
+        new_rel_weight = 1
+
+        if ignore_rel_weight:
+            first_rel_weight = 1
+            second_rel_weight = 1
+        else:
+            first_rel_weight = first.get_relative_weight()
+            second_rel_weight = second.get_relative_weight()
+
+        if math == 'average':
+            # Throw warnings!
+            # Since correspondence was checked earlier, I only need to check the normalization of one
+            # Case Both normalized does not need to throw a warnign:
+            # if first.get_flags('sweeps_normalized') and first.get_flags('dwell_time_normalized'):
+            #     # perform averaging without warning
+            # Case only one normalized (using the XOR operator ^):
+            if first.get_flags('sweeps_normalized') ^ first.get_flags('dwell_time_normalized'):
+                warnings.warn('The regions are not fully normalized to counts per second! '
+                              'Consider the result of this average at your own peril! ')
+            # Case neither normalized
+            elif not (first.get_flags('sweeps_normalized') or first.get_flags('dwell_time_normalized')):
+                warnings.warn('Averaging two regions that were not normalized.'
+                              'The result is likely non-physical! Perhaps use addition instead?')
+
+            # perform averaging
+            counts = (((first.get_data(ydata) * first_acq_time * first_rel_weight) +
+                       (second.get_data(ydata) * second_acq_time * second_rel_weight)) /
+                      (first_acq_time * first_rel_weight + second_acq_time * second_rel_weight))
+
+            # Since the new data know about being averaged over a longer acquisition time,
+            # the relative weight of the result is averaged, not summed.
+            new_rel_weight = (first_rel_weight + second_rel_weight)/2
+
+        elif math == 'addition':
+            # Throw warnings!
+            # Since correspondence was checked earlier, I only need to check the normalization of one
+            # Case Both normalized:
+            if first.get_flags('sweeps_normalized') and first.get_flags('dwell_time_normalized'):
+                warnings.warn(
+                    'You are naively adding up two fully normalized regions.'
+                    ' Are you sure that is what you intend?')
+            # Case only one normalized (using the XOR operator ^):
+            if first.get_flags('sweeps_normalized') ^ first.get_flags('dwell_time_normalized'):
+                warnings.warn('The regions are not fully normalized to counts per second! '
+                              'Consider the result of this simple addition at your own peril! ')
+            # # Case neither normalized requires no warning
+            # elif not (first.get_flags('sweeps_normalized') or first.get_flags('dwell_time_normalized')):
+            #     warnings.warn('Averaging two regions that were not normalized.'
+
+            if not ((first_rel_weight==1) and (second_rel_weight==1)):
+                warnings.warn('Performin addition with relative weights. Absolute counts are naively multiplied by those!')
+
+            counts = (first.get_data(ydata) * first_rel_weight) + (second.get_data(ydata) * second_rel_weight)
+
+        new_region_info[Region.info_entries[2]] = new_sweeps_number
+        new_region_info[Region.info_entries[6]] = new_dwell_time
+        new_region = Region(first.get_data('energy'), counts,
+                            add_dimension_flag=False,
+                            add_dimension_data=None,
+                            info=new_region_info, conditions=None,
+                            excitation_energy=first.get_excitation_energy(),
+                            id_=f"{first.get_id()} {math} {second.get_id()}",
+                            fermi_flag=first.get_flags(flagname=Region.region_flags[2]),
+                            flags=new_region_flags)
+        new_region.add_correction(f"Math: {first.get_id()} {math} {first.get_id()}")
+
+        new_region.set_relative_weight(new_rel_weight)
+
+        return new_region
+
+    def filter_sweeps(self, sweep_indices):
+        """
+
+        :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
+        :param y_data: Data column FROM which to read. In the returned region, results will always appear as the "final" column and be equal to th "counts" column.
+        :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
+        """
+
+        # Determine shapes and initialize stuff
+        N = len(self.get_data("counts"))
+        M = len(sweep_indices)
+
+        # How many unique column names are there?
+        col_type_names = [col for col in self.get_data_columns() if
+                          not col[-1].isdigit()]  # counts, final, energy, ... (without digits)
+        col_type_names.remove('energy')
+
+        col_addim_names = []  # added dimensions
+        for col_type in col_type_names:
+            col_addim_names.append([col_type + str(i) for i in sweep_indices])
+
+        new_total_counts = self.get_data().get(col_addim_names[col_type_names.index('counts')]).sum(axis=1).values
+
+        # Make a new region from it
+        new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
+                            add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else self.get_data().get(
+                col_addim_names[col_type_names.index('counts')]).values.T,
+                            info=self.get_info(), conditions=self.get_conditions(),
+                            excitation_energy=self.get_excitation_energy(),
+                            id_=self.get_id() + '_sweeps_' + str(sweep_indices),
+                            fermi_flag=self.get_flags(Region.region_flags[2]), flags=self.get_flags())
+
+        for c, colname in enumerate(col_type_names):
+            # if colname in ['counts']: continue
+            for i,addcol in enumerate(col_addim_names[c]):
+                new_region.add_column(colname+str(i), self.get_data(addcol), overwrite=True)
+            if not colname in ('counts'):
+                new_region.add_column(colname, self.get_data(col_addim_names[c]).mean(axis=1), overwrite=True)
+            else:
+                new_region.add_column(colname, self.get_data(col_addim_names[c]).sum(axis=1), overwrite=True)
+
+        new_region._applied_corrections = copy.deepcopy(self._applied_corrections)
+        new_region._flags_backup = copy.deepcopy(self._flags_backup)
+        return new_region
 class Sequence:
     """
     A class representing a one set of regions acquired together.
 
     Attributes:
     - name (str): The name of the sequence.
-    - regions (list[specqp.Region]): A list of Region objects that make up the sequence.
+    - regions (list[Region]): A list of Region objects that make up the sequence.
     - Config (ExperimentConfig): The configuration for the experiment associated with the sequence.
     - region_names (list[str]): A list of names for each region in the sequence.
 
-    Methods:
-    - _correct_filename(datadir, file_to_load, prefix): Correctly generates a filename for loading data.
-    - __init__(config, to_load, name=None): Initializes a Sequence instance, either by loading data from a file or from a list of regions.
-    - __add__(other): Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
+    Methods: - _correct_filename(datadir, file_to_load, prefix): Correctly generates a filename for loading data. -
+    __init__(config, to_load, name=None): Initializes a Sequence instance, either by loading data from a file or from
+    a list of regions. - __add__(other): Allows for adding two Sequence objects together by adding each corresponding
+    region using region.__add__
 
     Example usage:
 
-    config = ExperimentConfig(...)
-    seq = Sequence(config, '0242.txt')
-    reg = seq.regions[0]
+        config = ExperimentConfig(...)
+        seq = Sequence(config, '0242.txt')
+        reg = seq.regions[0]
     """
 
     name: str
-    regions: list[specqp.Region]
-    Config: ExperimentConfig
+    regions: list[Region]
+    config: ExperimentConfig
     region_names: list[str]
 
     @staticmethod
@@ -120,11 +621,13 @@ class Sequence:
         :param name: Name to assign to the sequence (optional).
         """
 
-        self.Config = config
+        self.config = config
 
+        loading_from_file = None
         # Load from data
         if type(to_load) in (str, int):
-            self.regions = specqp.datahandler.load_scienta_txt(
+            loading_from_file = True
+            self.regions = load_scienta_txt(
                 filename=self._correct_filename(config.datadir, to_load, prefix=config.prefix))
 
             # If not given, generate a name for the sequence from the filename
@@ -132,7 +635,8 @@ class Sequence:
                 name = self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]
 
         # alternatively generate directly from a given list of regions
-        elif type(to_load) is list and type(to_load[0] is specqp.Region):
+        elif type(to_load) is list and type(to_load[0] is Region):
+            loading_from_file = False
             self.regions = to_load
             if name is None:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
@@ -141,9 +645,49 @@ class Sequence:
         self.name = name  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
 
-    def __add__(self, other, enforce_correspondence=True):
+        # Check for doubles in regions
+        doubles = set([r for r in self.region_names if self.region_names.count(r) > 1])
+        if len(doubles)>0:
+            raise ValueError(f'Found doubled regions in this sequence. Do not do this! Doubles: {doubles}')
+
+        ## apply basic corrections only if loading from file:
+        if loading_from_file:
+            for region in self.regions:
+                if self.config.binding:
+                    if region.is_binding():
+                        # Data saved as binding but refering to a different photon energy than in config
+                        region.invert_to_kinetic()
+                        region.set_excitation_energy(config.photon_energy)
+                        region.invert_to_binding()
+                    region.invert_to_binding()
+                else:
+                    region.invert_to_kinetic()
+                    region.set_excitation_energy(config.photon_energy)
+
+                if 'energy_shift' in config.additional_params:
+                    ES = config.energy_shift
+                    region.correct_energy_shift(ES)
+                    region.add_correction(f"Energy shift corrected by {ES} eV")
+
+                if self.config.normalize_by_sweeps:
+                    region.normalize_by_sweeps()
+                    region.make_final_column("sweepsNormalized", overwrite=True)
+                    region.add_correction(f"Normalized by {region.get_info('Sweeps Number')} sweeps")
+                if self.config.normalize_by_dwell_time:
+                    region.normalize_by_dwell_time()
+                    region.make_final_column("dwellNormalized", overwrite=True)
+                    region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
+
+    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
+        """
+
+        :param other:
+        :param enforce_correspondence:
+        :param combine_by: EITHER 'auto', 'addition' or 'average'
+        :return:
+        """
         # Ensure that the sequences have the same configuration
-        assert self.Config == other.Config, 'Can only add sequences with the same config'
+        assert self.config == other.config, 'Can only add sequences with the same config'
 
         # Create a mapping of region names to indices for both sequences
         self_region_map = {name: i for i, name in enumerate(self.region_names)}
@@ -168,8 +712,24 @@ class Sequence:
                     new_regions.append(self.regions[self_index])
 
             else:
+                # Select the correct combine_finction
+                combine_function = None
+                if combine_by == 'addition':
+                    combine_function = self.regions[self_index].addition
+                elif combine_by == 'average':
+                    combine_function = self.regions[self_index].average
+                elif combine_by == 'auto':
+                    if ignore_rel_weight:
+                        raise NotImplementedError(
+                            'Please specify how to combine spectra (add or average) if ignoring relative weights.')
+                    combine_function = self.regions[self_index].__add__
+
                 # If the region exists in other, merge the regions from both sequences
-                merged_region = self.regions[self_index] + other.regions[other_index]
+                if combine_by == 'auto':
+                    merged_region = combine_function(other.regions[other_index])
+                else:
+                    merged_region = combine_function(other.regions[other_index],
+                                                     ignore_rel_weight=ignore_rel_weight)
                 new_regions.append(merged_region)
                 merged_region_names.append(name)
 
@@ -184,14 +744,50 @@ class Sequence:
                     merged_region_names.append(name)
 
         # Create a new Sequence instance with the merged regions
-        summed_sequence = Sequence(self.Config, new_regions, name=self.name + '+' + other.name)
+        summed_sequence = Sequence(self.config, new_regions, name=self.name + '+' + other.name)
         summed_sequence.region_names = merged_region_names
 
         return summed_sequence
 
     def plot(self, *args, **kwargs):
-        return Plotter.plot(self, *args,**kwargs)
+        return Plotter.plot(self, *args, **kwargs)
 
+    def apply_to_all(self, fun, *args, **kwargs):
+        for region in self.regions:
+            fun(region, *args, **kwargs)
+
+    def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        modified_count = 0
+        for rname, region in zip(self.region_names, self.regions):
+            if rname in region_names:
+                fun(region, *args, **kwargs)
+                modified_count += 1
+        assert modified_count == len(
+            region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
+
+    def get_region(self, region_name: str,) -> Region:
+        if region_name in self.region_names:
+            for rname, region in zip(self.region_names, self.regions):
+                if region_name == rname:
+                    return region
+        else:
+            warnings.warn('No exact match found, attempting partial match.')
+            for rname, region in zip(self.region_names, self.regions):
+                if region_name in rname:
+                    return region
+            raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
+
+    def get_region_index(self, region_name: str) -> Region:
+        if region_name in self.region_names:
+            for i, rname in enumerate(self.region_names):
+                if region_name == rname:
+                    return i
+        else:
+            warnings.warn('No exact match found, attempting partial match.')
+            for i, rname in enumerate(self.region_names):
+                if region_name in rname:
+                    return i
+            raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
 
 class SequenceGroup:
     """
@@ -219,7 +815,7 @@ class SequenceGroup:
         Initializes a SequenceGroup instance from a list of sequences (or filenames).
 
         :param config: ExperimentConfig object defining experiment configuration.
-        :param name: Optional name of the sequence group. Otherwise uses name of the first sequence
+        :param name: Optional name of the sequence group. Otherwise, uses name of the first sequence
         :param sequence_list: A list containing Sequence objects, file-names as strings, or run numbers as integers.
         """
 
@@ -253,26 +849,41 @@ class SequenceGroup:
 
     # TODO: Consistency checks!!
 
-    def sum_regions(self, name=None, enforce_correspondence=True) -> Sequence:
+    def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
+                        ignore_rel_weight=False) -> Sequence:
         """
         Adds all sequences in the group together.
         This only works if all the Regions correspond.
 
         :name: Optional name for the result sequence, otherwise uses SUM: <self.name>
+        :combine_by: either 'auto', 'addition', or 'average'
         :return: A new Sequence object representing the sum of the regions.
         """
         new_seq = copy.deepcopy(self.sequences[0])
         for add_seq in self.sequences[1:]:
-            new_seq = new_seq.__add__(add_seq, enforce_correspondence)
+            new_seq = new_seq.__add__(add_seq, enforce_correspondence, combine_by=combine_by, ignore_rel_weight= ignore_rel_weight)
 
         if name is None:
-            new_seq.name = 'SUM:' + self.name
+            if combine_by in ['auto','average']:
+                new_seq.name = '<' + self.name + '>'
+            else:
+                new_seq.name = 'SUM:' + self.name
         else:
             new_seq.name = name
         return new_seq
 
+    def apply_to_all(self, fun, *args, **kwargs):
+        for seq in self.sequences:
+            seq.apply_to_all(fun, *args, **kwargs)
+
+    def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        for seq in self.sequences:
+            seq.apply_by_region_name(fun, region_names, *args, **kwargs)
+
     def plot(self, *args, **kwargs):
-        return Plotter.plot(self, *args,**kwargs)
+        return Plotter.plot(self, *args, **kwargs)
+
+
 class Plotter:
     """
     Provides mostly static functionality for plotting sequences and regions.
@@ -325,7 +936,13 @@ class Plotter:
 
         x, y = specqp.plotter._get_arrays(region, x_data, y_data)
         axes.plot(x, y, label=label, **kwargs)
-        axes.set_xlabel(x_data)
+        if region.is_binding():
+            axes.set_xlabel('Binding Energy')
+            if not axes.xaxis_inverted():
+                # If it's not inverted, invert it
+                axes.invert_xaxis()
+        else:
+            axes.set_xlabel('Kinetic Energy')
         axes.legend()
         return axes
 
@@ -348,7 +965,9 @@ class Plotter:
         if not axes_supplied:
             fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
             axes = axes.flatten()
-
+            # Remove any unused subplots
+            for i in range(num_regions, len(axes)):
+                fig.delaxes(axes[i])
 
         if (label is None) and (legend_features is None):
             label = sequence.name
@@ -359,16 +978,11 @@ class Plotter:
                                  **kwargs)
             ax.set_title(f'Region {sequence.region_names[i]}')
 
-        if not axes_supplied:
-            # Remove any unused subplots
-            for i in range(num_regions, len(axes)):
-                fig.delaxes(axes[i])
-
         plt.tight_layout()
         return axes
 
     @staticmethod
-    def _plot_sequence_group(sequence_group, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
+    def _plot_sequence_group(sequence_group, axes=None, y_data='final', label=None, legend_features=None, colormap='coolwarm', **kwargs):
         """
         Plots a group of sequences on subplots.
 
@@ -377,14 +991,49 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
-        for sequence in sequence_group.sequences:
-            axes = Plotter._plot_sequence(sequence, axes, y_data=y_data, label=label, legend_features=legend_features,
+        cmap = plt.get_cmap(colormap, len(sequence_group.sequences))
+        colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+        for color, sequence in zip(colors, sequence_group.sequences):
+            axes = Plotter._plot_sequence(sequence, axes, y_data=y_data, label=label,
+                                          legend_features=legend_features, color=color,
                                           **kwargs)
         return axes
 
     @staticmethod
+    def plot_region_sweeps(region, axes = None, y_data = 'final',colormap='viridis',**kwargs) -> mpl.axes._axes.Axes:
+        if axes is None:
+            axes = plt.gca()
+
+        # Make default linewidth 0.5
+        if not ('lw' in kwargs.keys()) or ('linewidth' in kwargs.keys()):
+            kwargs['lw'] = 0.7
+
+        N = region.get_add_dimension_counter()
+
+        cmap = plt.get_cmap(colormap, N)
+        colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+
+        x = region.get_data('energy')
+        for i in range(N):
+            colname = y_data+str(i)
+            y = region.get_data(colname)
+            plt.plot(x,y,label=colname,**kwargs)
+
+        if region.is_binding():
+            axes.set_xlabel('Binding Energy')
+            if not axes.xaxis_inverted():
+                # If it's not inverted, invert it
+                axes.invert_xaxis()
+        else:
+            axes.set_xlabel('Kinetic Energy')
+        axes.legend()
+        return axes
+
+
+
+    @staticmethod
     def plot(thing_to_plot, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
-        if isinstance(thing_to_plot, specqp.datahandler.Region):
+        if isinstance(thing_to_plot, Region):
             correct_function = Plotter._plot_region
         elif isinstance(thing_to_plot, Sequence):
             correct_function = Plotter._plot_sequence

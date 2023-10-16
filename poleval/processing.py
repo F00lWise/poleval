@@ -1,14 +1,17 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import specqp
-def custom_region_modification(read_column='final', overwrite=True, write_column='auto'):
+
+
+def make_region_modifier(read_column:str='final', overwrite:bool=True,
+                         write_column:str='auto', correction_label:str=None):
     """
     This is a decorator factory for modifying a 'region' object by applying a function to its data and adding the result as a new column.
 
     :param read_column: The name of the column in the 'region' object from which data is read (default: 'final').
     :param overwrite: If True, overwrite an existing column with the same name (default: True).
     :param write_column: The name of the column to write the modified data to. If set to 'auto', it uses the name of the decorated function (default: 'auto').
-
+    :param correction_label: This will be appended to the "applied corrections". Default is the name of the passed function
     The decorated function should take two numpy.ndarray arguments, representing x and y data vectors, respectively, and return a numpy.ndarray of the same length.
 
     Example usage for use with a new function:
@@ -28,11 +31,11 @@ def custom_region_modification(read_column='final', overwrite=True, write_column
 
     def decorator(func):
         def wrapper(region, *args, **kwargs):
-            nonlocal read_column, overwrite, write_column
+            nonlocal read_column, overwrite, write_column, correction_label
 
             # Read region data
             x = region.get_data('energy')
-            y = region.get_data('final')
+            y = region.get_data(read_column)
 
             # Execute the function
             result = func(x, y, *args, **kwargs)
@@ -45,7 +48,10 @@ def custom_region_modification(read_column='final', overwrite=True, write_column
             if write_column == 'auto':
                 write_column = func.__name__
             region.add_column(column_label=write_column, array=result, overwrite=overwrite)
-            region.add_correction(write_column)
+
+            if correction_label is None:
+                correction_label = func.__name__
+            region.add_correction(correction_label)
 
             return result
 
@@ -54,3 +60,5 @@ def custom_region_modification(read_column='final', overwrite=True, write_column
     return decorator
 
 
+# Define a stadart decorator that can be used
+mod_region = make_region_modifier(read_column='final', write_column='final', overwrite=True)
