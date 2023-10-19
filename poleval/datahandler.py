@@ -964,7 +964,8 @@ class Plotter:
         axes_supplied = (axes is not None)
         if not axes_supplied:
             fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
-            axes = axes.flatten()
+            if type(axes) is list:
+                axes = axes.flatten()
             # Remove any unused subplots
             for i in range(num_regions, len(axes)):
                 fig.delaxes(axes[i])
