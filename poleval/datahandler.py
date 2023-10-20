@@ -969,8 +969,8 @@ class Plotter:
                 # Remove any unused subplots
                 for i in range(num_regions, len(axes)):
                     fig.delaxes(axes[i])
-            else:
-                axes = [axes]
+            #else:
+            #    axes = [axes]
 
         if (label is None) and (legend_features is None):
             label = sequence.name
