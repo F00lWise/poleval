@@ -964,13 +964,13 @@ class Plotter:
         axes_supplied = (axes is not None)
         if not axes_supplied:
             fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
-            if type(axes) is list:
+            if type(axes) is np.ndarray:
                 axes = axes.flatten()
                 # Remove any unused subplots
                 for i in range(num_regions, len(axes)):
                     fig.delaxes(axes[i])
-            #else:
-            #    axes = [axes]
+            else:
+                axes = [axes]
 
         if (label is None) and (legend_features is None):
             label = sequence.name
