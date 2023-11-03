@@ -1046,8 +1046,13 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
-        cmap = plt.get_cmap(colormap, len(sequence_group.sequences))
-        colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+        if 'colors' not in kwargs:
+            cmap = plt.get_cmap(colormap, len(sequence_group.sequences))
+            colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+        else:
+            colors = kwargs['colors']
+            del kwargs['colors']
+
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = Plotter._plot_sequence(sequence, axes, y_data=y_data, label=label,
                                           legend_features=legend_features, color=color,
