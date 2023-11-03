@@ -560,6 +560,45 @@ class Region(specqp.Region):
         new_region._applied_corrections = copy.deepcopy(self._applied_corrections)
         new_region._flags_backup = copy.deepcopy(self._flags_backup)
         return new_region
+
+    def get_integral(self, en_limits = [None,None], ydata = 'final'):
+        enax = self.get_data('energy')
+        
+        if en_limits[0] is None:
+            en_limits[0]=np.min(enax)
+        if en_limits[1] is None:
+            en_limits[1]=np.max(enax)
+            
+        indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
+        integral = np.trapz(y=self.get_data(ydata)[indizes], x=enax[indizes])
+        if enax[0]>enax[-1]:
+            integral = -integral # Inverted x-axes produces negative integral
+            
+        return integral
+        
+    def get_sum(self, en_limits = [None,None], ydata = 'final'):
+        enax = self.get_data('energy')
+        
+        if en_limits[0] is None:
+            en_limits[0]=np.min(enax)
+        if en_limits[1] is None:
+            en_limits[1]=np.max(enax)
+        indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
+        
+        return np.sum(self.get_data(ydata)[indizes])
+
+    def get_max(self, en_limits = [None,None], ydata = 'final'):
+        enax = self.get_data('energy')
+        
+        if en_limits[0] is None:
+            en_limits[0]=np.min(enax)
+        if en_limits[1] is None:
+            en_limits[1]=np.max(enax)
+            
+        indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
+        
+        return np.max(self.get_data(ydata)[indizes])
+
 class Sequence:
     """
     A class representing a one set of regions acquired together.
@@ -789,6 +828,19 @@ class Sequence:
                     return i
             raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
 
+    def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
+        
+        assert reference_region in self.region_names, 'Reference region not found. Valid regions: f{sequence.region_names}'
+        
+        if norm_by == 'max':
+            normto = self.get_region(reference_region).get_max(en_limits=en_limits)
+        elif norm_by == 'sum':
+            normto = self.get_region(reference_region).get_sum(en_limits=en_limits)
+        elif norm_by == 'integral':
+            normto = self.get_region(reference_region).get_integral(en_limits=en_limits)
+        
+        self.apply_to_all(normalize_by_factor,1/normto)
+    
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
