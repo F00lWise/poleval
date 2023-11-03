@@ -839,6 +839,10 @@ class Sequence:
         elif norm_by == 'integral':
             normto = self.get_region(reference_region).get_integral(en_limits=en_limits)
         
+        @poleval.mod_region
+        def normalize_by_factor(x,y,factor):
+            return y*factor
+
         self.apply_to_all(normalize_by_factor,1/normto)
     
 class SequenceGroup:
