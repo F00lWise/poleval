@@ -845,18 +845,34 @@ class Sequence:
 
         self.apply_to_all(normalize_by_factor,1/normto)
 
-    def binn_sweeps(self,sweeps_per_bin):
+    def binn_sweeps(self,bins, bins_by_constant_size = False):
         """
-        Divides the sequence into a SequenceGroup wherein each sequence is made from <sweeps_per_bin> sweeps.
+        Divides the sequence into a SequenceGroup split by sweeps.
+        :param bins: Either an iterable defining the bin edges or an integer. 
+        :param bins_by_constant_size: If <bins> is an integer, this decides how to intepret it: 
+                                        If True, sweeps are binned into bins with constant size <bins>.
+                                        If False, sweeps are divided into <bins> equally sized bins. The last bin always contains the remaining sweeps, 
+                                            which means the function generates bins+1 bins if the sweeps are not divisible by bins.
         """
         
         sweeps = self.regions[0]._add_dimension_scans_number
         
         sub_seqences = []
-        for i in range(int(sweeps/sweeps_per_bin)):  
+        
+        if type(bins) is int:
+            if bins_by_constant_size:
+                sweeps_per_bin = bins
+            else:
+                sweeps_per_bin = sweeps//bins
+            binedges = list(np.arange(0,sweeps,sweeps_per_bin))
+            binedges.append(sweeps) # include last scan
+        elif specqp.helpers.is_iterable(bins):
+            binedges = bins
+        else:
+            raise TypeError(f'Cannot make sense of the bins argument: {bins}')
             
-            i_start=i*sweeps_per_bin
-            i_stop=(i+1)*sweeps_per_bin
+        for i,i_start in enumerate(binedges[:-1]):  
+            i_stop=binedges[i+1]
             binned_regions = []
             for reg in self.regions:
                 nreg = reg.filter_sweeps(range(i_start, i_stop))
