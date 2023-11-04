@@ -832,6 +832,10 @@ class Sequence:
         
         assert reference_region in self.region_names, 'Reference region not found. Valid regions: f{sequence.region_names}'
         
+        if not specqp.is_iterable(en_limits):
+            raise ValueError('Make sure en_limits has the format [float, float]!')
+            
+
         if norm_by == 'max':
             normto = self.get_region(reference_region).get_max(en_limits=en_limits)
         elif norm_by == 'sum':
