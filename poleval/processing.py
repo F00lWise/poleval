@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import specqp
 import scipy as sc
-
+from .utilities import subtract_linear_bg
 
 def make_region_modifier(read_column:str='final', overwrite:bool=True,
                          write_column:str='auto', correction_label:str=None):
@@ -97,3 +97,5 @@ def smooth_savitzky(x, y, win, pol):
     :param pol: Polynomial order
     """
     return  sc.signal.savgol_filter(y, win, pol)
+
+simple_linear_bkg = mod_region(subtract_linear_bg)
