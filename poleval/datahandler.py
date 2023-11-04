@@ -843,6 +843,12 @@ class Sequence:
         elif norm_by == 'integral':
             normto = self.get_region(reference_region).get_integral(en_limits=en_limits)
         
+        # Catch some weird cases
+        if (normto==0) or (normto is None) or np.isnan(normto):
+            raise ValueError(f'Normto came out as {normto}, which seems wrong. Occured while normalizing {reference_region} between limits {en_limits}.')
+        if normto < 0:
+            warnings.warn(f'Normalizing to a negative value({normto}) - is that really what you want to do?')
+
         @mod_region
         def normalize_by_factor(x,y,factor):
             return y*factor
