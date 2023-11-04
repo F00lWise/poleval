@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import specqp
+import scipy as sc
 
 
 def make_region_modifier(read_column:str='final', overwrite:bool=True,
@@ -78,6 +79,10 @@ def subtract_min(x,y):
 
 @make_region_modifier(read_column='energy', write_column='energy', overwrite=True)
 def shift_x(x,y, offset):
+    """
+    Subtract offset from energy axis
+    :param offset: energy offset
+    """
     return x - offset
 
 @mod_region
@@ -86,4 +91,9 @@ def add(x, y, offset):
 
 @mod_region
 def smooth_savitzky(x, y, win, pol):
+    """
+    apply savitzky-golay filter to final
+    :param win: Window
+    :param pol: Polynomial order
+    """
     return  sc.signal.savgol_filter(y, win, pol)
