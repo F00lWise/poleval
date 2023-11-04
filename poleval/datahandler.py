@@ -862,7 +862,7 @@ class Sequence:
                 nreg = reg.filter_sweeps(range(i_start, i_stop))
                 nreg._id = reg.get_id()
                 binned_regions.append(nreg)
-            sub_seqences.append(Sequence(Config, binned_regions, name = f'{i_start}-{i_stop}'))
+            sub_seqences.append(Sequence(self.config, binned_regions, name = f'{i_start}-{i_stop}'))
         return SequenceGroup(self.config, sub_seqences)
 
 class SequenceGroup:
