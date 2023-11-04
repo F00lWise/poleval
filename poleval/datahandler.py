@@ -980,6 +980,10 @@ class SequenceGroup:
     def plot(self, *args, **kwargs):
         return Plotter.plot(self, *args, **kwargs)
 
+    def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
+        for seq in self.sequences:
+            seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
+
 
 class Plotter:
     """
