@@ -832,7 +832,7 @@ class Sequence:
         
         assert reference_region in self.region_names, 'Reference region not found. Valid regions: f{sequence.region_names}'
         
-        if not specqp.is_iterable(en_limits):
+        if not specqp.helpers.is_iterable(en_limits):
             raise ValueError('Make sure en_limits has the format [float, float]!')
             
 
