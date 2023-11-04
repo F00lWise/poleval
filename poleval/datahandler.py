@@ -865,6 +865,7 @@ class SequenceGroup:
     sequences: list[Sequence]
     region_names: list[str]
     name: str
+    config: ExperimentConfig
 
     def __init__(self, config, sequence_list, name=None, sequence_names=None):
         """
@@ -876,6 +877,8 @@ class SequenceGroup:
         :param sequence_names: A list containing Names to overwrite the names of the given sequences.
         """
 
+        self.config = config
+        
         # Generate list
         self.sequences = []
 
