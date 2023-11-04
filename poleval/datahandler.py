@@ -911,8 +911,18 @@ class SequenceGroup:
         else:
             self.name = name
 
-    # TODO: Consistency checks!!
+    def overwrite_names(self, new_names:[str]):
+        """
+        Assigns new names to the sequences in the group.
+        :param new_names: List of new Sequence names.
+        """
+        assert len(self.sequences) == len(new_names), 'Rename them all or none please ;-)'
 
+        for nname, seq in zip(new_names, self.sequences):
+            seq.name = nname
+
+
+    # TODO: Consistency checks!!
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
