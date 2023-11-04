@@ -850,7 +850,7 @@ class Sequence:
         Divides the sequence into a SequenceGroup wherein each sequence is made from <sweeps_per_bin> sweeps.
         """
         
-        self.regions[0]._add_dimension_scans_number
+        sweeps = self.regions[0]._add_dimension_scans_number
         
         sub_seqences = []
         for i in range(int(sweeps/sweeps_per_bin)):  
