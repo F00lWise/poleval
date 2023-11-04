@@ -845,6 +845,26 @@ class Sequence:
 
         self.apply_to_all(normalize_by_factor,1/normto)
 
+    def binn_sweeps(self,sweeps_per_bin):
+        """
+        Divides the sequence into a SequenceGroup wherein each sequence is made from <sweeps_per_bin> sweeps.
+        """
+        
+        self.regions[0]._add_dimension_scans_number
+        
+        sub_seqences = []
+        for i in range(int(sweeps/sweeps_per_bin)):  
+            
+            i_start=i*sweeps_per_bin
+            i_stop=(i+1)*sweeps_per_bin
+            binned_regions = []
+            for reg in self.regions:
+                nreg = reg.filter_sweeps(range(i_start, i_stop))
+                nreg._id = reg.get_id()
+                binned_regions.append(nreg)
+            sub_seqences.append(Sequence(Config, binned_regions, name = f'{i_start}-{i_stop}'))
+        return SequenceGroup(self.config, sub_seqences)
+
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
@@ -878,7 +898,7 @@ class SequenceGroup:
         """
 
         self.config = config
-        
+
         # Generate list
         self.sequences = []
 

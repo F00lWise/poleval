@@ -62,3 +62,28 @@ def make_region_modifier(read_column:str='final', overwrite:bool=True,
 
 # Define a stadart decorator that can be used
 mod_region = make_region_modifier(read_column='final', write_column='final', overwrite=True)
+
+
+@mod_region
+def normalize_by_factor(x,y,factor):
+    return y/factor
+
+@mod_region
+def normalize_by_max(x,y):
+    return y/np.max(y)
+
+@mod_region
+def subtract_min(x,y):
+    return y - np.average(y[-5:])
+
+@make_region_modifier(read_column='energy', write_column='energy', overwrite=True)
+def shift_x(x,y, offset):
+    return x - offset
+
+@mod_region
+def add(x, y, offset):
+    return y + offset
+
+@mod_region
+def smooth_savitzky(x, y, win, pol):
+    return  sc.signal.savgol_filter(y, win, pol)
