@@ -879,7 +879,8 @@ class SequenceGroup:
         # Generate list
         self.sequences = []
 
-        assert len(sequence_list) == len(sequence_names), 'Rename them all or none please ;-)'
+        if sequence_names is not None:
+            assert len(sequence_list) == len(sequence_names), 'Rename them all or none please ;-)'
 
         for i, new_input in enumerate(sequence_list):
             if type(new_input) is Sequence:
@@ -891,7 +892,7 @@ class SequenceGroup:
 
             if sequence_names is not None:
                 new_sequence.name = sequence_names[i]
-                
+
             # If this is the first sequence
             if i == 0:
                 self.region_names = new_sequence.region_names
