@@ -844,7 +844,7 @@ class Sequence:
             return y*factor
 
         self.apply_to_all(normalize_by_factor,1/normto)
-    
+
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
@@ -866,25 +866,32 @@ class SequenceGroup:
     region_names: list[str]
     name: str
 
-    def __init__(self, config, sequence_list, name=None):
+    def __init__(self, config, sequence_list, name=None, sequence_names=None):
         """
         Initializes a SequenceGroup instance from a list of sequences (or filenames).
 
         :param config: ExperimentConfig object defining experiment configuration.
-        :param name: Optional name of the sequence group. Otherwise, uses name of the first sequence
         :param sequence_list: A list containing Sequence objects, file-names as strings, or run numbers as integers.
+        :param name: Optional name of the sequence group. Otherwise, uses name of the first sequence
+        :param sequence_names: A list containing Names to overwrite the names of the given sequences.
         """
 
         # Generate list
         self.sequences = []
+
+        assert len(sequence_list) == len(sequence_names), 'Rename them all or none please ;-)'
+
         for i, new_input in enumerate(sequence_list):
             if type(new_input) is Sequence:
-                new_sequence = new_input
+                new_sequence = copy.deepcopy(new_input)
             elif type(new_input) in (str, int):
                 new_sequence = Sequence(config, new_input)
             else:
                 raise ValueError('Cannot make a sequence from that sequence_list parameter.')
 
+            if sequence_names is not None:
+                new_sequence.name = sequence_names[i]
+                
             # If this is the first sequence
             if i == 0:
                 self.region_names = new_sequence.region_names
