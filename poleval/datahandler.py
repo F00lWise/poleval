@@ -791,7 +791,7 @@ class Sequence:
     def plot(self, *args, **kwargs):
         return Plotter.plot(self, *args, **kwargs)
 
-    def plot_sweeps(axes=None, y_data='final', colormap = 'gnuplot', **kwargs):
+    def plot_sweeps(self, axes=None, y_data='final', colormap = 'gnuplot', **kwargs):
         return Plotter._plot_sequence_sweeps(self, axes=None,  y_data= y_data, colormap = colormap, **kwargs)
 
     def apply_to_all(self, fun, *args, **kwargs):
