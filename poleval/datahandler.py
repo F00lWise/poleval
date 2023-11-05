@@ -1192,9 +1192,6 @@ class Plotter:
                     fig.delaxes(axes[i])
             else:
                 axes = [axes]
-
-        if (label is None) and (legend_features is None):
-            label = sequence.name
         
         for i, region in enumerate(sequence.regions):
             ax = axes[i]
