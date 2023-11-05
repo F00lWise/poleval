@@ -1196,7 +1196,7 @@ class Plotter:
         for i, region in enumerate(sequence.regions):
             ax = axes[i]
 
-            sequence._plot_region_sweeps(region, axes=axes[i], y_data=y_data, colormap = colormap, **kwargs)
+            Plotter._plot_region_sweeps(region, axes=axes[i], y_data=y_data, colormap = colormap, **kwargs)
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
