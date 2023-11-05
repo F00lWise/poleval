@@ -340,7 +340,7 @@ class Region(specqp.Region):
         return Plotter.plot(self, *args, **kwargs)
 
     def plot_sweeps(self, *args, **kwargs):
-        return Plotter.plot_region_sweeps(self, *args, **kwargs)
+        return Plotter._plot_region_sweeps(self, *args, **kwargs)
     def __add__(self, other):
         """
         Calls addition or averaging, depending on if the regions are normalized or not.
@@ -1136,7 +1136,7 @@ class Plotter:
         return axes
 
     @staticmethod
-    def plot_region_sweeps(region, axes = None, y_data = 'final',colormap='viridis',**kwargs) -> mpl.axes._axes.Axes:
+    def _plot_region_sweeps(region, axes = None, y_data = 'final',colormap='viridis',**kwargs) -> mpl.axes._axes.Axes:
         if axes is None:
             axes = plt.gca()
 
@@ -1153,7 +1153,7 @@ class Plotter:
         for i in range(N):
             colname = y_data+str(i)
             y = region.get_data(colname)
-            plt.plot(x,y,label=colname,**kwargs)
+            axes.plot(x,y,label=colname,**kwargs)
 
         if region.is_binding():
             axes.set_xlabel('Binding Energy')
