@@ -791,6 +791,9 @@ class Sequence:
     def plot(self, *args, **kwargs):
         return Plotter.plot(self, *args, **kwargs)
 
+    def plot_sweeps(axes=None, y_data='final', colormap = 'gnuplot', **kwargs)
+        return Plotter._plot_sequence_sweeps(self, axes=None,  y_data= y_data, colormap = colormap, **kwargs)
+
     def apply_to_all(self, fun, *args, **kwargs):
         for region in self.regions:
             fun(region, *args, **kwargs)
@@ -1147,13 +1150,13 @@ class Plotter:
         N = region.get_add_dimension_counter()
 
         cmap = plt.get_cmap(colormap, N)
-        colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+        colors = cmap(np.linspace(0,1,N))
 
         x = region.get_data('energy')
         for i in range(N):
             colname = y_data+str(i)
             y = region.get_data(colname)
-            axes.plot(x,y,label=colname,**kwargs)
+            axes.plot(x,y,label=colname, color = colors[i], **kwargs)
 
         if region.is_binding():
             axes.set_xlabel('Binding Energy')
@@ -1165,7 +1168,42 @@ class Plotter:
         axes.legend()
         return axes
 
+    def _plot_sequence_sweeps(sequence, axes=None, y_data='final', colormap = 'gnuplot', **kwargs):
+        """
+        Plots a sequence of regions on subplots.
 
+        :param sequence: Sequence object containing regions to be plotted.
+        :param axes: Matplotlib axes for plotting (default: None, creates new subplots).
+        :param colormap: A string naming a pyplot colormap to draw the colors from.
+        :param y_data: Name of the y-axis data (default: 'final').
+        :return: Axes used for plotting.
+        """
+        num_regions = len(sequence.region_names)
+        num_columns = min(num_regions, 3)  # You can adjust the number of columns as per your preference
+        num_rows = (num_regions + num_columns - 1) // num_columns
+
+        axes_supplied = (axes is not None)
+        if not axes_supplied:
+            fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
+            if type(axes) is np.ndarray:
+                axes = axes.flatten()
+                # Remove any unused subplots
+                for i in range(num_regions, len(axes)):
+                    fig.delaxes(axes[i])
+            else:
+                axes = [axes]
+
+        if (label is None) and (legend_features is None):
+            label = sequence.name
+        
+        for i, region in enumerate(sequence.regions):
+            ax = axes[i]
+
+            self._plot_region_sweeps(region, axes=axes[i], y_data=y_data, colormap = colormap, **kwargs)
+            ax.set_title(f'Region {sequence.region_names[i]}')
+
+        plt.tight_layout()
+        return axes
 
     @staticmethod
     def plot(thing_to_plot, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
