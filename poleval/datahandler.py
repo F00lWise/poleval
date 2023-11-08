@@ -840,11 +840,11 @@ class Sequence:
             
 
         if norm_by == 'max':
-            normto = self.get_region(reference_region).get_max(en_limits=en_limits)
+            normto = self.get_region(reference_region).get_max(en_limits=copy.copy(en_limits))
         elif norm_by == 'sum':
-            normto = self.get_region(reference_region).get_sum(en_limits=en_limits)
+            normto = self.get_region(reference_region).get_sum(en_limits=copy.copy(en_limits))
         elif norm_by == 'integral':
-            normto = self.get_region(reference_region).get_integral(en_limits=en_limits)
+            normto = self.get_region(reference_region).get_integral(en_limits=copy.copy(en_limits))
         
         # Catch some weird cases
         if (normto==0) or (normto is None) or np.isnan(normto):
@@ -1011,6 +1011,7 @@ class SequenceGroup:
         return Plotter.plot(self, *args, **kwargs)
 
     def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
+        
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
