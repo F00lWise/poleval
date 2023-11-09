@@ -520,7 +520,6 @@ class Region(specqp.Region):
         """
 
         :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
-        :param y_data: Data column FROM which to read. In the returned region, results will always appear as the "final" column and be equal to th "counts" column.
         :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
         """
 
@@ -857,6 +856,21 @@ class Sequence:
             return y*factor
 
         self.apply_to_all(normalize_by_factor,1/normto)
+        
+    def filter_sweeps(self, sweep_indices, name = None):
+        """
+         :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
+         :param name: (Optional) Name for the new sequence. Defaults to old name+sweep_indices
+         :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
+
+        """
+        new_region_list = []
+        for reg in self.regions:
+            new_region_list.append(reg.filter_sweeps(sweep_indices))
+            
+        if name is None:
+            name = self.name + f'_sweeps{sweep_indices}'
+        return Sequence(self.config, new_region_list, name = name)
 
     def binn_sweeps(self,bins, bins_by_constant_size = False):
         """
