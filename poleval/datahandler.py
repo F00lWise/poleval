@@ -806,17 +806,21 @@ class Sequence:
         assert modified_count == len(
             region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
 
-    def get_region(self, region_name: str,) -> Region:
-        if region_name in self.region_names:
-            for rname, region in zip(self.region_names, self.regions):
-                if region_name == rname:
-                    return region
+    def region_name_lookup(self, lookup_name):
+        if lookup_name in self.region_names:
+            # Exact match found
+            return lookup_name
         else:
             warnings.warn('No exact match found, attempting partial match.')
             for rname, region in zip(self.region_names, self.regions):
-                if region_name in rname:
-                    return region
-            raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
+                if lookup_name in rname:
+                    return rname
+            raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
+
+    def get_region(self, region_name: str,) -> Region:
+        exact_region_name = self.region_name_lookup(region_name)
+        return self.regions[self.region_names.index(exact_region_name)]
+
 
     def get_region_index(self, region_name: str) -> Region:
         if region_name in self.region_names:
@@ -832,7 +836,7 @@ class Sequence:
 
     def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
         
-        assert reference_region in self.region_names, 'Reference region not found. Valid regions: f{sequence.region_names}'
+        reference_region = self.region_name_lookup(reference_region)
         
         if not specqp.helpers.is_iterable(en_limits):
             raise ValueError('Make sure en_limits has the format [float, float]!')
