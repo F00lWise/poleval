@@ -40,6 +40,10 @@ class ExperimentConfig:
     normalize_by_dwell_time = None
     binding = None
 
+
+    # Plotting related stuff
+    plotter = None
+    
     def __eq__(self, other):
         matching = True
         for attr_name in self.basic_params:
@@ -70,13 +74,17 @@ class ExperimentConfig:
         T_real = int(np.round(T_set - self.T_calib_fit(T_set), 0)) + 273  # Temperature converted to K
         return T_real
 
-    def __init__(self, config_dict) -> None:
+    def __init__(self, config_dict, plotter = None) -> None:
         self.basic_params = ['datadir',
                              'prefix',
                              'photon_energy',
                              'normalize_by_sweeps',
                              'normalize_by_dwell_time',
                              'binding']
+
+        # Create a plotter if none is provided
+        if plotter is None:
+            self.plotter = Plotter(self)
 
         # Load from config file option
         if type(config_dict) is str:
@@ -319,7 +327,8 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
-
+    plotter = None
+    
     # def __init__(self,energy, counts,
     #              add_dimension_flag=False, add_dimension_data=None,
     #              info=None, conditions=None, excitation_energy=None,
@@ -337,10 +346,10 @@ class Region(specqp.Region):
         return self._relative_weight
 
     def plot(self, *args, **kwargs):
-        return Plotter.plot(self, *args, **kwargs)
+        return self.config.plotter.plot(self, *args, **kwargs)
 
     def plot_sweeps(self, *args, **kwargs):
-        return Plotter._plot_region_sweeps(self, *args, **kwargs)
+        return self.config.plotter._plot_region_sweeps(self, *args, **kwargs)
     def __add__(self, other):
         """
         Calls addition or averaging, depending on if the regions are normalized or not.
@@ -715,6 +724,10 @@ class Sequence:
                     region.normalize_by_dwell_time()
                     region.make_final_column("dwellNormalized", overwrite=True)
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
+                    
+        # Assign its own config to each region
+        for region in self.regions:
+            region.config = self.config
 
     def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
         """
@@ -788,10 +801,10 @@ class Sequence:
         return summed_sequence
 
     def plot(self, *args, **kwargs):
-        return Plotter.plot(self, *args, **kwargs)
+        return self.config.plotter.plot(self, *args, **kwargs)
 
-    def plot_sweeps(self, axes=None, y_data='final', colormap = 'gnuplot', **kwargs):
-        return Plotter._plot_sequence_sweeps(self, axes=axes,  y_data= y_data, colormap = colormap, **kwargs)
+    def plot_sweeps(self, axes=None, y_data='final', colormap = 'tab20b', **kwargs):
+        return self.config.plotter._plot_sequence_sweeps(self, axes=axes,  y_data= y_data, colormap = colormap, **kwargs)
 
     def apply_to_all(self, fun, *args, **kwargs):
         for region in self.regions:
@@ -1026,7 +1039,7 @@ class SequenceGroup:
             seq.apply_by_region_name(fun, region_names, *args, **kwargs)
 
     def plot(self, *args, **kwargs):
-        return Plotter.plot(self, *args, **kwargs)
+        return self.config.plotter.plot(self, *args, **kwargs)
 
     def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
         
@@ -1053,6 +1066,8 @@ class Plotter:
     plotter = Plotter(config)
     Plotter._plot_sequence(sequence, y_data='intensity')
     """
+    
+    default_colormap = 'tab10'
 
     # TODO: Implement non-statc functionality OR dont make it a class.
 
@@ -1064,8 +1079,8 @@ class Plotter:
         """
         self.config = config
 
-    @staticmethod
-    def _plot_region(region, axes=None, label=None, legend_features=None, x_data='energy', y_data='final', **kwargs):
+    #@staticmethod
+    def _plot_region(self, region, axes=None, label=None, legend_features=None, x_data='energy', y_data='final', **kwargs):
         """
         Plots a single region on a given axis.
 
@@ -1096,8 +1111,8 @@ class Plotter:
         axes.legend()
         return axes
 
-    @staticmethod
-    def _plot_sequence(sequence, axes=None, label=None, legend_features=None, y_data='final', **kwargs):
+    #@staticmethod
+    def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None, y_data='final', **kwargs):
         """
         Plots a sequence of regions on subplots.
 
@@ -1127,15 +1142,15 @@ class Plotter:
 
         for i, region in enumerate(sequence.regions):
             ax = axes[i]
-            Plotter._plot_region(region, axes=axes[i], label=label, legend_features=legend_features, y_data=y_data,
+            self._plot_region(region, axes=axes[i], label=label, legend_features=legend_features, y_data=y_data,
                                  **kwargs)
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
         return axes
 
-    @staticmethod
-    def _plot_sequence_group(sequence_group, axes=None, y_data='final', label=None, legend_features=None, colormap='coolwarm', **kwargs):
+    #@staticmethod
+    def _plot_sequence_group(self, sequence_group, axes=None, y_data='final', label=None, legend_features=None, colormap='coolwarm', **kwargs):
         """
         Plots a group of sequences on subplots.
 
@@ -1152,13 +1167,16 @@ class Plotter:
             del kwargs['colors']
 
         for color, sequence in zip(colors, sequence_group.sequences):
-            axes = Plotter._plot_sequence(sequence, axes, y_data=y_data, label=label,
+            axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
                                           legend_features=legend_features, color=color,
                                           **kwargs)
         return axes
 
-    @staticmethod
-    def _plot_region_sweeps(region, axes = None, y_data = 'final',colormap='tab20b',**kwargs) -> mpl.axes._axes.Axes:
+    #@staticmethod
+    def _plot_region_sweeps(self, region, axes = None, y_data = 'final',colormap=None,**kwargs) -> mpl.axes._axes.Axes:
+        
+        if colormap is None:  colormap = self.default_colormap
+            
         if axes is None:
             axes = plt.gca()
 
@@ -1187,7 +1205,7 @@ class Plotter:
         axes.legend()
         return axes
 
-    def _plot_sequence_sweeps(sequence, axes=None, y_data='final', colormap = 'tab20b', **kwargs):
+    def _plot_sequence_sweeps(self, sequence, axes=None, y_data='final', colormap = 'tab20b', **kwargs):
         """
         Plots a sequence of regions on subplots.
 
@@ -1215,20 +1233,20 @@ class Plotter:
         for i, region in enumerate(sequence.regions):
             ax = axes[i]
 
-            Plotter._plot_region_sweeps(region, axes=axes[i], y_data=y_data, colormap = colormap, **kwargs)
+            self._plot_region_sweeps(region, axes=axes[i], y_data=y_data, colormap = colormap, **kwargs)
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
         return axes
 
-    @staticmethod
-    def plot(thing_to_plot, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
+    #@staticmethod
+    def plot(self, thing_to_plot, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
         if isinstance(thing_to_plot, Region):
-            correct_function = Plotter._plot_region
+            correct_function = self._plot_region
         elif isinstance(thing_to_plot, Sequence):
-            correct_function = Plotter._plot_sequence
+            correct_function = self._plot_sequence
         elif isinstance(thing_to_plot, SequenceGroup):
-            correct_function = Plotter._plot_sequence_group
+            correct_function = self._plot_sequence_group
         else:
             raise NotImplemented('What did you even give me there?')
         return correct_function(thing_to_plot, axes=axes, y_data=y_data, label=label, legend_features=legend_features,
