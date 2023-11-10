@@ -1154,7 +1154,7 @@ class Plotter:
         return axes
 
     @staticmethod
-    def _plot_region_sweeps(region, axes = None, y_data = 'final',colormap='viridis',**kwargs) -> mpl.axes._axes.Axes:
+    def _plot_region_sweeps(region, axes = None, y_data = 'final',colormap='tab20b',**kwargs) -> mpl.axes._axes.Axes:
         if axes is None:
             axes = plt.gca()
 
@@ -1183,7 +1183,7 @@ class Plotter:
         axes.legend()
         return axes
 
-    def _plot_sequence_sweeps(sequence, axes=None, y_data='final', colormap = 'gnuplot', **kwargs):
+    def _plot_sequence_sweeps(sequence, axes=None, y_data='final', colormap = 'tab20b', **kwargs):
         """
         Plots a sequence of regions on subplots.
 
