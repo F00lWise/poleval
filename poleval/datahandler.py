@@ -7,6 +7,11 @@ import copy
 import ntpath
 import yaml
 from .processing import mod_region
+from dataclasses import dataclass
+import lmfit
+
+import matplotlib.colors as mcolors
+
 
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
@@ -40,6 +45,9 @@ class ExperimentConfig:
     normalize_by_dwell_time = None
     binding = None
 
+    # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
+    fit_info = {} 
+    
 
     # Plotting related stuff
     plotter = None
@@ -54,6 +62,13 @@ class ExperimentConfig:
         return matching
 
     # methods:
+        
+    def add_fit_info(self, core_level_name, model, params = None):
+        if params is None:
+            params = model.make_params()
+        info = RegionFitInfo(core_level_name, model=model, par_initial=params)
+        self.fit_info[core_level_name]=info
+        
 
     @staticmethod
     def T_calib_config(T_calib_setpoints: list[float], T_calib_measured_points: list[float]):
@@ -124,6 +139,15 @@ class ExperimentConfig:
     def del_param(self, name):
         del self.additional_params[name]
         del self.name
+
+@dataclass
+class RegionFitInfo:
+    name: str # Name of the core level and must be part of the regions _id
+    model: lmfit.Model
+    par_initial: lmfit.Parameters
+    result = None
+    
+
 # This is an exact copy from specqp, but initiates the modified poleval.Region rather than the specqp.datahandler.Region
 def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
     """Opens and parses provided scienta.txt file returning the data and info for all regions
@@ -606,6 +630,33 @@ class Region(specqp.Region):
         indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
         
         return np.max(self.get_data(ydata)[indizes])
+    
+    def fit(self, model=None, params=None, ydata='final'):
+        
+        custom_model = (model is not None)
+        if not custom_model:
+            # Search for a fitting model in config.fit_models
+            # I am assuming that the region id is something lice "Cu2p_something"
+            # and the model keys are just "Cu2p"
+            def get_correct_model_key(reg_id,config):
+                for k in config.fit_info.keys():
+                    if k in reg_id:
+                        return k
+                raise ValueError(f'Did not find a model containing {reg_id}')
+            cl_name = get_correct_model_key(self._id,self.config)
+            model = self.config.fit_info[cl_name].model
+            params = self.config.fit_info[cl_name].par_initial
+            
+        if params is None:
+            params = model.make_params()
+            
+        x,y = self.get_data('energy'), self.get_data(ydata)
+        res = model.fit(y, x=x, params=params)
+        if not custom_model:
+            self.config.fit_info[cl_name].result = res
+        
+        return res
+        
 
 class Sequence:
     """
@@ -803,8 +854,11 @@ class Sequence:
     def plot(self, *args, **kwargs):
         return self.config.plotter.plot(self, *args, **kwargs)
 
-    def plot_sweeps(self, axes=None, y_data='final', colormap = 'tab20b', **kwargs):
-        return self.config.plotter._plot_sequence_sweeps(self, axes=axes,  y_data= y_data, colormap = colormap, **kwargs)
+    def plot_sweeps(self, axes=None, y_data='final', colormap = 'tab20b', sweep_list=None,
+                    **kwargs):
+        return self.config.plotter._plot_sequence_sweeps(
+            self, axes=axes,  y_data= y_data, colormap = colormap,
+            sweep_list=sweep_list, **kwargs)
 
     def apply_to_all(self, fun, *args, **kwargs):
         for region in self.regions:
@@ -1068,6 +1122,7 @@ class Plotter:
     """
     
     default_colormap = 'tab10'
+    mpl_color = mcolors.TABLEAU_COLORS
 
     # TODO: Implement non-statc functionality OR dont make it a class.
 
@@ -1078,6 +1133,21 @@ class Plotter:
         :param config: ExperimentConfig object defining experiment configuration.
         """
         self.config = config
+    
+    
+    @staticmethod
+    def get_colors(colormap ,n , **kwargs):
+        if 'colors' not in kwargs:
+            if colormap == 'tableau':
+                colors = Plotter.mpl_color
+            else: 
+                cmap = plt.get_cmap(colormap, len(n))
+                colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
+        else:
+            colors = kwargs['colors']
+            del kwargs['colors']
+        return colors, kwargs
+
 
     #@staticmethod
     def _plot_region(self, region, axes=None, label=None, legend_features=None, x_data='energy', y_data='final', **kwargs):
@@ -1112,7 +1182,7 @@ class Plotter:
         return axes
 
     #@staticmethod
-    def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None, y_data='final', **kwargs):
+    def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None, y_data='final', by_index=False, **kwargs):
         """
         Plots a sequence of regions on subplots.
 
@@ -1120,12 +1190,14 @@ class Plotter:
         :param axes: Matplotlib axes for plotting (default: None, creates new subplots).
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
+        :param by_index: If set to true, the function does not attempt to match plot titles but instead just plots them in their order.
         :return: Axes used for plotting.
         """
         num_regions = len(sequence.region_names)
         num_columns = min(num_regions, 3)  # You can adjust the number of columns as per your preference
         num_rows = (num_regions + num_columns - 1) // num_columns
 
+        # Generate new axes if not supplied
         axes_supplied = (axes is not None)
         if not axes_supplied:
             fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
@@ -1136,13 +1208,35 @@ class Plotter:
                     fig.delaxes(axes[i])
             else:
                 axes = [axes]
+        # If axes not supplied, make sure we get the order correct
+        else:
+            supplied_axes_titles = [ax.get_title()[7:] for ax in axes]
+            
 
         if (label is None) and (legend_features is None):
             label = sequence.name
 
+        # Plot each region
         for i, region in enumerate(sequence.regions):
-            ax = axes[i]
-            self._plot_region(region, axes=axes[i], label=label, legend_features=legend_features, y_data=y_data,
+            
+            # The entire if-case here is only there to find the right axes to plot in
+            if axes_supplied and not by_index:
+                try:
+                    ax = axes[supplied_axes_titles.index(sequence.region_names[i])]
+                except:
+                    reduced_name = sequence.region_names[i][:3]
+                    found = False
+                    for j, title in enumerate(supplied_axes_titles):
+                        if reduced_name in title:
+                            found = True
+                            ax = axes[j]
+                    if not found:                       
+                        raise ValueError(f'Failed to find region id {sequence.region_names[i]}\
+                                     in the titles of supplied axes, which are {supplied_axes_titles}')
+            else:                    
+                ax = axes[i]
+            
+            self._plot_region(region, axes=ax, label=label, legend_features=legend_features, y_data=y_data,
                                  **kwargs)
             ax.set_title(f'Region {sequence.region_names[i]}')
 
@@ -1159,12 +1253,7 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
-        if 'colors' not in kwargs:
-            cmap = plt.get_cmap(colormap, len(sequence_group.sequences))
-            colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
-        else:
-            colors = kwargs['colors']
-            del kwargs['colors']
+        colors, kwargs = self.get_colors(colormap, sequence_group.sequences, **kwargs)
 
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
@@ -1173,7 +1262,9 @@ class Plotter:
         return axes
 
     #@staticmethod
-    def _plot_region_sweeps(self, region, axes = None, y_data = 'final',colormap=None,**kwargs) -> mpl.axes._axes.Axes:
+    def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 
+                            colormap=None, sweep_list=None ,**kwargs
+                            ) -> mpl.axes._axes.Axes:
         
         if colormap is None:  colormap = self.default_colormap
             
@@ -1184,13 +1275,18 @@ class Plotter:
         if not ('lw' in kwargs.keys()) or ('linewidth' in kwargs.keys()):
             kwargs['lw'] = 0.7
 
-        N = region.get_add_dimension_counter()
-
+        
+        if sweep_list is None:
+            N = region.get_add_dimension_counter()
+            sweep_list = range(N)
+        else: 
+            N = len(sweep_list)
+            
         cmap = plt.get_cmap(colormap, N)
         colors = cmap(np.linspace(0,1,N))
 
         x = region.get_data('energy')
-        for i in range(N):
+        for i in sweep_list:
             colname = y_data+str(i)
             y = region.get_data(colname)
             axes.plot(x,y,label=colname, color = colors[i], **kwargs)
@@ -1205,7 +1301,10 @@ class Plotter:
         axes.legend()
         return axes
 
-    def _plot_sequence_sweeps(self, sequence, axes=None, y_data='final', colormap = 'tab20b', **kwargs):
+    def _plot_sequence_sweeps(
+            self, sequence, axes=None, y_data='final', colormap = 'tab20b',
+            sweep_list=None, **kwargs
+            ):
         """
         Plots a sequence of regions on subplots.
 
@@ -1233,7 +1332,9 @@ class Plotter:
         for i, region in enumerate(sequence.regions):
             ax = axes[i]
 
-            self._plot_region_sweeps(region, axes=axes[i], y_data=y_data, colormap = colormap, **kwargs)
+            self._plot_region_sweeps(region, axes=axes[i], y_data=y_data,
+                                     colormap=colormap, sweep_list=sweep_list,
+                                     **kwargs)
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
