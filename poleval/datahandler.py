@@ -66,7 +66,7 @@ class ExperimentConfig:
     def add_fit_info(self, core_level_name, model, params = None):
         if params is None:
             params = model.make_params()
-        info = RegionFitInfo(core_level_name, model=model, par_initial=params)
+        info = RegionLMFitInfo(core_level_name, model=model, par_initial=params)
         self.fit_info[core_level_name]=info
         
 
@@ -141,7 +141,7 @@ class ExperimentConfig:
         del self.name
 
 @dataclass
-class RegionFitInfo:
+class RegionLMFitInfo:
     name: str # Name of the core level and must be part of the regions _id
     model: lmfit.Model
     par_initial: lmfit.Parameters
@@ -1244,7 +1244,7 @@ class Plotter:
         return axes
 
     #@staticmethod
-    def _plot_sequence_group(self, sequence_group, axes=None, y_data='final', label=None, legend_features=None, colormap='coolwarm', **kwargs):
+    def _plot_sequence_group(self, sequence_group, axes=None, y_data='final', label=None, legend_features=None, colormap=None, **kwargs):
         """
         Plots a group of sequences on subplots.
 
@@ -1253,6 +1253,9 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
+        if colormap is None:
+            colormap = self.default_colormap
+            
         colors, kwargs = self.get_colors(colormap, sequence_group.sequences, **kwargs)
 
         for color, sequence in zip(colors, sequence_group.sequences):
