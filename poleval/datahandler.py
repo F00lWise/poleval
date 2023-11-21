@@ -947,10 +947,11 @@ class Sequence:
             name = self.name + f'_sweeps{sweep_indices}'
         return Sequence(self.config, new_region_list, name = name)
 
-    def binn_sweeps(self,bins, bins_by_constant_size = False):
+    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None):
         """
         Divides the sequence into a SequenceGroup split by sweeps.
-        :param bins: Either an iterable defining the bin edges or an integer. 
+        :param bins: Either an iterable defining the bin edges or an integer.
+        :param names: names for the new sequences
         :param bins_by_constant_size: If <bins> is an integer, this decides how to intepret it: 
                                         If True, sweeps are binned into bins with constant size <bins>.
                                         If False, sweeps are divided into <bins> equally sized bins. The last bin always contains the remaining sweeps, 
@@ -974,15 +975,24 @@ class Sequence:
             assert binedges[-1] <= sweeps, f'There are only f{sweeps} sweeps in this sequence. You tried accessing sweep #{binedges[-1]}.'
         else:
             raise TypeError(f'Cannot make sense of the bins argument: {bins}')
-            
+
+        if names is not None:
+            assert len(names) == len(binedges)-1
         for i,i_start in enumerate(binedges[:-1]):  
             i_stop=binedges[i+1]
             binned_regions = []
             for reg in self.regions:
                 nreg = reg.filter_sweeps(range(i_start, i_stop))
                 nreg._id = reg.get_id()
+
                 binned_regions.append(nreg)
-            sub_seqences.append(Sequence(self.config, binned_regions, name = f'{i_start}-{i_stop}'))
+
+            if names is None:
+                newsname = f'{i_start}-{i_stop}'
+            else:
+                newsname = names[i]
+            sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
+
         return SequenceGroup(self.config, sub_seqences)
 
 class SequenceGroup:
