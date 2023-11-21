@@ -352,6 +352,7 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
     plotter = None
+    config = None
     
     # def __init__(self,energy, counts,
     #              add_dimension_flag=False, add_dimension_data=None,
@@ -378,7 +379,6 @@ class Region(specqp.Region):
         """
         Calls addition or averaging, depending on if the regions are normalized or not.
         :param other:
-        :param ignore_rel_weight: hardcoded as False; call specific method if you want to change this
         :return:
         """
         if not Region.check_compatibility((self, other), equalenergy=False):
@@ -569,7 +569,10 @@ class Region(specqp.Region):
         for col_type in col_type_names:
             col_addim_names.append([col_type + str(i) for i in sweep_indices])
 
-        new_total_counts = self.get_data().get(col_addim_names[col_type_names.index('counts')]).sum(axis=1).values
+        try:
+            new_total_counts = self.get_data().get(col_addim_names[col_type_names.index('counts')]).sum(axis=1).values
+        except AttributeError:
+            print(self.get_data().get(col_addim_names[col_type_names.index('counts')]))
 
         # Make a new region from it
         new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
@@ -591,6 +594,7 @@ class Region(specqp.Region):
 
         new_region._applied_corrections = copy.deepcopy(self._applied_corrections)
         new_region._flags_backup = copy.deepcopy(self._flags_backup)
+        new_region.config = self.config
         return new_region
 
     def get_integral(self, en_limits = [None,None], ydata = 'final'):
@@ -952,11 +956,12 @@ class Sequence:
                                         If False, sweeps are divided into <bins> equally sized bins. The last bin always contains the remaining sweeps, 
                                             which means the function generates bins+1 bins if the sweeps are not divisible by bins.
         """
-        
-        sweeps = self.regions[0]._add_dimension_scans_number
-        
+
+        # Take the minimum number of sweeps that are in all regions
+        sweeps = np.min([reg._add_dimension_scans_number for reg in self.regions])
+
         sub_seqences = []
-        
+
         if type(bins) is int:
             if bins_by_constant_size:
                 sweeps_per_bin = bins
