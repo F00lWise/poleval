@@ -1,0 +1,7 @@
+Metadata-Version: 2.1
+Name: poleval
+Version: 0.1
+Summary: A wrapper around specqp that enables convenient loading and plotting data within jupyter notebooks.
+Author: Robin Y. Engel
+Author-email: robin.engel@fysik.su.se
+Requires-Python: >3.9.0

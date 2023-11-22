@@ -1,0 +1,6 @@
+lmfit
+numpy
+pandas
+xraylib
+scipy
+matplotlib

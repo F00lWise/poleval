@@ -1,0 +1,12 @@
+README.md
+setup.py
+poleval/__init__.py
+poleval/datahandler.py
+poleval/fitter.py
+poleval/processing.py
+poleval/utilities.py
+poleval.egg-info/PKG-INFO
+poleval.egg-info/SOURCES.txt
+poleval.egg-info/dependency_links.txt
+poleval.egg-info/requires.txt
+poleval.egg-info/top_level.txt

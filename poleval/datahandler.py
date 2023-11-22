@@ -1,4 +1,5 @@
 import specqp
+import specqp.globalfitter
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -6,7 +7,8 @@ import warnings
 import copy
 import ntpath
 import yaml
-from .processing import mod_region
+import poleval
+from poleval.processing import mod_region
 from dataclasses import dataclass
 import lmfit
 
@@ -63,10 +65,10 @@ class ExperimentConfig:
 
     # methods:
         
-    def add_fit_info(self, core_level_name, model, params = None):
-        if params is None:
-            params = model.make_params()
-        info = RegionLMFitInfo(core_level_name, model=model, par_initial=params)
+    def add_fit_info(self, core_level_name, peaks, backgrounds = {}, crop=[None,None]):
+        if core_level_name in self.fit_info.keys():
+            warnings.warn(f'Core level {core_level_name} is already listed - overwriting.')
+        info = RegionFitInfo(core_level_name, peaks=peaks, backgroudns=backgrounds, crop=crop)
         self.fit_info[core_level_name]=info
         
 
@@ -141,11 +143,18 @@ class ExperimentConfig:
         del self.name
 
 @dataclass
-class RegionLMFitInfo:
+class RegionFitInfo:
     name: str # Name of the core level and must be part of the regions _id
-    model: lmfit.Model
-    par_initial: lmfit.Parameters
+    peaks: list # list of poleval.fitter.PeakDefinition    
+    backgroudns: list # list of backgrounds (as dictonaries)
+    crop: list # upper and lower bounds to crop to
     result = None
+    
+    def get_peaks(self):
+        peakdicts = [peak.to_dict() for peak in self.peaks]
+        return peakdicts
+    def get_bkgs(self):
+        return self.backgroudns
     
 
 # This is an exact copy from specqp, but initiates the modified poleval.Region rather than the specqp.datahandler.Region
@@ -187,8 +196,8 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
     regions = []
     # Temporary counter to know the currently treated region number in the for-loop below
     cnt = first_region_number  # (=1 by default)
-    # Temporary list variables to store the first and the last indices of the
-    # region, the info and the data blocks for every region
+    # Temporary list variables to store the first and the last indices of the region,
+    # the info and the data blocks for every region
     region_indices = []
     info_indices = []
     data_indices = []
@@ -208,8 +217,9 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
         if not scanning_dim3:
             if f"[Region {cnt}]" in line:
                 region_indices.append(i + 1)
-                # If it is not the first region, than the data section of the previous
-                # region ends on the previous line
+                # If it is not the first region, than the data section of the 
+                # previous region ends on the previous line
+                
                 if cnt > 1:
                     data_indices.append(i - 1)
                 i += 1
@@ -353,6 +363,7 @@ class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
     plotter = None
     config = None
+    fitter_object = None
     
     # def __init__(self,energy, counts,
     #              add_dimension_flag=False, add_dimension_data=None,
@@ -401,7 +412,7 @@ class Region(specqp.Region):
         :param ignore_rel_weight:
         :return:
         """
-        return Region.do_math(self, other, math='addition', ydata='final', ignore_rel_weight=ignore_rel_weight)
+        return Region.do_math(self, other, math='addition', y_data='final', ignore_rel_weight=ignore_rel_weight)
 
     def average(self, other, ignore_rel_weight=False):
         """
@@ -410,16 +421,16 @@ class Region(specqp.Region):
         :param ignore_rel_weight:
         :return:
         """
-        return Region.do_math(self, other, math='average', ydata='final', ignore_rel_weight=ignore_rel_weight)
+        return Region.do_math(self, other, math='average', y_data='final', ignore_rel_weight=ignore_rel_weight)
 
-    def do_math(first, second, math, ydata='final', truncate='True', ignore_rel_weight=False):
+    def do_math(first, second, math, y_data='final', truncate='True', ignore_rel_weight=False):
         """
         Takes two regions and combines them in a single region adding up or subtracting sweeps and results.
         The method checks for regions' energy spans and truncates to the overlapping interval if truncate=True. Skips
         non-matching regions if truncate=False
         :param second:
         :param math: str, EITHER OF 'average', 'addition'
-        :param ydata: Which column of the region dataframe to use for doing math
+        :param y_data: Which column of the region dataframe to use for doing math
         :param truncate: if regions of different length are combined and truncate == True, the method
         is applied only in the overlapping region and returns truncated regions as the result
         :param ignore_rel_weight: If set to true, the relative weight of both regions is considered equal.
@@ -504,8 +515,8 @@ class Region(specqp.Region):
                               'The result is likely non-physical! Perhaps use addition instead?')
 
             # perform averaging
-            counts = (((first.get_data(ydata) * first_acq_time * first_rel_weight) +
-                       (second.get_data(ydata) * second_acq_time * second_rel_weight)) /
+            counts = (((first.get_data(y_data) * first_acq_time * first_rel_weight) +
+                       (second.get_data(y_data) * second_acq_time * second_rel_weight)) /
                       (first_acq_time * first_rel_weight + second_acq_time * second_rel_weight))
 
             # Since the new data know about being averaged over a longer acquisition time,
@@ -531,7 +542,7 @@ class Region(specqp.Region):
             if not ((first_rel_weight==1) and (second_rel_weight==1)):
                 warnings.warn('Performin addition with relative weights. Absolute counts are naively multiplied by those!')
 
-            counts = (first.get_data(ydata) * first_rel_weight) + (second.get_data(ydata) * second_rel_weight)
+            counts = (first.get_data(y_data) * first_rel_weight) + (second.get_data(y_data) * second_rel_weight)
 
         new_region_info[Region.info_entries[2]] = new_sweeps_number
         new_region_info[Region.info_entries[6]] = new_dwell_time
@@ -597,7 +608,7 @@ class Region(specqp.Region):
         new_region.config = self.config
         return new_region
 
-    def get_integral(self, en_limits = [None,None], ydata = 'final'):
+    def get_integral(self, en_limits = [None,None], y_data = 'final'):
         enax = self.get_data('energy')
         
         if en_limits[0] is None:
@@ -606,13 +617,13 @@ class Region(specqp.Region):
             en_limits[1]=np.max(enax)
             
         indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
-        integral = np.trapz(y=self.get_data(ydata)[indizes], x=enax[indizes])
+        integral = np.trapz(y=self.get_data(y_data)[indizes], x=enax[indizes])
         if enax[0]>enax[-1]:
             integral = -integral # Inverted x-axes produces negative integral
             
         return integral
         
-    def get_sum(self, en_limits = [None,None], ydata = 'final'):
+    def get_sum(self, en_limits = [None,None], y_data = 'final'):
         enax = self.get_data('energy')
         
         if en_limits[0] is None:
@@ -621,9 +632,9 @@ class Region(specqp.Region):
             en_limits[1]=np.max(enax)
         indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
         
-        return np.sum(self.get_data(ydata)[indizes])
+        return np.sum(self.get_data(y_data)[indizes])
 
-    def get_max(self, en_limits = [None,None], ydata = 'final'):
+    def get_max(self, en_limits = [None,None], y_data = 'final'):
         enax = self.get_data('energy')
         
         if en_limits[0] is None:
@@ -633,9 +644,9 @@ class Region(specqp.Region):
             
         indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
         
-        return np.max(self.get_data(ydata)[indizes])
+        return np.max(self.get_data(y_data)[indizes])
     
-    def fit(self, model=None, params=None, ydata='final'):
+    def fit(self, model=None, params=None, y_data='final'):
         
         custom_model = (model is not None)
         if not custom_model:
@@ -654,14 +665,58 @@ class Region(specqp.Region):
         if params is None:
             params = model.make_params()
             
-        x,y = self.get_data('energy'), self.get_data(ydata)
+        x,y = self.get_data('energy'), self.get_data(y_data)
         res = model.fit(y, x=x, params=params)
         if not custom_model:
             self.config.fit_info[cl_name].result = res
         
         return res
         
+    def plot_fit_result(self, axes=None, data=False, components=True, residuals=False,offset=0, **kwargs):
+        """
+        Plot the regions fit results
 
+        Args:
+            axes (axes object, optional): axes to plot in. Defaults to current axes.
+            data (bool, optional): Plot the raw data? Defaults to True.
+            components (bool, optional): Plot individual components? Defaults to True.
+            residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
+        """
+        assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
+        fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
+        
+        if axes is None:
+            axes = plt.gca()
+        else:
+            plt.sca(axes)
+        
+        p=plt.plot(fx,fy+offset, **kwargs)
+        
+        if components:
+            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset, **kwargs)
+            
+        if data:
+            self.plot(marker='.', linestyle='', color = p[0].get_color())
+            
+        if residuals:
+            raise NotImplementedError('Do it yourself for now.')
+
+    def plot_fit_result_components(self, axes=None, offset=0, **kwargs):
+        """
+        Plot the fit results of Peaks in this region
+
+        Args:
+            axes (_type_, optional): axes to plot in. Defaults to current axis.
+        """
+        assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
+        fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
+        if axes is None:
+            axes = plt.gca()
+        else:
+            plt.sca(axes)
+        for peak in self.fitter_object.get_peaks():
+            peak_y = peak.get_virtual_data()[1]
+            axes.fill_between(fx, peak_y+offset,y2=offset, **kwargs)
 class Sequence:
     """
     A class representing a one set of regions acquired together.
@@ -882,7 +937,7 @@ class Sequence:
             # Exact match found
             return lookup_name
         else:
-            warnings.warn('No exact match found, attempting partial match.')
+            # warnings.warn('No exact match found, attempting partial match.')
             for rname, region in zip(self.region_names, self.regions):
                 if lookup_name in rname:
                     return rname
@@ -1016,6 +1071,7 @@ class SequenceGroup:
     region_names: list[str]
     name: str
     config: ExperimentConfig
+    fit_results: dict # global fit results
 
     def __init__(self, config, sequence_list, name=None, sequence_names=None):
         """
@@ -1028,7 +1084,7 @@ class SequenceGroup:
         """
 
         self.config = config
-
+        self.fit_results = {} # Can later be filled with fit reports for each core level
         # Generate list
         self.sequences = []
 
@@ -1115,7 +1171,54 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
+    def fit(self, core_levels_to_fit):
+        """
+        Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
+        Makes use of the specqp globalfitter.
 
+        Args:
+            self (pol.SequenceGroup): _description_
+            core_levels_to_fit (_type_): List of core levels to fit
+        """
+        # assemble lists of regions to fit
+        for cl_name in core_levels_to_fit:
+            regions = []
+            for seq in self.sequences:
+                reg = seq.get_region(cl_name)
+                reg.crop_region(*self.config.fit_info[cl_name].crop, changesource=True)
+                #reg.add_column('for_fit', reg.get_data('final'), overwrite=True)
+                regions.append(reg)
+
+            gf = specqp.globalfitter.GlobalFit(regions,
+                                            self.config.fit_info[cl_name].get_peaks(),
+                                            self.config.fit_info[cl_name].get_bkgs(),
+                                            y_data='final')
+            fitter_objects = gf.fit()
+            
+            # Write results
+            self.fit_results[cl_name] = gf.result
+            for reg, fob in zip(regions, fitter_objects):
+                reg.fitter_object = fob
+                
+    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, **kwargs):
+        if axes is None:
+            plt.figure()
+            axes = plt.gca()
+            
+        @poleval.processing.make_region_modifier(read_column='final', write_column='waterfall', overwrite=True)
+        def add(x, y, offset):
+            return y + offset
+
+        N = len(self.sequences)
+        for i, seq in enumerate(self.sequences):
+            region = seq.get_region(core_level)
+            if offset is None:
+                offset = region.get_max() * 0.2
+            add(region, offset*i)
+            region.plot(axes = axes, y_data='waterfall', label=seq.name, **kwargs)
+            if show_fit:
+                region.plot_fit_result(data=False, offset=offset*i, **kwargs)
+            
 class Plotter:
     """
     Provides mostly static functionality for plotting sequences and regions.
@@ -1197,7 +1300,8 @@ class Plotter:
         return axes
 
     #@staticmethod
-    def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None, y_data='final', by_index=False, **kwargs):
+    def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None,
+                       y_data='final', by_index=False, show_fit=True, **kwargs):
         """
         Plots a sequence of regions on subplots.
 
@@ -1253,6 +1357,13 @@ class Plotter:
             
             self._plot_region(region, axes=ax, label=label, legend_features=legend_features, y_data=y_data,
                                  **kwargs)
+            if show_fit and region.fitter_object is not None:
+                    try:
+                        color = ax.lines[-1].get_color()
+                    except:
+                        color='C1'
+                        
+                    region.plot_fit_result(axes=ax, data=False, color = color, linewidth = 0.5, components = False)            
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
@@ -1359,7 +1470,7 @@ class Plotter:
         return axes
 
     #@staticmethod
-    def plot(self, thing_to_plot, axes=None, y_data='final', label=None, legend_features=None, **kwargs):
+    def plot(self, thing_to_plot, axes=None, y_data=None, label=None, legend_features=None, **kwargs):
         if isinstance(thing_to_plot, Region):
             correct_function = self._plot_region
         elif isinstance(thing_to_plot, Sequence):
@@ -1368,5 +1479,19 @@ class Plotter:
             correct_function = self._plot_sequence_group
         else:
             raise NotImplemented('What did you even give me there?')
+        
+        # Make sure kwargs overwrite defaults
+        if 'y_data' in kwargs.keys():
+            y_data = kwargs['y_data']
+            del kwargs['y_data']
+        if 'axes' in kwargs.keys():
+            axes = kwargs['axes']
+            del kwargs['axes']
+        if 'label' in kwargs.keys():
+            label = kwargs['label']
+            del kwargs['label']
+        if 'legend_features' in kwargs.keys():
+            legend_features = kwargs['legend_features']
         return correct_function(thing_to_plot, axes=axes, y_data=y_data, label=label, legend_features=legend_features,
                                 **kwargs)
+
