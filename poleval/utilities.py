@@ -60,7 +60,7 @@ def shirley_bkg(x, y, bounds=(None, None), backwards=True, shirley_endpoint=None
     B, T = calc_shirley(spec, res.x)
 
     if backwards:
-        return spec-B[::-1]
+        return (spec-B)[::-1]
     else:
         return spec-B
 

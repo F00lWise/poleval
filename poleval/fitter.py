@@ -6,10 +6,13 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import warnings
 import copy
+import json
 #from .processing import mod_region
 #import .poleval
 from dataclasses import dataclass, asdict
 import lmfit
+import os
+
 
 #%%
 
@@ -48,7 +51,14 @@ class PeakDefinition:
     fittype:str
     parameters:dict
 
-
+    default_parameters = {
+                'amplitude':    Parameter(value=None, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None),
+                'center':       Parameter(value=None, fix=False, min=None, max=None, dependencetype='Independent', dependencebase=None),
+                'g_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
+                'l_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
+                'asymmetry':    Parameter(value=0, fix=False, min=0, max=2, dependencetype='Independent', dependencebase=None)
+                }
+    
     def __init__(self, peakname, fittype, parameters = None):
         
         peak_types = {
@@ -59,13 +69,7 @@ class PeakDefinition:
             "Doniach-Sunjic2": ["amplitude", "center", "g_fwhm", "l_fwhm", 'asymmetry']
             }
         
-        default_parameters = {
-            'amplitude':    Parameter(value=None, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None),
-            'center':       Parameter(value=None, fix=False, min=None, max=None, dependencetype='Independent', dependencebase=None),
-            'g_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
-            'l_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
-            'asymmetry':       Parameter(value=0, fix=False, min=0, max=2, dependencetype='Independent', dependencebase=None)
-            }
+        
         
         # Assert Valid peak type
         if not fittype in peak_types.keys():
@@ -76,11 +80,11 @@ class PeakDefinition:
         if parameters is None:
             parameters = {}
             for parname in parname_list:
-                parameters[parname] = copy.copy(default_parameters[parname])
+                parameters[parname] = copy.copy(self.default_parameters[parname])
         else:
             for parname in parname_list:
                 if not parname in parameters.keys():
-                    parameters[parname] = copy.copy(default_parameters[parname])
+                    parameters[parname] = copy.copy(self.default_parameters[parname])
                     warnings.warn(f'Failed to find required parameter {parname} in the given values. Using default.')
         
         self.peakname=peakname
@@ -90,10 +94,148 @@ class PeakDefinition:
     def to_dict(self):
         return asdict(self)
     
+    def save_to_json(self, filename):
+        with open(filename+'.json', 'w') as json_file:
+            json.dump(self.to_dict(), json_file, indent=4)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+    @classmethod
+    def load_from_json(cls, filename):
+        with open(filename, 'r') as json_file:
+            data = json.load(json_file)
+        return cls.from_dict(data)
+
         
+@dataclass
+class ParameterResult:
+    peak_names: list = None
+    sequence_names = None
+    parameter_names = ['amplitudes','amplitudes_err',
+                       'centers','centers_err',
+                       'areas','areas_err',
+                       'g_fwhms','g_fwhms_err',
+                       'l_fwhms','l_fwhms_err',
+                       'asymmetries','asymmetries_err']
+    core_level: str = ""
+    
+
+    def __init__(self, sequence_group, core_level):
+        self.core_level = core_level
+        self.config = sequence_group.config
+        self.peak_names = []
+        self.sequence_names = []
         
-        
+        # Initialize dictionaries for each parameter
+        for parameter in self.parameter_names:
+            setattr(self, parameter, {})
+            
+        # For all the sequences in the group
+        for i, seq in enumerate(sequence_group.sequences):
+            if not seq.name in self.sequence_names:
+                self.sequence_names.append(seq.name)
+            reg = seq.get_region(core_level)  
+            
+            # For all the regions in the sequence  
+            if not reg.fitter_object is None:
+                
+                # For all the Peaks in the region
+                for peak in reg.fitter_object.get_peaks():
+                    
+                    # Maintain naming
+                    peak_id = peak.get_peak_id()
+                    
+                    # If this peak is not yet defined
+                    if peak_id not in self.peak_names:
+                        # Add it to the names
+                        self.peak_names.append(peak_id)
+                        # And pre-initialize results as NaN
+                        for parname in self.parameter_names:
+                            self.__getattribute__(parname)[peak_id] = np.zeros(len(sequence_group.sequences))*np.nan 
+                    
+                    # Assign parameters
+                    self.amplitudes[peak_id][i] = peak.get_parameters('amplitude')
+                    self.amplitudes_err[peak_id][i] = peak.get_fitting_errors('amplitude')
+                    self.centers[peak_id][i] = peak.get_parameters('center')
+                    self.centers_err[peak_id][i] = peak.get_fitting_errors('center')
+                    self.areas[peak_id][i] = peak.get_peak_area()
+                    
+                    self.areas_err[peak_id][i] = None if (peak.get_fitting_errors('amplitude') is None) else peak.get_peak_area()*peak.get_fitting_errors('amplitude')/peak.get_parameters('amplitude')
+                    if peak.get_peak_type() == 'Gauss':
+                        self.g_fwhms[peak_id][i] = peak.get_parameters('fwhm')
+                        self.g_fwhms_err[peak_id][i] = peak.get_fitting_errors('fwhm')
+                    if peak.get_peak_type() in ['Pseudo Voigt', 'Doniach-Sunjic', 'Doniach-Sunjic2']:
+                        self.g_fwhms[peak_id][i] = peak.get_parameters('g_fwhm')
+                        self.g_fwhms_err[peak_id][i] = peak.get_fitting_errors('g_fwhm')
+                    if peak.get_peak_type() == 'Lorentz':
+                        self.l_fwhms[peak_id][i] = peak.get_parameters('fwhm')
+                        self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('fwhm')
+                    if peak.get_peak_type() in ['Pseudo Voigt', 'Doniach-Sunjic', 'Doniach-Sunjic2']:
+                        self.l_fwhms[peak_id][i] = peak.get_parameters('l_fwhm')
+                        self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('l_fwhm')
+                    if peak.get_peak_type() == 'Doniach-Sunjic2':
+                        self.asymmetries[peak_id][i] = peak.get_parameters('asymmetry')
+                        self.asymmetries_err[peak_id][i] = peak.get_fitting_errors('asymmetry')
+                        
+    def plot(self, **kwargs):
+        self.config.plotter._plot_parameter_result(self, **kwargs)
+                    
+    def save_to_json(self, filename):
+        with open(filename+'.json', 'w') as json_file:
+            json.dump(self.to_dict(), json_file, indent=4)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+    @classmethod
+    def load_from_json(cls, filename):
+        with open(filename, 'r') as json_file:
+            data = json.load(json_file)
+        return cls.from_dict(data)
 
 
 
-# #%%
+def save_to_directory(peak_list, directory, overwrite=True):
+    """
+    Save a list of PeakDefinition instances to separate JSON files in a directory.
+
+    Parameters:
+        peak_list (list): List of PeakDefinition instances.
+        directory (str): The directory where JSON files will be saved.
+        overwrite (bool): If True, overwrite existing files. If False, skip existing files.
+
+    Returns:
+        None
+    """
+    # Create the directory if it doesn't exist
+    if not os.path.exists(directory):
+        os.makedirs(directory)
+
+    for peak in peak_list:
+        filename = os.path.join(directory, f"{peak.peakname}.json")
+        if not overwrite and os.path.exists(filename):
+            print(f"File '{filename}' already exists. Skipping.")
+            continue
+        with open(filename, 'w') as json_file:
+            json.dump(peak.to_dict(), json_file, indent=4)
+        print(f"Saved '{peak.peakname}' to '{filename}'")
+
+def load_from_directory(directory):
+    """
+    Load a list of PeakDefinition instances from JSON files in a directory.
+
+    Parameters:
+        directory (str): The directory containing JSON files.
+
+    Returns:
+        list: List of PeakDefinition instances.
+    """
+    peak_list = []
+    for filename in os.listdir(directory):
+        if filename.endswith(".json"):
+            full_path = os.path.join(directory, filename)
+            peak_list.append(PeakDefinition.load_from_json(full_path))
+    return peak_list

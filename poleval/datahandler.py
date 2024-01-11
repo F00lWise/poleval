@@ -32,6 +32,7 @@ class ExperimentConfig:
     'T_calib_setpoints': list of setpoints
     'T_calib_measured_points': list of measured points
     'energy_shift': float by which every spectrum will be shifted upon loading from file
+    'figure_width': width of plotter figures. Default= 10
 
     """
     # attributes
@@ -53,6 +54,7 @@ class ExperimentConfig:
 
     # Plotting related stuff
     plotter = None
+    figure_width = None
     
     def __eq__(self, other):
         matching = True
@@ -99,9 +101,7 @@ class ExperimentConfig:
                              'normalize_by_dwell_time',
                              'binding']
 
-        # Create a plotter if none is provided
-        if plotter is None:
-            self.plotter = Plotter(self)
+
 
         # Load from config file option
         if type(config_dict) is str:
@@ -124,7 +124,14 @@ class ExperimentConfig:
             # calculate the temperature calibration
             self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
                                                    T_calib_measured_points=self.T_calib_measured_points)
-
+            
+        # Create a plotter if none is provided
+        if plotter is None:
+            self.plotter = Plotter(self)
+        if 'figure_width' in self.additional_params:
+            self.figure_width = self.additional_params['figure_width']
+        else:
+            self.figure_width = 10
 
     def save_config_to_file(self,filename:str)-> None:
         if not filename[-5:] == '.yaml':
@@ -672,7 +679,7 @@ class Region(specqp.Region):
         
         return res
         
-    def plot_fit_result(self, axes=None, data=False, components=True, residuals=False,offset=0, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, **kwargs):
         """
         Plot the regions fit results
 
@@ -680,6 +687,7 @@ class Region(specqp.Region):
             axes (axes object, optional): axes to plot in. Defaults to current axes.
             data (bool, optional): Plot the raw data? Defaults to True.
             components (bool, optional): Plot individual components? Defaults to True.
+            colors (list): colors for components
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
@@ -693,7 +701,7 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
-            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset, **kwargs)
+            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, **kwargs)
             
         if data:
             self.plot(marker='.', linestyle='', color = p[0].get_color())
@@ -701,7 +709,7 @@ class Region(specqp.Region):
         if residuals:
             raise NotImplementedError('Do it yourself for now.')
 
-    def plot_fit_result_components(self, axes=None, offset=0, **kwargs):
+    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None, **kwargs):
         """
         Plot the fit results of Peaks in this region
 
@@ -714,9 +722,12 @@ class Region(specqp.Region):
             axes = plt.gca()
         else:
             plt.sca(axes)
-        for peak in self.fitter_object.get_peaks():
+        for i,peak in enumerate(self.fitter_object.get_peaks()):
             peak_y = peak.get_virtual_data()[1]
-            axes.fill_between(fx, peak_y+offset,y2=offset, **kwargs)
+            if component_colors is not None:
+                kwargs['color'] = component_colors[i]
+
+            axes.fill_between(fx, peak_y+offset,y2=offset,**kwargs)
 class Sequence:
     """
     A class representing a one set of regions acquired together.
@@ -743,32 +754,7 @@ class Sequence:
     regions: list[Region]
     config: ExperimentConfig
     region_names: list[str]
-
-    @staticmethod
-    def _correct_filename(datadir, file_to_load, prefix: str) -> str:
-        """
-        Allows to give the filename either as integer, or as a string with or without .txt in the end.
-        :param datadir:
-        :param file_to_load:
-        :param prefix:
-        :return:
-        """
-        if datadir[-1] is not ('/' or '\\'):
-            datadir = datadir + '/'
-        if type(file_to_load) is str:
-            if file_to_load[-4:] == '.txt':
-                if prefix in file_to_load:
-                    return datadir + file_to_load
-                else:
-                    return datadir + prefix + file_to_load
-            else:
-                return datadir + f'{file_to_load}.txt'
-        elif type(file_to_load) is int:
-            return datadir + prefix + str(file_to_load).rjust(4, '0') + '.txt'
-        else:
-            raise ValueError(
-                f'Cannot generate a valid filename from given s{type(file_to_load)} value ' + str(file_to_load))
-
+    core_levels: list[str]
     def __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
         """
         Initializes a Sequence instance.
@@ -801,6 +787,7 @@ class Sequence:
 
         self.name = name  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
+        self.core_levels = [regname.split('_')[0] for regname in self.region_names]
 
         # Check for doubles in regions
         doubles = set([r for r in self.region_names if self.region_names.count(r) > 1])
@@ -838,6 +825,31 @@ class Sequence:
         # Assign its own config to each region
         for region in self.regions:
             region.config = self.config
+
+    @staticmethod
+    def _correct_filename(datadir, file_to_load, prefix: str) -> str:
+        """
+        Allows to give the filename either as integer, or as a string with or without .txt in the end.
+        :param datadir:
+        :param file_to_load:
+        :param prefix:
+        :return:
+        """
+        if datadir[-1] is not ('/' or '\\'):
+            datadir = datadir + '/'
+        if type(file_to_load) is str:
+            if file_to_load[-4:] == '.txt':
+                if prefix in file_to_load:
+                    return datadir + file_to_load
+                else:
+                    return datadir + prefix + file_to_load
+            else:
+                return datadir + f'{file_to_load}.txt'
+        elif type(file_to_load) is int:
+            return datadir + prefix + str(file_to_load).rjust(4, '0') + '.txt'
+        else:
+            raise ValueError(
+                f'Cannot generate a valid filename from given s{type(file_to_load)} value ' + str(file_to_load))
 
     def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
         """
@@ -925,12 +937,20 @@ class Sequence:
 
     def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
         modified_count = 0
-        for rname, region in zip(self.region_names, self.regions):
-            if rname in region_names:
-                fun(region, *args, **kwargs)
-                modified_count += 1
-        assert modified_count == len(
-            region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
+        
+        for rname in region_names:
+            rname_full = self.region_name_lookup(rname)
+            region = self.get_region(rname_full)
+            fun(region,*args,**kwargs)
+        
+        
+        # for rname, region in zip(self.region_names, self.regions):
+        #     rname_full = self.region_name_lookup(rname)
+        #     if rname_full in region_names:
+        #         fun(region, *args, **kwargs)
+        #         modified_count += 1
+        # assert modified_count == len(
+        #     region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
 
     def region_name_lookup(self, lookup_name):
         if lookup_name in self.region_names:
@@ -1069,6 +1089,7 @@ class SequenceGroup:
     """
     sequences: list[Sequence]
     region_names: list[str]
+    core_levels: list[str]
     name: str
     config: ExperimentConfig
     fit_results: dict # global fit results
@@ -1119,6 +1140,8 @@ class SequenceGroup:
             self.name = self.sequences[0].name + '-group'
         else:
             self.name = name
+        self.core_levels = [regname.split('_')[0] for regname in self.region_names]
+
 
     def overwrite_names(self, new_names:[str]):
         """
@@ -1200,24 +1223,29 @@ class SequenceGroup:
             for reg, fob in zip(regions, fitter_objects):
                 reg.fitter_object = fob
                 
-    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, **kwargs):
+    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2, **kwargs):
         if axes is None:
             plt.figure()
             axes = plt.gca()
             
+        if colormap is None:
+            colormap = self.config.plotter.default_colormap
+        colors, kwargs = self.config.plotter.get_colors(colormap, self.sequences, **kwargs)
+        
         @poleval.processing.make_region_modifier(read_column='final', write_column='waterfall', overwrite=True)
         def add(x, y, offset):
             return y + offset
+
 
         N = len(self.sequences)
         for i, seq in enumerate(self.sequences):
             region = seq.get_region(core_level)
             if offset is None:
-                offset = region.get_max() * 0.2
+                offset = region.get_max() * offset_factor
             add(region, offset*i)
-            region.plot(axes = axes, y_data='waterfall', label=seq.name, **kwargs)
+            region.plot(axes = axes, y_data='waterfall', label=seq.name, color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
             if show_fit:
-                region.plot_fit_result(data=False, offset=offset*i, **kwargs)
+                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i], **kwargs)
             
 class Plotter:
     """
@@ -1254,7 +1282,7 @@ class Plotter:
     
     
     @staticmethod
-    def get_colors(colormap ,n , **kwargs):
+    def get_colors(colormap, n, **kwargs):
         if 'colors' not in kwargs:
             if colormap == 'tableau':
                 colors = Plotter.mpl_color
@@ -1319,7 +1347,7 @@ class Plotter:
         # Generate new axes if not supplied
         axes_supplied = (axes is not None)
         if not axes_supplied:
-            fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
+            fig, axes = plt.subplots(num_rows, num_columns, figsize=(self.config.figure_width, self.config.figure_width/3 * num_rows))
             if type(axes) is np.ndarray:
                 axes = axes.flatten()
                 # Remove any unused subplots
@@ -1390,7 +1418,6 @@ class Plotter:
                                           **kwargs)
         return axes
 
-    #@staticmethod
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 
                             colormap=None, sweep_list=None ,**kwargs
                             ) -> mpl.axes._axes.Axes:
@@ -1449,7 +1476,7 @@ class Plotter:
 
         axes_supplied = (axes is not None)
         if not axes_supplied:
-            fig, axes = plt.subplots(num_rows, num_columns, figsize=(12, 4 * num_rows))
+            fig, axes = plt.subplots(num_rows, num_columns, figsize=(self.config.figure_width, self.config.figure_width/3 * num_rows))
             if type(axes) is np.ndarray:
                 axes = axes.flatten()
                 # Remove any unused subplots
@@ -1469,7 +1496,58 @@ class Plotter:
         plt.tight_layout()
         return axes
 
-    #@staticmethod
+    def _plot_parameter_result(self, par_res, **kwargs):
+        """
+        Plotting a parameter result for a certain core level.
+        """
+        fig, axes = plt.subplots(3,2, figsize=(self.config.figure_width, self.config.figure_width))
+        plt.suptitle(par_res.core_level)
+        axes = axes.flatten()
+
+        plt.sca(axes[0])
+        plt.title('Centers')
+        for pname in par_res.peak_names:
+            plt.errorbar(par_res.sequence_names,par_res.centers[pname], par_res.centers_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            plt.ylabel('Position (eV)')
+
+        plt.sca(axes[1])
+        plt.title('Amplitudes')
+        for pname in par_res.peak_names:
+            plt.errorbar(par_res.sequence_names,par_res.amplitudes[pname], par_res.amplitudes_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            plt.ylabel('Intensity (arb. u.)')
+
+        plt.sca(axes[2])
+        plt.title('Areas')
+        for pname in par_res.peak_names:
+            plt.errorbar(par_res.sequence_names,par_res.areas[pname], par_res.areas_err[pname], label = pname,  linestyle=':',marker='.',**kwargs)
+            plt.ylabel('Intensity (arb. u.)')
+
+        plt.sca(axes[3])
+        plt.title('Gauss Widths')
+        for pname in par_res.peak_names:
+            plt.errorbar(par_res.sequence_names,par_res.g_fwhms[pname], par_res.g_fwhms_err[pname], label = pname,  linestyle=':',marker='.',**kwargs)
+            plt.ylabel('Width (eV)')
+
+        plt.sca(axes[4])
+        plt.title('Lorentz Widths')
+        for pname in par_res.peak_names:
+            plt.errorbar(par_res.sequence_names,par_res.l_fwhms[pname], par_res.l_fwhms_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            plt.ylabel('Width (eV)')
+
+        plt.sca(axes[5])
+        plt.title('Asymmetries')
+        for pname in par_res.peak_names:
+            plt.errorbar(par_res.sequence_names,par_res.asymmetries[pname], par_res.asymmetries_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            plt.ylabel('Asymmetry factor')
+
+        for ax in axes:
+            plt.sca(ax)
+            plt.xticks(rotation=75, fontsize= 7)
+            plt.legend()
+
+        plt.tight_layout()
+        return axes
+
     def plot(self, thing_to_plot, axes=None, y_data=None, label=None, legend_features=None, **kwargs):
         if isinstance(thing_to_plot, Region):
             correct_function = self._plot_region
