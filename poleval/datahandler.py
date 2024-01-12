@@ -381,6 +381,7 @@ class Region(specqp.Region):
     #              add_dimension_flag, add_dimension_data,
     #              info, conditions, excitation_energy,
     #              id, fermi_flag, flags)
+    #
 
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
