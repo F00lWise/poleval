@@ -1145,9 +1145,9 @@ class SequenceGroup:
 
         # give it a name
         if name is None:
-            self.name = self.sequences[0].name + '-group'
+            self.name = str(self.sequences[0].name) + '-group'
         else:
-            self.name = name
+            self.name = str(name)
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
 
 
