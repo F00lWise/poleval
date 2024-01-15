@@ -595,7 +595,7 @@ class Region(specqp.Region):
         
 
 
-        if rename = True:
+        if rename is True:
             new_name = self.get_id() + '_sweeps_' + str(sweep_indices)
         else:
             new_name = self.get_id()

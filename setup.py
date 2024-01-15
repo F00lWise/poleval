@@ -8,7 +8,9 @@ setup(
     author_email='robin.engel@fysik.su.se',
     python_requires='>3.9.0',
     packages=find_packages(),
+    url='https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval',
     install_requires=[
+        "specqp",
         "lmfit",
         "numpy",
         "pandas",
