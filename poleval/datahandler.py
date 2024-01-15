@@ -588,10 +588,12 @@ class Region(specqp.Region):
         for col_type in col_type_names:
             col_addim_names.append([col_type + str(i) for i in sweep_indices])
 
-        try:
-            new_total_counts = self.get_data().get(col_addim_names[col_type_names.index('counts')]).sum(axis=1).values
-        except AttributeError:
-            print(self.get_data().get(col_addim_names[col_type_names.index('counts')]))
+        relevant_sweeps = self.get_data().get(col_addim_names[col_type_names.index('counts')])
+        if relevant_sweeps is None:
+            raise ValueError('No sweeps left after filtering!')
+        new_total_counts = relevant_sweeps.sum(axis=1).values
+        
+
 
         # Make a new region from it
         new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
