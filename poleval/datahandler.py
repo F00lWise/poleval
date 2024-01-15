@@ -568,7 +568,7 @@ class Region(specqp.Region):
 
         return new_region
 
-    def filter_sweeps(self, sweep_indices):
+    def filter_sweeps(self, sweep_indices, rename=True):
         """
 
         :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
@@ -595,13 +595,18 @@ class Region(specqp.Region):
         
 
 
+        if rename = True:
+            new_name = self.get_id() + '_sweeps_' + str(sweep_indices)
+        else:
+            new_name = self.get_id()
+            
         # Make a new region from it
         new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
                             add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else self.get_data().get(
                 col_addim_names[col_type_names.index('counts')]).values.T,
                             info=self.get_info(), conditions=self.get_conditions(),
                             excitation_energy=self.get_excitation_energy(),
-                            id_=self.get_id() + '_sweeps_' + str(sweep_indices),
+                            id_=new_name,
                             fermi_flag=self.get_flags(Region.region_flags[2]), flags=self.get_flags())
 
         for c, colname in enumerate(col_type_names):
@@ -1010,7 +1015,7 @@ class Sequence:
 
         self.apply_to_all(normalize_by_factor,1/normto)
         
-    def filter_sweeps(self, sweep_indices, name = None):
+    def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
          :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
          :param name: (Optional) Name for the new sequence. Defaults to old name+sweep_indices
@@ -1019,7 +1024,7 @@ class Sequence:
         """
         new_region_list = []
         for reg in self.regions:
-            new_region_list.append(reg.filter_sweeps(sweep_indices))
+            new_region_list.append(reg.filter_sweeps(sweep_indices, rename=rename_regions))
             
         if name is None:
             name = self.name + f'_sweeps{sweep_indices}'
