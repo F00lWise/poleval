@@ -16,6 +16,7 @@ setup(
         "pandas",
         "xraylib",
         "scipy",
-        "matplotlib"
+        "matplotlib",
+        "haxquantpy",
     ],
 )
