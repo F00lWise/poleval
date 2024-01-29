@@ -30,7 +30,7 @@ class ExperimentConfig:
 
     additional params (optional):
     'T_calib_setpoints': list of setpoints
-    'T_calib_measured_points': list of measured points
+    'T_calib_measured_offsets': list of measured offsets
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
 
@@ -72,26 +72,32 @@ class ExperimentConfig:
             warnings.warn(f'Core level {core_level_name} is already listed - overwriting.')
         info = RegionFitInfo(core_level_name, peaks=peaks, backgroudns=backgrounds, crop=crop)
         self.fit_info[core_level_name]=info
-        
+    
 
-    @staticmethod
-    def T_calib_config(T_calib_setpoints: list[float], T_calib_measured_points: list[float]):
+    def _make_fit_set_to_surface(self, T_set, T_offs: float) -> float:
+        T_is = np.array(T_set) - np.array(T_offs)
+        return np.poly1d(np.polyfit(np.array(T_set), T_is, 3))
+    def _make_fit_surface_to_set(self, T_set, T_offs: float) -> float:
+        T_is = np.array(T_set) - np.array(T_offs)
+        return np.poly1d(np.polyfit(T_is, np.array(T_set), 3))
+    
+    def get_T_surface(self, T_set: float)-> float:
+        """Returns the surface temperature for a given setpoint temperature.
+        Uses the calibration data T_calib_setpoints and T_calib_measured_offsets to fit a polynomial.
+        Args:
+            T_set (_type_): Thermocouple setpoint temperature
+        Returns:
+            T_surface (_type_): Sample surface temperature
         """
-        Configure temperature calibration to account for the gas-cooling induced offset (measured by Christopher)
-        :param T_calib_setpoints:
-        :param T_calib_measured_points:
-        :return: T_calib_fit
+        return self._fit_set_to_surface(T_set)
+    def get_T_set(self, T_surface):
+        """Returns the setpoint temperature for a given surface temperature.
+        Args:
+            T_surface (_type_): Sample surface temperature
+        Returns:
+            T_set (_type_): Thermocouple setpoint temperature
         """
-        return np.poly1d(np.polyfit(T_calib_setpoints, T_calib_measured_points, 3))
-
-    def T_calib(self, T_set: float) -> float:
-        """
-        Return calibrated temperature
-        :param T_set:
-        :return:
-        """
-        T_real = int(np.round(T_set - self.T_calib_fit(T_set), 0)) + 273  # Temperature converted to K
-        return T_real
+        return self._fit_surface_to_set(T_surface)
 
     def __init__(self, config_dict, plotter = None) -> None:
         self.basic_params = ['datadir',
@@ -120,10 +126,10 @@ class ExperimentConfig:
         for k in self.additional_params:
             self.__setattr__(k, config_dict[k])
 
-        if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_points' in self.additional_params):
+        if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_offsets' in self.additional_params):
             # calculate the temperature calibration
-            self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
-                                                   T_calib_measured_points=self.T_calib_measured_points)
+            self._fit_set_to_surface = self._make_fit_set_to_surface(self.T_calib_setpoints, self.T_calib_measured_offsets)
+            self._fit_surface_to_set = self._make_fit_surface_to_set(self.T_calib_setpoints, self.T_calib_measured_offsets)
             
         # Create a plotter if none is provided
         if plotter is None:
@@ -783,7 +789,7 @@ class Sequence:
 
             # If not given, generate a name for the sequence from the filename
             if name is None:
-                name = self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]
+                name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4])
 
         # alternatively generate directly from a given list of regions
         elif type(to_load) is list and type(to_load[0] is Region):
@@ -793,7 +799,7 @@ class Sequence:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
                 name = 'Unnamed sequence'
 
-        self.name = name  # Save out the region names separately for convenience
+        self.name = str(name)  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
 
@@ -1162,7 +1168,6 @@ class SequenceGroup:
             seq.name = nname
 
 
-    # TODO: Consistency checks!!
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
@@ -1249,12 +1254,15 @@ class SequenceGroup:
         for i, seq in enumerate(self.sequences):
             region = seq.get_region(core_level)
             if offset is None:
-                offset = region.get_max() * offset_factor
+                offset = region.get_max(en_limits=[None, None]) * offset_factor
             add(region, offset*i)
             region.plot(axes = axes, y_data='waterfall', label=seq.name, color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
             if show_fit:
+                if region.fitter_object is None:
+                    raise ValueError(f'No fit result found for region {region._id}.')
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i], **kwargs)
             
+        
 class Plotter:
     """
     Provides mostly static functionality for plotting sequences and regions.
@@ -1556,6 +1564,44 @@ class Plotter:
         plt.tight_layout()
         return axes
 
+    def _plot_peak_area(self, par_res, errorbar=False, axis=None, colors=None, **kwargs):
+        """
+        Plot the peak area for each sequence in the given parameter results.
+
+        Parameters:
+        par_res (ParameterResults): The parameter results object containing the peak areas.
+        errorbar (bool, optional): Whether to plot error bars. Defaults to False.
+        axis (matplotlib.axes.Axes, optional): The axis to plot on. If None, a new figure will be created. Defaults to None.
+        colors (list, optional): The colors to use for each peak. If None, a default set of colors will be used. Defaults to None.
+        **kwargs: Additional keyword arguments to be passed to the plot function.
+
+        Returns:
+        matplotlib.axes.Axes: The axis object containing the plot.
+
+        """
+        kwargs.setdefault('marker', '.')
+        kwargs.setdefault('markersize', 7)
+        if axis is None:
+            plt.figure(figsize=(5, 4))
+        else:
+            plt.sca(axis)
+        if colors is None:
+            colors = ['C' + str(i) for i in range(10)]
+
+        for i, k in enumerate(par_res.amplitudes.keys()):
+            if errorbar:
+                kwargs.setdefault('ls', ':')
+                plt.errorbar(par_res.sequence_names, par_res.areas[k], par_res.areas_err[k], c=colors[i], label = k, **kwargs)
+            else:
+                kwargs.setdefault('ls', '-')
+                plt.plot(par_res.sequence_names, par_res.areas[k], c=colors[i], label = k, **kwargs)
+
+        plt.legend()
+        plt.ylabel('Peak Area')
+        plt.xticks(rotation=75, fontsize=7)
+        plt.tight_layout()
+        return plt.gca()
+    
     def plot(self, thing_to_plot, axes=None, y_data=None, label=None, legend_features=None, **kwargs):
         if isinstance(thing_to_plot, Region):
             correct_function = self._plot_region
@@ -1563,6 +1609,8 @@ class Plotter:
             correct_function = self._plot_sequence
         elif isinstance(thing_to_plot, SequenceGroup):
             correct_function = self._plot_sequence_group
+        elif isinstance(thing_to_plot, poleval.fitter.ParameterResult):
+            correct_function = self._plot_parameter_result
         else:
             raise NotImplemented('What did you even give me there?')
         
