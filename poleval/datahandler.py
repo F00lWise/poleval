@@ -1189,6 +1189,29 @@ class Sequence:
             sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
         return SequenceGroup(self.config, sub_seqences)
     
+    def get_sweep_data(self, coltype: str) -> dict[str, any]:
+        """
+        Gather the sweep data of each region in the sequence.
+        The returned dictionary keys are the core level names of the regions.
+        Parameters:
+        - coltype (str): The column type to use for gathering the sweep data.
+
+        Returns:
+        -  Dict[str, Any]: The sweep data of each region. 
+        
+        Example usage:
+
+        sequence = Sequence(...)
+        sweep_data = sequence.get_sweep_data('final')
+        """
+        return_dict = {}
+        for cl in self.core_levels:
+            region = self.get_region(cl)
+            return_dict[cl] = region.get_sweep_data(coltype)
+        
+        return return_dict
+        
+    
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
