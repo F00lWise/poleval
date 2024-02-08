@@ -788,16 +788,25 @@ class Sequence:
     - Config (ExperimentConfig): The configuration for the experiment associated with the sequence.
     - region_names (list[str]): A list of names for each region in the sequence.
 
-    Methods: - _correct_filename(datadir, file_to_load, prefix): Correctly generates a filename for loading data. -
-    __init__(config, to_load, name=None): Initializes a Sequence instance, either by loading data from a file or from
-    a list of regions. - __add__(other): Allows for adding two Sequence objects together by adding each corresponding
-    region using region.__add__
-
-    Example usage:
-
-        config = ExperimentConfig(...)
-        seq = Sequence(config, '0242.txt')
-        reg = seq.regions[0]
+    Methods:
+    - __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
+        Initializes a Sequence instance.
+    - _correct_filename(datadir, file_to_load, prefix: str) -> str:
+        Allows to give the filename either as integer, or as a string with or without .txt in the end.
+    - __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
+        Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
+    - plot(self, *args, **kwargs):
+        Plots the sequence using the plotter defined in the configuration.
+    - plot_sweeps(self, axes=None, y_data='final', colormap='tab20b', sweep_list=None, **kwargs):
+        Plots the sweeps of the sequence using the plotter defined in the configuration.
+    - apply_to_all(self, fun, *args, **kwargs):
+        Applies a function to all regions in the sequence.
+    - apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        Applies a function to specific regions in the sequence based on their names.
+    - region_name_lookup(self, lookup_name):
+        Looks up the exact region name based on a partial or full name.
+    - get_region(self, region_name: str) -> Region:
+        Retrieves a specific region from the sequence based on its name.
     """
 
     name: str
@@ -910,6 +919,7 @@ class Sequence:
 
     def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
         """
+        Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
 
         :param other:
         :param enforce_correspondence:
@@ -980,19 +990,48 @@ class Sequence:
         return summed_sequence
 
     def plot(self, *args, **kwargs):
+        """
+        Plots the sequence using the plotter defined in the configuration.
+        """
         return self.config.plotter.plot(self, *args, **kwargs)
 
-    def plot_sweeps(self, axes=None, y_data='final', colormap = 'tab20b', sweep_list=None,
-                    **kwargs):
+    def plot_sweeps(self, axes=None, y_data='final', colormap='tab20b', sweep_list=None, **kwargs):
+        """
+        Plots the sweeps of the sequence using the plotter defined in the configuration.
+
+        :param axes:
+        :param y_data:
+        :param colormap:
+        :param sweep_list:
+        :param kwargs:
+        :return:
+        """
         return self.config.plotter._plot_sequence_sweeps(
             self, axes=axes,  y_data= y_data, colormap = colormap,
             sweep_list=sweep_list, **kwargs)
 
     def apply_to_all(self, fun, *args, **kwargs):
+        """
+        Applies a function to all regions in the sequence.
+
+        :param fun:
+        :param args:
+        :param kwargs:
+        :return:
+        """
         for region in self.regions:
             fun(region, *args, **kwargs)
 
     def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        """
+        Applies a function to specific regions in the sequence based on their names.
+
+        :param fun:
+        :param region_names:
+        :param args:
+        :param kwargs:
+        :return:
+        """
         modified_count = 0
         
         for rname in region_names:
@@ -1002,6 +1041,12 @@ class Sequence:
         
         
     def region_name_lookup(self, lookup_name):
+        """
+        Looks up the exact region name based on a partial or full name.
+
+        :param lookup_name:
+        :return:
+        """
         if lookup_name in self.region_names:
             # Exact match found
             return lookup_name
@@ -1012,7 +1057,13 @@ class Sequence:
                     return rname
             raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
 
-    def get_region(self, region_name: str,) -> Region:
+    def get_region(self, region_name: str) -> Region:
+        """
+        Retrieves a specific region from the sequence based on its name.
+
+        :param region_name:
+        :return:
+        """
         exact_region_name = self.region_name_lookup(region_name)
         return self.regions[self.region_names.index(exact_region_name)]
 
