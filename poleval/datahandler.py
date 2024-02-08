@@ -1299,6 +1299,16 @@ class Plotter:
     
     @staticmethod
     def get_colors(colormap, n, **kwargs):
+        """
+        Get a list of colors based on the specified colormap and number of colors.
+
+        :param colormap: The name of the colormap to use.
+        :param n: The number of colors to generate.
+        :param **kwargs: Additional keyword arguments.
+
+        :return: A list of colors and the remaining keyword arguments.
+        :rtype: tuple[list, dict]
+        """
         if 'colors' not in kwargs:
             if colormap == 'tableau':
                 colors = Plotter.mpl_color
@@ -1437,7 +1447,6 @@ class Plotter:
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 
                             colormap=None, sweep_list=None ,**kwargs
                             ) -> mpl.axes._axes.Axes:
-        
         if colormap is None:  colormap = self.default_colormap
             
         if axes is None:
