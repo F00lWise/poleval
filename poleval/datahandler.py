@@ -742,6 +742,42 @@ class Region(specqp.Region):
                 kwargs['color'] = component_colors[i]
 
             axes.fill_between(fx, peak_y+offset,y2=offset,**kwargs)
+            
+    def get_sweep_data(self, coltype='final'):
+            """
+            Retrieve the data for individual sweeps based on the specified column type.
+
+            Parameters:
+            ----------
+            coltype : str, optional
+                The type of column to retrieve. Default is 'final'.
+                Possible values are 'counts', 'final', 'sweepsNormalized', 'dwellNormalized'.
+
+            Returns:
+            -------
+            pandas.DataFrame
+                The data for individual sweeps based on the specified column type.
+
+            Raises:
+            ------
+            AssertionError
+                If the specified column type is not one of the allowed values.
+            """
+            
+            assert coltype in ['counts', 'final', 'sweepsNormalized', 'dwellNormalized'], f'Unknown column type {coltype}'
+            
+            # extract data as pandas df
+            dset = self.get_data()
+            
+            # get columns for individual sweeps
+            final_columns = [col for col in dset.columns if coltype in col and col != coltype] # all with an integer in the end, but not the aggregate column
+            
+            # if final_columns is now empty, then there was just one sweep, so we return the coltype entry
+            if len(final_columns) == 0:
+                return dset[coltype]
+            else:
+                return dset[final_columns]
+    
 class Sequence:
     """
     A class representing a one set of regions acquired together.
@@ -965,14 +1001,6 @@ class Sequence:
             fun(region,*args,**kwargs)
         
         
-        # for rname, region in zip(self.region_names, self.regions):
-        #     rname_full = self.region_name_lookup(rname)
-        #     if rname_full in region_names:
-        #         fun(region, *args, **kwargs)
-        #         modified_count += 1
-        # assert modified_count == len(
-        #     region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
-
     def region_name_lookup(self, lookup_name):
         if lookup_name in self.region_names:
             # Exact match found
@@ -1108,8 +1136,8 @@ class Sequence:
             else:
                 newsname = names[i]
             sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
-
         return SequenceGroup(self.config, sub_seqences)
+    
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
