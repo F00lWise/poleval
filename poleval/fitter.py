@@ -14,8 +14,6 @@ import lmfit
 import os
 
 
-#%%
-
 @dataclass
 class Parameter:
     """
