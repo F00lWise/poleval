@@ -769,6 +769,8 @@ class Sequence:
     config: ExperimentConfig
     region_names: list[str]
     core_levels: list[str]
+    number_of_sweeps: int
+
     def __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
         """
         Initializes a Sequence instance.
@@ -839,6 +841,11 @@ class Sequence:
         # Assign its own config to each region
         for region in self.regions:
             region.config = self.config
+            
+        # Check each region for number of sweeps, assert that they are all the same and save it as an attribute
+        sweep_numbers = [region._add_dimension_scans_number for region in self.regions]
+        assert len(set(sweep_numbers)) == 1, f'Not all regions have the same number of sweeps: {sweep_numbers}'
+        self.number_of_sweeps = sweep_numbers[0]
 
     @staticmethod
     def _correct_filename(datadir, file_to_load, prefix: str) -> str:
@@ -1084,6 +1091,25 @@ class Sequence:
 
         return SequenceGroup(self.config, sub_seqences)
 
+    def split_into_sweeps(self, names = None):
+        """
+        Divides the sequence into a SequenceGroup split by sweeps.
+        :param names: names for the new sequences
+        """
+        sub_seqences = []
+        for i in range(self.number_of_sweeps):
+            binned_regions = []
+            for reg in self.regions:
+                nreg = reg.filter_sweeps([i])
+                nreg._id = reg.get_id()
+                binned_regions.append(nreg)
+            if names is None:
+                newsname = f'sweep_{i}'
+            else:
+                newsname = names[i]
+            sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
+
+        return SequenceGroup(self.config, sub_seqences)
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.

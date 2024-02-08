@@ -8,6 +8,7 @@
 /.ipynb_checkpoints/example_config-checkpoint.yaml
 /.ipynb_checkpoints/README-checkpoint.md
 poleval/__pycache__/*.pyc
+poleval/__pycache__
 poleval/__pycache__/fitter.cpython-39.pyc
 poleval/__pycache__/utilities.cpython-39.pyc
 poleval/__pycache__/datahandler.cpython-39.pyc
