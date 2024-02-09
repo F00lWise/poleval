@@ -628,6 +628,23 @@ class Region(specqp.Region):
         new_region._flags_backup = copy.deepcopy(self._flags_backup)
         new_region.config = self.config
         return new_region
+    
+    def drop_sweeps(self, sweep_indices:list[int], rename=False):
+        """
+        Similar to filter_sweeps, but drops the given sweeps instead of keeping them.
+
+        :param sweep_indices: an iterable that specifies the indices of the sweeps to drop.
+        :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
+        """
+        
+        # Determine shapes and initialize stuff
+        M = self._add_dimension_scans_number
+
+        all_sweep_indices = list(range(M))
+        # drop the indices
+        new_sweep_indices = [i for i in all_sweep_indices if i not in sweep_indices]
+        return self.filter_sweeps(new_sweep_indices, rename=rename)
+        
 
     def get_integral(self, en_limits = [None,None], y_data = 'final'):
         enax = self.get_data('energy')
