@@ -1469,7 +1469,7 @@ class SequenceGroup:
         
     def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2,  **kwargs):
         if axes is None:
-            plt.figure()
+            plt.figure(figsize=(5,8))
             axes = plt.gca()
             
 
