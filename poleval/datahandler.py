@@ -1497,6 +1497,9 @@ class SequenceGroup:
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0), **kwargs)
             plt.text(np.max(region.get_data('energy'))+0.3,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
+            
+        plt.legend(loc='upper right')
+
         return axes
         
 class Plotter:
@@ -1856,7 +1859,6 @@ class Plotter:
                 kwargs.setdefault('ls', '-')
                 plt.plot(par_res.sequence_names, par_res.areas[k], c=colors[i], label = k, **kwargs)
 
-        plt.legend()
         plt.ylabel('Peak Area')
         plt.xticks(rotation=75, fontsize=7)
         plt.tight_layout()
