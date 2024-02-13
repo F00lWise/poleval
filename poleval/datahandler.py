@@ -644,6 +644,9 @@ class Region(specqp.Region):
         all_sweep_indices = list(range(M))
         # drop the indices
         new_sweep_indices = [i for i in all_sweep_indices if i not in sweep_indices]
+        # Print how many indices were dropped
+        print(f'Region {self._id}: Dropped {len(all_sweep_indices) - len(new_sweep_indices)} of {len(all_sweep_indices)} sweeps.')
+        
         return self.filter_sweeps(new_sweep_indices, rename=rename)
         
 
@@ -1163,6 +1166,26 @@ class Sequence:
             
         if name is None:
             name = self.name + f'_sweeps{sweep_indices}'
+        return Sequence(self.config, new_region_list, name = name)
+    
+    def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
+        """
+        Similar to filter_sweeps, but drops the given sweeps instead of keeping them.
+
+        :param sweep_indices: an iterable that specifies the indices of the sweeps to drop.
+        :param name: (Optional) Name for the new sequence. Default is to Defaults to the name of the old sequence.
+                                if given 'auto', the new name is old name+sweep_indices
+        :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
+
+        """
+        new_region_list = []
+        for reg in self.regions:
+            new_region_list.append(reg.drop_sweeps(sweep_indices, rename=rename_regions))
+            
+        if name == 'auto':
+            name = self.name + f'_sweeps{sweep_indices}'
+        elif name is None:
+            name = self.name
         return Sequence(self.config, new_region_list, name = name)
 
     def binn_sweeps(self,bins, bins_by_constant_size = False, names = None):
