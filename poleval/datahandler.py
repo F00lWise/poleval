@@ -572,7 +572,9 @@ class Region(specqp.Region):
         new_region.add_correction(f"Math: {first.get_id()} {math} {first.get_id()}")
 
         new_region.set_relative_weight(new_rel_weight)
-
+        
+        assert first.config == second.config, 'The regions have different configurations!'
+        new_region.config = first.config
         return new_region
 
     def filter_sweeps(self, sweep_indices, rename=True):
