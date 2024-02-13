@@ -11,7 +11,17 @@ Furthermore, poleval implements a fitting functionality which once more utlizes 
 
 # Installation
 
+
 # Example Notebooks
+## "Data Handling Example.ipynb"
+ This notebook demonstrates how to load and plot data using the POLARISeval package. It may cover operations such as loading data, grouping data, and plotting data to visualize the results.
+
+## Data Manipulation Example.ipynb"
+ This notebook demonstrates how to do data manipulations, especially how to subtract background and how to normalize data.
+ While the most common operations are pre-defined in the package, the notebook also shows how to define custom operations and apply them to the data.
+
+## "Data Fitting Example.ipynb"
+This notebook showcases the fitting functionality of the POLARISeval package. It demonstrates how to fit data using the available fitters from the specqp package within the poleval context and plot and evaluate the results.
 
 # Roadmap
 
@@ -24,9 +34,9 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [x] make fit return the result class 📅 2024-02-13 ✅ 2024-02-13
 - [x] update example notebooks 📅 2024-02-13 ✅ 2024-02-13
 - [ ] Make the fitted background appear in the component plots
+- [ ] Write an example notebook for sweep resolved work
 
 ## Known Issues
-
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
 
 # Authors and acknowledgment
