@@ -763,6 +763,27 @@ class Region(specqp.Region):
                 kwargs['color'] = component_colors[i]
 
             axes.fill_between(fx, peak_y+offset,y2=offset,**kwargs)
+    
+    def plot_sweeps_map(self, axes=None, y_data='final', **kwargs):
+        """
+        Plot the sweeps of the region in a color map.
+
+        Args:
+            axes (axes object, optional): axes to plot in. Defaults to current axes.
+            y_data (str, optional): The column to use for plotting. Defaults to 'final'.
+        """
+        if axes is None:
+            axes = plt.gca()
+        else:
+            plt.sca(axes)
+
+        sweep_list = range(self._add_dimension_scans_number)
+
+        # Plot the sweeps
+        axes.pcolormesh(sweep_list, self.get_data('energy'), self.get_sweep_data(coltype=y_data), **kwargs)
+        plt.xlabel('Sweep number')
+        plt.ylabel('Energy (eV)')
+        plt.title(f'Sweeps of {self._id}')
             
     def get_sweep_data(self, coltype='final'):
             """
