@@ -417,7 +417,7 @@ class Region(specqp.Region):
             result = self.addition(other, ignore_rel_weight=False)
         # Case neither normalized
         elif not (self.get_flags('sweeps_normalized') or self.get_flags('dwell_time_normalized')):
-            result = self.addition(other, ignore_rel_weight=False)
+            result = self.addition(other, ignore_rel_weight=False) 
         return result
 
     def addition(self, other, ignore_rel_weight=False):
@@ -714,7 +714,7 @@ class Region(specqp.Region):
         
         return res
         
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, **kwargs):
         """
         Plot the regions fit results
 
@@ -724,6 +724,7 @@ class Region(specqp.Region):
             components (bool, optional): Plot individual components? Defaults to True.
             colors (list): colors for components
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
+            label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
         fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
@@ -736,7 +737,7 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
-            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, **kwargs)
+            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, label_components=label_components, **kwargs)
             
         if data:
             self.plot(marker='.', linestyle='', color = p[0].get_color())
@@ -744,12 +745,13 @@ class Region(specqp.Region):
         if residuals:
             raise NotImplementedError('Do it yourself for now.')
 
-    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None, **kwargs):
+    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None,label_components=False, **kwargs):
         """
         Plot the fit results of Peaks in this region
 
         Args:
             axes (_type_, optional): axes to plot in. Defaults to current axis.
+            label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
         fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
@@ -762,7 +764,7 @@ class Region(specqp.Region):
             if component_colors is not None:
                 kwargs['color'] = component_colors[i]
 
-            axes.fill_between(fx, peak_y+offset,y2=offset,**kwargs)
+            axes.fill_between(fx, peak_y+offset,y2=offset,label = peak._id if label_components else None, **kwargs)
     
     def plot_sweeps_map(self, axes=None, y_data='final', **kwargs):
         """
@@ -1463,7 +1465,7 @@ class SequenceGroup:
         else:
             return res
         
-    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2, **kwargs):
+    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2,  **kwargs):
         if axes is None:
             plt.figure()
             axes = plt.gca()
@@ -1488,12 +1490,14 @@ class SequenceGroup:
             if offset is None:
                 offset = region.get_max(en_limits=[None, None]) * offset_factor
             add(region, offset*i)
-            region.plot(axes = axes, y_data='waterfall', label=seq.name, color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
+            region.plot(axes = axes, y_data='waterfall', label= '_', color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
-                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i], **kwargs)
-            
+                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0), **kwargs)
+            plt.text(np.max(region.get_data('energy'))+0.3,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
+            plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
+        return axes
         
 class Plotter:
     """
@@ -1670,13 +1674,18 @@ class Plotter:
         """
         if colormap is None:
             colormap = self.default_colormap
-            
-        colors, kwargs = self.get_colors(len(sequence_group.sequences), colormap,  **kwargs)
+        
+        L =len(sequence_group.sequences)
+        colors, kwargs = self.get_colors(L, colormap,  **kwargs)
 
+        legend_fontsize = 8 if L<10 else 6
+        
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
                                           legend_features=legend_features, color=color,
                                           **kwargs)
+        for ax in axes:
+            ax.legend(fontsize=legend_fontsize)
         return axes
 
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 
