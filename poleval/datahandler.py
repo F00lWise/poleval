@@ -1027,6 +1027,31 @@ class Sequence:
         return self.config.plotter._plot_sequence_sweeps(
             self, axes=axes,  y_data= y_data, colormap = colormap,
             sweep_list=sweep_list, **kwargs)
+        
+
+    def plot_sweeps_map(self, y_data='final', **kwargs):
+        """
+        Plots the sweeps of the sequence as colormaps. This is primarily intended to identify faulty sweeps that can then be dropped using filter_sweeps or drop_sweeps.
+
+        Parameters:
+        - y_data (str): The type of data to plot. Default is 'final'.
+        - **kwargs: Additional keyword arguments to be passed to plt.pcolormesh().
+
+        Returns:
+        - axes: The matplotlib axes object.
+
+        """
+        rawdat = self.get_sweep_data(y_data)
+        nplots = len(rawdat.keys())
+        _, axes = plt.subplots(1, nplots, figsize=(3*nplots, 3))
+        for i, key in enumerate(rawdat.keys()):
+            plt.sca(axes.flatten()[i])
+            plt.pcolormesh(np.arange(self.number_of_sweeps), self.get_region(key).get_data('energy'), rawdat[key].values, **kwargs)
+            plt.xlabel('Sweep index')
+            plt.ylabel('Energy (eV)')
+            plt.title(key)
+            plt.tight_layout()
+        return axes
 
     def apply_to_all(self, fun, *args, **kwargs):
         """
@@ -1207,7 +1232,7 @@ class Sequence:
             sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
         return SequenceGroup(self.config, sub_seqences)
     
-    def get_sweep_data(self, coltype: str) -> dict[str, any]:
+    def get_sweep_data(self, coltype: str ='final') -> dict[str, any]:
         """
         Gather the sweep data of each region in the sequence.
         The returned dictionary keys are the core level names of the regions.
@@ -1228,7 +1253,8 @@ class Sequence:
             return_dict[cl] = region.get_sweep_data(coltype)
         
         return return_dict
-        
+    
+    
     
 class SequenceGroup:
     """
@@ -1643,7 +1669,14 @@ class Plotter:
                 axes.invert_xaxis()
         else:
             axes.set_xlabel('Kinetic Energy')
-        axes.legend()
+            
+        if len(sweep_list)<10:
+            fontsize = 8
+        elif len(sweep_list)<20:
+            fontsize = 6
+        else:
+            fontsize = 4
+        axes.legend(fontsize=fontsize)
         return axes
 
     def _plot_sequence_sweeps(
