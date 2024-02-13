@@ -784,6 +784,7 @@ class Region(specqp.Region):
         plt.xlabel('Sweep number')
         plt.ylabel('Energy (eV)')
         plt.title(f'Sweeps of {self._id}')
+        return axes
             
     def get_sweep_data(self, coltype='final'):
             """
