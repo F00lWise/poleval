@@ -375,7 +375,7 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
-    plotter = None
+    #plotter = None # Should be accessed via the config object
     config = None
     fitter_object = None
     

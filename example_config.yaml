@@ -1,4 +1,4 @@
-T_calib_measured_points:
+T_calib_measured_offsets:
 - 22
 - 48
 - 67
@@ -14,4 +14,3 @@ normalize_by_dwell_time: true
 normalize_by_sweeps: true
 photon_energy: 4596.035
 prefix: ''
-pressure: 500
