@@ -9,6 +9,7 @@ import ntpath
 import yaml
 import poleval
 from poleval.processing import mod_region
+import poleval.fitter as polf
 from dataclasses import dataclass
 import lmfit
 
@@ -1360,6 +1361,9 @@ class SequenceGroup:
         Args:
             self (pol.SequenceGroup): _description_
             core_levels_to_fit (_type_): List of core levels to fit
+            
+        Returns:
+            a lift of ParameterResults, one for each entry of core_levels_to_fit. (unpacked if len==1)
         """
         # assemble lists of regions to fit
         for cl_name in core_levels_to_fit:
@@ -1381,14 +1385,26 @@ class SequenceGroup:
             for reg, fob in zip(regions, fitter_objects):
                 reg.fitter_object = fob
                 
+                
+        res= [polf.ParameterResult(self,cl) for cl in core_levels_to_fit]
+        if len(res)==1:
+            return res[0]
+        else:
+            return res
+        
     def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2, **kwargs):
         if axes is None:
             plt.figure()
             axes = plt.gca()
             
-        if colormap is None:
-            colormap = self.config.plotter.default_colormap
-        colors, kwargs = self.config.plotter.get_colors(colormap, self.sequences, **kwargs)
+
+        if 'colors' not in kwargs:
+            if colormap is None:
+                colormap = self.config.plotter.default_colormap
+            n = len(self.sequences) # number of sequences
+            kwargs['colors'] = mpl.cm.get_cmap(colormap,n).colors  
+        colors = kwargs['colors']
+        del kwargs['colors']
         
         @poleval.processing.make_region_modifier(read_column='final', write_column='waterfall', overwrite=True)
         def add(x, y, offset):
@@ -1442,9 +1458,10 @@ class Plotter:
         self.config = config
     
     
-    @staticmethod
-    def get_colors(colormap, n, **kwargs):
+    #@staticmethod
+    def get_colors(self,n, colormap=None, **kwargs):
         """
+        DEPRECIATED FUNCTION
         Get a list of colors based on the specified colormap and number of colors.
 
         :param colormap: The name of the colormap to use.
@@ -1454,11 +1471,13 @@ class Plotter:
         :return: A list of colors and the remaining keyword arguments.
         :rtype: tuple[list, dict]
         """
+        if colormap is None:
+            colormap = self.config.plotter.default_colormap
         if 'colors' not in kwargs:
             if colormap == 'tableau':
                 colors = Plotter.mpl_color
             else: 
-                cmap = plt.get_cmap(colormap, len(n))
+                cmap = plt.get_cmap(colormap, n)
                 colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
         else:
             colors = kwargs['colors']
@@ -1581,7 +1600,7 @@ class Plotter:
         if colormap is None:
             colormap = self.default_colormap
             
-        colors, kwargs = self.get_colors(colormap, sequence_group.sequences, **kwargs)
+        colors, kwargs = self.get_colors(len(sequence_group.sequences), colormap,  **kwargs)
 
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
