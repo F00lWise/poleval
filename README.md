@@ -22,7 +22,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [ ] Write this poleval readme
 - [ ] Write a good export method for fit restults 📅 2024-02-13 
 - [x] make fit return the result class 📅 2024-02-13 ✅ 2024-02-13
-- [ ] update example notebooks 📅 2024-02-13 
+- [x] update example notebooks 📅 2024-02-13 ✅ 2024-02-13
 - [ ] Make the fitted background appear in the component plots
 
 ## Known Issues
