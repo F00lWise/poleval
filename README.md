@@ -29,12 +29,15 @@ This notebook showcases the fitting functionality of the POLARISeval package. It
 As of February 2024, Poleval is in a late alpha stage where the core functionality is established and we first friendly collaborators begin working with the package.
 
 ## Project to do's
-- [ ] Write this poleval readme
-- [ ] Write a good export method for fit restults 📅 2024-02-13 
+- [x] Write this poleval readme ✅ 2024-02-14
+	- [ ] Document the installation process
+- [ ] Write a good export method for fit restults 📅 2024-02-18 
 - [x] make fit return the result class 📅 2024-02-13 ✅ 2024-02-13
 - [x] update example notebooks 📅 2024-02-13 ✅ 2024-02-13
 - [ ] Make the fitted background appear in the component plots
 - [ ] Write an example notebook for sweep resolved work
+- [x] Build a Wiki using sphinx ✅ 2024-02-13
+- [ ] Deploy the wiki and auto-build it through the gitlab pages function
 
 ## Known Issues
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
