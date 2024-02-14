@@ -1661,7 +1661,7 @@ class Plotter:
                     except:
                         color='C1'
                         
-                    region.plot_fit_result(axes=ax, data=False, color = color, linewidth = 0.5, components = False)            
+                    region.plot_fit_result(axes=ax, data=False, color = color, components = False)            
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
