@@ -1471,7 +1471,7 @@ class SequenceGroup:
         if axes is None:
             plt.figure(figsize=(5,8))
             axes = plt.gca()
-            
+        plt.sca(axes)
 
         if 'colors' not in kwargs:
             if colormap is None:
