@@ -1178,6 +1178,7 @@ class Sequence:
             return y*factor
 
         self.apply_to_all(normalize_by_factor,1/normto)
+        return self
         
     def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
@@ -1323,6 +1324,7 @@ class SequenceGroup:
     SG = SequenceGroup(config, [242, 243])
     """
     sequences: list[Sequence]
+    sequence_names: list[str]
     region_names: list[str]
     core_levels: list[str]
     name: str
@@ -1369,6 +1371,7 @@ class SequenceGroup:
 
             # finally
             self.sequences.append(new_sequence)
+        
 
         # give it a name
         if name is None:
@@ -1376,6 +1379,7 @@ class SequenceGroup:
         else:
             self.name = str(name)
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
+        self.sequence_names = [seq.name for seq in self.sequences]
 
 
     def overwrite_names(self, new_names:[str]):

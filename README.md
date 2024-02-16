@@ -38,6 +38,8 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [ ] Write an example notebook for sweep resolved work
 - [x] Build a Wiki using sphinx ✅ 2024-02-13
 - [ ] Deploy the wiki and auto-build it through the gitlab pages function
+- [ ] Create an option for ParameterResult.plot() to only plot selected parameters
+- [ ] make component_colors a standard and define it as dictionary mapping peak names to colors
 
 ## Known Issues
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
