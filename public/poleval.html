@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="english" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>poleval package &mdash; poleval 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=92fd9be5" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=19f00094" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="_static/jquery.js?v=5d32c60e"></script>
+        <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="_static/documentation_options.js?v=59f56f1e"></script>
+        <script src="_static/doctools.js?v=888ff710"></script>
+        <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            poleval
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"><ul>
+<li><a class="reference internal" href="#">poleval package</a><ul>
+<li><a class="reference internal" href="#submodules">Submodules</a></li>
+<li><a class="reference internal" href="#module-poleval.datahandler">poleval.datahandler module</a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.T_calib_fit"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.T_calib_fit</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.add_fit_info"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.add_fit_info()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.add_param"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.add_param()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.additional_params"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.additional_params</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.basic_params"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.basic_params</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.binding"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.binding</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.datadir"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.datadir</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.del_param"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.del_param()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.figure_width"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.figure_width</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.fit_info"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.fit_info</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.get_T_set"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.get_T_set()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.get_T_surface"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.get_T_surface()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.normalize_by_dwell_time"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.normalize_by_dwell_time</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.normalize_by_sweeps"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.normalize_by_sweeps</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.photon_energy"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.photon_energy</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.plotter"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.plotter</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.prefix"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.prefix</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.ExperimentConfig.save_config_to_file"><code class="docutils literal notranslate"><span class="pre">ExperimentConfig.save_config_to_file()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.datahandler.Plotter"><code class="docutils literal notranslate"><span class="pre">Plotter</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.Plotter.default_colormap"><code class="docutils literal notranslate"><span class="pre">Plotter.default_colormap</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Plotter.get_colors"><code class="docutils literal notranslate"><span class="pre">Plotter.get_colors()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Plotter.mpl_color"><code class="docutils literal notranslate"><span class="pre">Plotter.mpl_color</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Plotter.plot"><code class="docutils literal notranslate"><span class="pre">Plotter.plot()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.datahandler.Region"><code class="docutils literal notranslate"><span class="pre">Region</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.Region.addition"><code class="docutils literal notranslate"><span class="pre">Region.addition()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.average"><code class="docutils literal notranslate"><span class="pre">Region.average()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.config"><code class="docutils literal notranslate"><span class="pre">Region.config</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.do_math"><code class="docutils literal notranslate"><span class="pre">Region.do_math()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.drop_sweeps"><code class="docutils literal notranslate"><span class="pre">Region.drop_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.filter_sweeps"><code class="docutils literal notranslate"><span class="pre">Region.filter_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.fit"><code class="docutils literal notranslate"><span class="pre">Region.fit()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.fitter_object"><code class="docutils literal notranslate"><span class="pre">Region.fitter_object</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.get_integral"><code class="docutils literal notranslate"><span class="pre">Region.get_integral()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.get_max"><code class="docutils literal notranslate"><span class="pre">Region.get_max()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.get_relative_weight"><code class="docutils literal notranslate"><span class="pre">Region.get_relative_weight()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.get_sum"><code class="docutils literal notranslate"><span class="pre">Region.get_sum()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.get_sweep_data"><code class="docutils literal notranslate"><span class="pre">Region.get_sweep_data()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.plot"><code class="docutils literal notranslate"><span class="pre">Region.plot()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.plot_fit_result"><code class="docutils literal notranslate"><span class="pre">Region.plot_fit_result()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.plot_fit_result_components"><code class="docutils literal notranslate"><span class="pre">Region.plot_fit_result_components()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.plot_sweeps"><code class="docutils literal notranslate"><span class="pre">Region.plot_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.plot_sweeps_map"><code class="docutils literal notranslate"><span class="pre">Region.plot_sweeps_map()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Region.set_relative_weight"><code class="docutils literal notranslate"><span class="pre">Region.set_relative_weight()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.backgroudns"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.backgroudns</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.crop"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.crop</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.get_bkgs"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.get_bkgs()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.get_peaks"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.get_peaks()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.name"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.name</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.peaks"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.peaks</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.RegionFitInfo.result"><code class="docutils literal notranslate"><span class="pre">RegionFitInfo.result</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence"><code class="docutils literal notranslate"><span class="pre">Sequence</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.apply_by_region_name"><code class="docutils literal notranslate"><span class="pre">Sequence.apply_by_region_name()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.apply_to_all"><code class="docutils literal notranslate"><span class="pre">Sequence.apply_to_all()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.binn_sweeps"><code class="docutils literal notranslate"><span class="pre">Sequence.binn_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.config"><code class="docutils literal notranslate"><span class="pre">Sequence.config</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.core_levels"><code class="docutils literal notranslate"><span class="pre">Sequence.core_levels</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.drop_sweeps"><code class="docutils literal notranslate"><span class="pre">Sequence.drop_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.filter_sweeps"><code class="docutils literal notranslate"><span class="pre">Sequence.filter_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.get_region"><code class="docutils literal notranslate"><span class="pre">Sequence.get_region()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.get_region_index"><code class="docutils literal notranslate"><span class="pre">Sequence.get_region_index()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.get_sweep_data"><code class="docutils literal notranslate"><span class="pre">Sequence.get_sweep_data()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.name"><code class="docutils literal notranslate"><span class="pre">Sequence.name</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.normalize_to_region"><code class="docutils literal notranslate"><span class="pre">Sequence.normalize_to_region()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.number_of_sweeps"><code class="docutils literal notranslate"><span class="pre">Sequence.number_of_sweeps</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.plot"><code class="docutils literal notranslate"><span class="pre">Sequence.plot()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.plot_sweeps"><code class="docutils literal notranslate"><span class="pre">Sequence.plot_sweeps()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.plot_sweeps_map"><code class="docutils literal notranslate"><span class="pre">Sequence.plot_sweeps_map()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.region_name_lookup"><code class="docutils literal notranslate"><span class="pre">Sequence.region_name_lookup()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.region_names"><code class="docutils literal notranslate"><span class="pre">Sequence.region_names</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.regions"><code class="docutils literal notranslate"><span class="pre">Sequence.regions</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.Sequence.split_into_sweeps"><code class="docutils literal notranslate"><span class="pre">Sequence.split_into_sweeps()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup"><code class="docutils literal notranslate"><span class="pre">SequenceGroup</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.apply_by_region_name"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.apply_by_region_name()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.apply_to_all"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.apply_to_all()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.combine_regions"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.combine_regions()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.config"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.config</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.core_levels"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.core_levels</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.fit"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.fit()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.fit_results"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.fit_results</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.name"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.name</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.normalize_to_region"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.normalize_to_region()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.overwrite_names"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.overwrite_names()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.plot"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.plot()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.plot_waterfall"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.plot_waterfall()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.region_names"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.region_names</span></code></a></li>
+<li><a class="reference internal" href="#poleval.datahandler.SequenceGroup.sequences"><code class="docutils literal notranslate"><span class="pre">SequenceGroup.sequences</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.datahandler.load_scienta_txt"><code class="docutils literal notranslate"><span class="pre">load_scienta_txt()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-poleval.fitter">poleval.fitter module</a><ul>
+<li><a class="reference internal" href="#poleval.fitter.Parameter"><code class="docutils literal notranslate"><span class="pre">Parameter</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.dependencebase"><code class="docutils literal notranslate"><span class="pre">Parameter.dependencebase</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.dependencetype"><code class="docutils literal notranslate"><span class="pre">Parameter.dependencetype</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.fix"><code class="docutils literal notranslate"><span class="pre">Parameter.fix</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.max"><code class="docutils literal notranslate"><span class="pre">Parameter.max</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.min"><code class="docutils literal notranslate"><span class="pre">Parameter.min</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.to_dict"><code class="docutils literal notranslate"><span class="pre">Parameter.to_dict()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.Parameter.value"><code class="docutils literal notranslate"><span class="pre">Parameter.value</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult"><code class="docutils literal notranslate"><span class="pre">ParameterResult</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.core_level"><code class="docutils literal notranslate"><span class="pre">ParameterResult.core_level</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.from_dict"><code class="docutils literal notranslate"><span class="pre">ParameterResult.from_dict()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.load_from_json"><code class="docutils literal notranslate"><span class="pre">ParameterResult.load_from_json()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.parameter_names"><code class="docutils literal notranslate"><span class="pre">ParameterResult.parameter_names</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.peak_names"><code class="docutils literal notranslate"><span class="pre">ParameterResult.peak_names</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.plot"><code class="docutils literal notranslate"><span class="pre">ParameterResult.plot()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.plot_area"><code class="docutils literal notranslate"><span class="pre">ParameterResult.plot_area()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.save_to_json"><code class="docutils literal notranslate"><span class="pre">ParameterResult.save_to_json()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.ParameterResult.sequence_names"><code class="docutils literal notranslate"><span class="pre">ParameterResult.sequence_names</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition"><code class="docutils literal notranslate"><span class="pre">PeakDefinition</span></code></a><ul>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.default_parameters"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.default_parameters</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.fittype"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.fittype</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.from_dict"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.from_dict()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.load_from_json"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.load_from_json()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.parameters"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.parameters</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.peakname"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.peakname</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.save_to_json"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.save_to_json()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.PeakDefinition.to_dict"><code class="docutils literal notranslate"><span class="pre">PeakDefinition.to_dict()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poleval.fitter.load_from_directory"><code class="docutils literal notranslate"><span class="pre">load_from_directory()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.fitter.save_to_directory"><code class="docutils literal notranslate"><span class="pre">save_to_directory()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-poleval.processing">poleval.processing module</a><ul>
+<li><a class="reference internal" href="#poleval.processing.add"><code class="docutils literal notranslate"><span class="pre">add()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.make_region_modifier"><code class="docutils literal notranslate"><span class="pre">make_region_modifier()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.mod_region"><code class="docutils literal notranslate"><span class="pre">mod_region()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.normalize_by_factor"><code class="docutils literal notranslate"><span class="pre">normalize_by_factor()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.normalize_by_max"><code class="docutils literal notranslate"><span class="pre">normalize_by_max()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.shift_x"><code class="docutils literal notranslate"><span class="pre">shift_x()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.simple_linear_bkg"><code class="docutils literal notranslate"><span class="pre">simple_linear_bkg()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.smooth_savitzky"><code class="docutils literal notranslate"><span class="pre">smooth_savitzky()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.processing.subtract_min"><code class="docutils literal notranslate"><span class="pre">subtract_min()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-poleval.utilities">poleval.utilities module</a><ul>
+<li><a class="reference internal" href="#poleval.utilities.flatten_list"><code class="docutils literal notranslate"><span class="pre">flatten_list()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.utilities.shirley_bkg"><code class="docutils literal notranslate"><span class="pre">shirley_bkg()</span></code></a></li>
+<li><a class="reference internal" href="#poleval.utilities.subtract_linear_bg"><code class="docutils literal notranslate"><span class="pre">subtract_linear_bg()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-poleval">Module contents</a></li>
+</ul>
+</li>
+</ul>
+</div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">poleval</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">poleval package</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/poleval.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="poleval-package">
+<h1>poleval package<a class="headerlink" href="#poleval-package" title="Link to this heading"></a></h1>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading"></a></h2>
+</section>
+<section id="module-poleval.datahandler">
+<span id="poleval-datahandler-module"></span><h2>poleval.datahandler module<a class="headerlink" href="#module-poleval.datahandler" title="Link to this heading"></a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">ExperimentConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plotter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Standard entries to the parameter dictionary config_dict:</p>
+<p>basic_params (all are required):
+'datadir': str, where to read data from
+'prefix': prefix for data files
+'photon energy': float
+'normalize_by_sweeps': bool
+'normalize_by_dwell_time': bool
+'binding': True if binding energy axis, False for kinetic</p>
+<p>additional params (optional):
+'T_calib_setpoints': list of setpoints
+'T_calib_measured_offsets': list of measured offsets
+'energy_shift': float by which every spectrum will be shifted upon loading from file
+'figure_width': width of plotter figures. Default= 10</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.T_calib_fit">
+<span class="sig-name descname"><span class="pre">T_calib_fit</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.T_calib_fit" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.add_fit_info">
+<span class="sig-name descname"><span class="pre">add_fit_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">core_level_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peaks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backgrounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[None,</span> <span class="pre">None]</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.add_fit_info" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.add_param">
+<span class="sig-name descname"><span class="pre">add_param</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.add_param" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.additional_params">
+<span class="sig-name descname"><span class="pre">additional_params</span></span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.additional_params" title="Link to this definition"></a></dt>
+<dd><p>alias of <code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.basic_params">
+<span class="sig-name descname"><span class="pre">basic_params</span></span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.basic_params" title="Link to this definition"></a></dt>
+<dd><p>alias of <code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.binding">
+<span class="sig-name descname"><span class="pre">binding</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.binding" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.datadir">
+<span class="sig-name descname"><span class="pre">datadir</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.datadir" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.del_param">
+<span class="sig-name descname"><span class="pre">del_param</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.del_param" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.figure_width">
+<span class="sig-name descname"><span class="pre">figure_width</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.figure_width" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.fit_info">
+<span class="sig-name descname"><span class="pre">fit_info</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.fit_info" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.get_T_set">
+<span class="sig-name descname"><span class="pre">get_T_set</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_surface</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.get_T_set" title="Link to this definition"></a></dt>
+<dd><p>Returns the setpoint temperature for a given surface temperature.
+:param T_surface: Sample surface temperature
+:type T_surface: _type_</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Thermocouple setpoint temperature</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>T_set (_type_)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.get_T_surface">
+<span class="sig-name descname"><span class="pre">get_T_surface</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_set</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.get_T_surface" title="Link to this definition"></a></dt>
+<dd><p>Returns the surface temperature for a given setpoint temperature.
+Uses the calibration data T_calib_setpoints and T_calib_measured_offsets to fit a polynomial.
+:param T_set: Thermocouple setpoint temperature
+:type T_set: _type_</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Sample surface temperature</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>T_surface (_type_)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.normalize_by_dwell_time">
+<span class="sig-name descname"><span class="pre">normalize_by_dwell_time</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.normalize_by_dwell_time" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.normalize_by_sweeps">
+<span class="sig-name descname"><span class="pre">normalize_by_sweeps</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.normalize_by_sweeps" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.photon_energy">
+<span class="sig-name descname"><span class="pre">photon_energy</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.photon_energy" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.plotter">
+<span class="sig-name descname"><span class="pre">plotter</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.plotter" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.prefix">
+<span class="sig-name descname"><span class="pre">prefix</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.prefix" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.ExperimentConfig.save_config_to_file">
+<span class="sig-name descname"><span class="pre">save_config_to_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#poleval.datahandler.ExperimentConfig.save_config_to_file" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.datahandler.Plotter">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">Plotter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Plotter" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Provides mostly static functionality for plotting sequences and regions.</p>
+<p>Methods:
+- __init__(config): Initializes a Plotter object with an associated ExperimentConfig.
+- _plot_region(region, ax=None, label=None, legend_features=None, x_data='energy', y_data='final'):</p>
+<blockquote>
+<div><p>Plots a single region on a given axis.</p>
+</div></blockquote>
+<ul class="simple">
+<li><p>_plot_sequence(sequence, axes=None, legend_features=None, y_data='final'):
+Plots a sequence of regions on subplots.</p></li>
+<li><p>_plot_sequence_group(sequence_group, axes=None, y_data='final'):
+Plots a group of sequences on subplots.</p></li>
+</ul>
+<p>Example usage:</p>
+<p>config = ExperimentConfig(...)
+plotter = Plotter(config)
+Plotter._plot_sequence(sequence, y_data='intensity')</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Plotter.default_colormap">
+<span class="sig-name descname"><span class="pre">default_colormap</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'tab10'</span></em><a class="headerlink" href="#poleval.datahandler.Plotter.default_colormap" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Plotter.get_colors">
+<span class="sig-name descname"><span class="pre">get_colors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colormap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Plotter.get_colors" title="Link to this definition"></a></dt>
+<dd><p>DEPRECIATED FUNCTION
+Get a list of colors based on the specified colormap and number of colors.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>colormap</strong> -- The name of the colormap to use.</p></li>
+<li><p><strong>n</strong> -- The number of colors to generate.</p></li>
+<li><p><strong>**kwargs</strong> -- <p>Additional keyword arguments.</p>
+</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A list of colors and the remaining keyword arguments.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple[list, dict]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Plotter.mpl_color">
+<span class="sig-name descname"><span class="pre">mpl_color</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'tab:blue':</span> <span class="pre">'#1f77b4',</span> <span class="pre">'tab:brown':</span> <span class="pre">'#8c564b',</span> <span class="pre">'tab:cyan':</span> <span class="pre">'#17becf',</span> <span class="pre">'tab:gray':</span> <span class="pre">'#7f7f7f',</span> <span class="pre">'tab:green':</span> <span class="pre">'#2ca02c',</span> <span class="pre">'tab:olive':</span> <span class="pre">'#bcbd22',</span> <span class="pre">'tab:orange':</span> <span class="pre">'#ff7f0e',</span> <span class="pre">'tab:pink':</span> <span class="pre">'#e377c2',</span> <span class="pre">'tab:purple':</span> <span class="pre">'#9467bd',</span> <span class="pre">'tab:red':</span> <span class="pre">'#d62728'}</span></em><a class="headerlink" href="#poleval.datahandler.Plotter.mpl_color" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Plotter.plot">
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">thing_to_plot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">legend_features</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Plotter.plot" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.datahandler.Region">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">Region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">energy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">counts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_dimension_flag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">add_dimension_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conditions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excitation_energy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">id_</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fermi_flag</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flags</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Region</span></code></p>
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.addition">
+<span class="sig-name descname"><span class="pre">addition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignore_rel_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.addition" title="Link to this definition"></a></dt>
+<dd><p>Implements a naive additon of the two final columns. Figure out normalization yourself!
+:param other:
+:param ignore_rel_weight:
+:return:</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.average">
+<span class="sig-name descname"><span class="pre">average</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignore_rel_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.average" title="Link to this definition"></a></dt>
+<dd><p>implements an averaging between two regions. This makes sense for data that are normalized to counts-per-second.
+:param other:
+:param ignore_rel_weight:
+:return:</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.config">
+<span class="sig-name descname"><span class="pre">config</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.Region.config" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.do_math">
+<span class="sig-name descname"><span class="pre">do_math</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">second</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">math</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">truncate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'True'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignore_rel_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.do_math" title="Link to this definition"></a></dt>
+<dd><p>Takes two regions and combines them in a single region adding up or subtracting sweeps and results.
+The method checks for regions' energy spans and truncates to the overlapping interval if truncate=True. Skips
+non-matching regions if truncate=False
+:param second:
+:param math: str, EITHER OF 'average', 'addition'
+:param y_data: Which column of the region dataframe to use for doing math
+:param truncate: if regions of different length are combined and truncate == True, the method
+is applied only in the overlapping region and returns truncated regions as the result
+:param ignore_rel_weight: If set to true, the relative weight of both regions is considered equal.
+:return:</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.drop_sweeps">
+<span class="sig-name descname"><span class="pre">drop_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sweep_indices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.drop_sweeps" title="Link to this definition"></a></dt>
+<dd><p>Similar to filter_sweeps, but drops the given sweeps instead of keeping them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sweep_indices</strong> -- an iterable that specifies the indices of the sweeps to drop.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.filter_sweeps">
+<span class="sig-name descname"><span class="pre">filter_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sweep_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rename</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.filter_sweeps" title="Link to this definition"></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sweep_indices</strong> -- an iterable that specifies the indices of the sweeps to keep.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.fit">
+<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.fit" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.fitter_object">
+<span class="sig-name descname"><span class="pre">fitter_object</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.Region.fitter_object" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.get_integral">
+<span class="sig-name descname"><span class="pre">get_integral</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">en_limits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[None,</span> <span class="pre">None]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.get_integral" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.get_max">
+<span class="sig-name descname"><span class="pre">get_max</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">en_limits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[None,</span> <span class="pre">None]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.get_max" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.get_relative_weight">
+<span class="sig-name descname"><span class="pre">get_relative_weight</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.get_relative_weight" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.get_sum">
+<span class="sig-name descname"><span class="pre">get_sum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">en_limits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[None,</span> <span class="pre">None]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.get_sum" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.get_sweep_data">
+<span class="sig-name descname"><span class="pre">get_sweep_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coltype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.get_sweep_data" title="Link to this definition"></a></dt>
+<dd><p>Retrieve the data for individual sweeps based on the specified column type.</p>
+<section id="parameters">
+<h3>Parameters:<a class="headerlink" href="#parameters" title="Link to this heading"></a></h3>
+<dl class="simple">
+<dt>coltype<span class="classifier">str, optional</span></dt><dd><p>The type of column to retrieve. Default is 'final'.
+Possible values are 'counts', 'final', 'sweepsNormalized', 'dwellNormalized'.</p>
+</dd>
+</dl>
+</section>
+<section id="returns">
+<h3>Returns:<a class="headerlink" href="#returns" title="Link to this heading"></a></h3>
+<dl class="simple">
+<dt>pandas.DataFrame</dt><dd><p>The data for individual sweeps based on the specified column type.</p>
+</dd>
+</dl>
+</section>
+<section id="raises">
+<h3>Raises:<a class="headerlink" href="#raises" title="Link to this heading"></a></h3>
+<dl class="simple">
+<dt>AssertionError</dt><dd><p>If the specified column type is not one of the allowed values.</p>
+</dd>
+</dl>
+</section>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.plot">
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.plot" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.plot_fit_result">
+<span class="sig-name descname"><span class="pre">plot_fit_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">component_colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residuals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_components</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.plot_fit_result" title="Link to this definition"></a></dt>
+<dd><p>Plot the regions fit results</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>axes</strong> (<em>axes object</em><em>, </em><em>optional</em>) -- axes to plot in. Defaults to current axes.</p></li>
+<li><p><strong>data</strong> (<em>bool</em><em>, </em><em>optional</em>) -- Plot the raw data? Defaults to True.</p></li>
+<li><p><strong>components</strong> (<em>bool</em><em>, </em><em>optional</em>) -- Plot individual components? Defaults to True.</p></li>
+<li><p><strong>colors</strong> (<em>list</em>) -- colors for components</p></li>
+<li><p><strong>residuals</strong> (<em>bool</em><em>, </em><em>optional</em>) -- Plot residuals - not implemented. Defaults to False.</p></li>
+<li><p><strong>label_components</strong> (<em>bool</em><em>, </em><em>optional</em>) -- Label the components? Defaults to False.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.plot_fit_result_components">
+<span class="sig-name descname"><span class="pre">plot_fit_result_components</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">component_colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_components</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.plot_fit_result_components" title="Link to this definition"></a></dt>
+<dd><p>Plot the fit results of Peaks in this region</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>axes</strong> (<em>_type_</em><em>, </em><em>optional</em>) -- axes to plot in. Defaults to current axis.</p></li>
+<li><p><strong>label_components</strong> (<em>bool</em><em>, </em><em>optional</em>) -- Label the components? Defaults to False.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.plot_sweeps">
+<span class="sig-name descname"><span class="pre">plot_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.plot_sweeps" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.plot_sweeps_map">
+<span class="sig-name descname"><span class="pre">plot_sweeps_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.plot_sweeps_map" title="Link to this definition"></a></dt>
+<dd><p>Plot the sweeps of the region in a color map.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>axes</strong> (<em>axes object</em><em>, </em><em>optional</em>) -- axes to plot in. Defaults to current axes.</p></li>
+<li><p><strong>y_data</strong> (<em>str</em><em>, </em><em>optional</em>) -- The column to use for plotting. Defaults to 'final'.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Region.set_relative_weight">
+<span class="sig-name descname"><span class="pre">set_relative_weight</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">new_val</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Region.set_relative_weight" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">RegionFitInfo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peaks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backgroudns</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crop</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.RegionFitInfo" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.backgroudns">
+<span class="sig-name descname"><span class="pre">backgroudns</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.backgroudns" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.crop">
+<span class="sig-name descname"><span class="pre">crop</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.crop" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.get_bkgs">
+<span class="sig-name descname"><span class="pre">get_bkgs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.get_bkgs" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.get_peaks">
+<span class="sig-name descname"><span class="pre">get_peaks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.get_peaks" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.name" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.peaks">
+<span class="sig-name descname"><span class="pre">peaks</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.peaks" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.RegionFitInfo.result">
+<span class="sig-name descname"><span class="pre">result</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.datahandler.RegionFitInfo.result" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">Sequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#poleval.datahandler.ExperimentConfig" title="poleval.datahandler.ExperimentConfig"><span class="pre">ExperimentConfig</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">to_load</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>A class representing a one set of regions acquired together.</p>
+<p>Attributes:
+- name (str): The name of the sequence.
+- regions (list[Region]): A list of Region objects that make up the sequence.
+- Config (ExperimentConfig): The configuration for the experiment associated with the sequence.
+- region_names (list[str]): A list of names for each region in the sequence.</p>
+<p>Methods:
+- __init__(self, config: ExperimentConfig, to_load, name=None) -&gt; None:</p>
+<blockquote>
+<div><p>Initializes a Sequence instance.</p>
+</div></blockquote>
+<ul class="simple">
+<li><dl class="simple">
+<dt>_correct_filename(datadir, file_to_load, prefix: str) -&gt; str:</dt><dd><p>Allows to give the filename either as integer, or as a string with or without .txt in the end.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>__add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):</dt><dd><p>Allows for adding two Sequence objects together by adding each corresponding region using region.__add__</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>plot(self, <a href="#id3"><span class="problematic" id="id4">*</span></a>args, <a href="#id5"><span class="problematic" id="id6">**</span></a>kwargs):</dt><dd><p>Plots the sequence using the plotter defined in the configuration.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>plot_sweeps(self, axes=None, y_data='final', colormap='tab20b', sweep_list=None, <a href="#id7"><span class="problematic" id="id8">**</span></a>kwargs):</dt><dd><p>Plots the sweeps of the sequence using the plotter defined in the configuration.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>apply_to_all(self, fun, <a href="#id9"><span class="problematic" id="id10">*</span></a>args, <a href="#id11"><span class="problematic" id="id12">**</span></a>kwargs):</dt><dd><p>Applies a function to all regions in the sequence.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>apply_by_region_name(self, fun, region_names: list[str], <a href="#id13"><span class="problematic" id="id14">*</span></a>args, <a href="#id15"><span class="problematic" id="id16">**</span></a>kwargs):</dt><dd><p>Applies a function to specific regions in the sequence based on their names.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>region_name_lookup(self, lookup_name):</dt><dd><p>Looks up the exact region name based on a partial or full name.</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>get_region(self, region_name: str) -&gt; Region:</dt><dd><p>Retrieves a specific region from the sequence based on its name.</p>
+</dd>
+</dl>
+</li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.apply_by_region_name">
+<span class="sig-name descname"><span class="pre">apply_by_region_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fun</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_names</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.apply_by_region_name" title="Link to this definition"></a></dt>
+<dd><p>Applies a function to specific regions in the sequence based on their names.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fun</strong> -- </p></li>
+<li><p><strong>region_names</strong> -- </p></li>
+<li><p><strong>args</strong> -- </p></li>
+<li><p><strong>kwargs</strong> -- </p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.apply_to_all">
+<span class="sig-name descname"><span class="pre">apply_to_all</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fun</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.apply_to_all" title="Link to this definition"></a></dt>
+<dd><p>Applies a function to all regions in the sequence.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fun</strong> -- </p></li>
+<li><p><strong>args</strong> -- </p></li>
+<li><p><strong>kwargs</strong> -- </p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.binn_sweeps">
+<span class="sig-name descname"><span class="pre">binn_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins_by_constant_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.binn_sweeps" title="Link to this definition"></a></dt>
+<dd><p>Divides the sequence into a SequenceGroup split by sweeps.
+:param bins: Either an iterable defining the bin edges or an integer.
+:param names: names for the new sequences
+:param bins_by_constant_size: If &lt;bins&gt; is an integer, this decides how to intepret it:</p>
+<blockquote>
+<div><p>If True, sweeps are binned into bins with constant size &lt;bins&gt;.
+If False, sweeps are divided into &lt;bins&gt; equally sized bins. The last bin always contains the remaining sweeps,</p>
+<blockquote>
+<div><p>which means the function generates bins+1 bins if the sweeps are not divisible by bins.</p>
+</div></blockquote>
+</div></blockquote>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.config">
+<span class="sig-name descname"><span class="pre">config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#poleval.datahandler.ExperimentConfig" title="poleval.datahandler.ExperimentConfig"><span class="pre">ExperimentConfig</span></a></em><a class="headerlink" href="#poleval.datahandler.Sequence.config" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.core_levels">
+<span class="sig-name descname"><span class="pre">core_levels</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#poleval.datahandler.Sequence.core_levels" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.drop_sweeps">
+<span class="sig-name descname"><span class="pre">drop_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sweep_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rename_regions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.drop_sweeps" title="Link to this definition"></a></dt>
+<dd><p>Similar to filter_sweeps, but drops the given sweeps instead of keeping them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sweep_indices</strong> -- an iterable that specifies the indices of the sweeps to drop.</p></li>
+<li><p><strong>name</strong> -- (Optional) Name for the new sequence. Default is to Defaults to the name of the old sequence.
+if given 'auto', the new name is old name+sweep_indices</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.filter_sweeps">
+<span class="sig-name descname"><span class="pre">filter_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sweep_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rename_regions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.filter_sweeps" title="Link to this definition"></a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sweep_indices</strong> -- an iterable that specifies the indices of the sweeps to keep.</p></li>
+<li><p><strong>name</strong> -- (Optional) Name for the new sequence. Defaults to old name+sweep_indices</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.get_region">
+<span class="sig-name descname"><span class="pre">get_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#poleval.datahandler.Region" title="poleval.datahandler.Region"><span class="pre">Region</span></a></span></span><a class="headerlink" href="#poleval.datahandler.Sequence.get_region" title="Link to this definition"></a></dt>
+<dd><p>Retrieves a specific region from the sequence based on its name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>region_name</strong> -- </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.get_region_index">
+<span class="sig-name descname"><span class="pre">get_region_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#poleval.datahandler.Region" title="poleval.datahandler.Region"><span class="pre">Region</span></a></span></span><a class="headerlink" href="#poleval.datahandler.Sequence.get_region_index" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.get_sweep_data">
+<span class="sig-name descname"><span class="pre">get_sweep_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coltype</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'final'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">any</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#poleval.datahandler.Sequence.get_sweep_data" title="Link to this definition"></a></dt>
+<dd><p>Gather the sweep data of each region in the sequence.
+The returned dictionary keys are the core level names of the regions.
+Parameters:
+- coltype (str): The column type to use for gathering the sweep data.</p>
+<p>Returns:
+-  Dict[str, Any]: The sweep data of each region.</p>
+<p>Example usage:</p>
+<p>sequence = Sequence(...)
+sweep_data = sequence.get_sweep_data('final')</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#poleval.datahandler.Sequence.name" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.normalize_to_region">
+<span class="sig-name descname"><span class="pre">normalize_to_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reference_region</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">en_limits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[None,</span> <span class="pre">None]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'max'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.normalize_to_region" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.number_of_sweeps">
+<span class="sig-name descname"><span class="pre">number_of_sweeps</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#poleval.datahandler.Sequence.number_of_sweeps" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.plot">
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.plot" title="Link to this definition"></a></dt>
+<dd><p>Plots the sequence using the plotter defined in the configuration.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.plot_sweeps">
+<span class="sig-name descname"><span class="pre">plot_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colormap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'tab20b'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sweep_list</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.plot_sweeps" title="Link to this definition"></a></dt>
+<dd><p>Plots the sweeps of the sequence using the plotter defined in the configuration.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>axes</strong> -- </p></li>
+<li><p><strong>y_data</strong> -- </p></li>
+<li><p><strong>colormap</strong> -- </p></li>
+<li><p><strong>sweep_list</strong> -- </p></li>
+<li><p><strong>kwargs</strong> -- </p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.plot_sweeps_map">
+<span class="sig-name descname"><span class="pre">plot_sweeps_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'final'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.plot_sweeps_map" title="Link to this definition"></a></dt>
+<dd><p>Plots the sweeps of the sequence as colormaps. This is primarily intended to identify faulty sweeps that can then be dropped using filter_sweeps or drop_sweeps.</p>
+<p>Parameters:
+- y_data (str): The type of data to plot. Default is 'final'.
+- <a href="#id17"><span class="problematic" id="id18">**</span></a>kwargs: Additional keyword arguments to be passed to plt.pcolormesh().</p>
+<p>Returns:
+- axes: The matplotlib axes object.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.region_name_lookup">
+<span class="sig-name descname"><span class="pre">region_name_lookup</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lookup_name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.region_name_lookup" title="Link to this definition"></a></dt>
+<dd><p>Looks up the exact region name based on a partial or full name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lookup_name</strong> -- </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.region_names">
+<span class="sig-name descname"><span class="pre">region_names</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#poleval.datahandler.Sequence.region_names" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.regions">
+<span class="sig-name descname"><span class="pre">regions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#poleval.datahandler.Region" title="poleval.datahandler.Region"><span class="pre">Region</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#poleval.datahandler.Sequence.regions" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.Sequence.split_into_sweeps">
+<span class="sig-name descname"><span class="pre">split_into_sweeps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.Sequence.split_into_sweeps" title="Link to this definition"></a></dt>
+<dd><p>Divides the sequence into a SequenceGroup split by sweeps.
+:param names: names for the new sequences</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">SequenceGroup</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sequence_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sequence_names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.</p>
+<p>Attributes:
+- sequences (list[Sequence]): A list of Sequence objects
+- region_names (list[str]): A list of region names common to all sequences in the group.</p>
+<p>Methods:
+- __init__(config, sequence_list): Initializes a SequenceGroup instance from a list of sequences or filenames.
+- sum_regions(): Adds all sequences in the group together, assuming all regions correspond.</p>
+<p>Example usage:</p>
+<p>config = ExperimentConfig(...)
+SG = SequenceGroup(config, [242, 243])</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.apply_by_region_name">
+<span class="sig-name descname"><span class="pre">apply_by_region_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fun</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_names</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.apply_by_region_name" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.apply_to_all">
+<span class="sig-name descname"><span class="pre">apply_to_all</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fun</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.apply_to_all" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.combine_regions">
+<span class="sig-name descname"><span class="pre">combine_regions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">enforce_correspondence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">combine_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ignore_rel_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#poleval.datahandler.Sequence" title="poleval.datahandler.Sequence"><span class="pre">Sequence</span></a></span></span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.combine_regions" title="Link to this definition"></a></dt>
+<dd><p>Adds all sequences in the group together.
+This only works if all the Regions correspond.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Name<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Optional name for the result sequence, otherwise uses SUM: &lt;self.name&gt;</p>
+</dd>
+<dt class="field-even">Combine_by<span class="colon">:</span></dt>
+<dd class="field-even"><p>either 'auto', 'addition', or 'average'</p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A new Sequence object representing the sum of the regions.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.config">
+<span class="sig-name descname"><span class="pre">config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#poleval.datahandler.ExperimentConfig" title="poleval.datahandler.ExperimentConfig"><span class="pre">ExperimentConfig</span></a></em><a class="headerlink" href="#poleval.datahandler.SequenceGroup.config" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.core_levels">
+<span class="sig-name descname"><span class="pre">core_levels</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#poleval.datahandler.SequenceGroup.core_levels" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.fit">
+<span class="sig-name descname"><span class="pre">fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">core_levels_to_fit</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.fit" title="Link to this definition"></a></dt>
+<dd><p>Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
+Makes use of the specqp globalfitter.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>self</strong> (<em>pol.SequenceGroup</em>) -- _description_</p></li>
+<li><p><strong>core_levels_to_fit</strong> (<em>_type_</em>) -- List of core levels to fit</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a lift of ParameterResults, one for each entry of core_levels_to_fit. (unpacked if len==1)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.fit_results">
+<span class="sig-name descname"><span class="pre">fit_results</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></em><a class="headerlink" href="#poleval.datahandler.SequenceGroup.fit_results" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.name">
+<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#poleval.datahandler.SequenceGroup.name" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.normalize_to_region">
+<span class="sig-name descname"><span class="pre">normalize_to_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reference_region</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">en_limits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[None,</span> <span class="pre">None]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm_by</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'max'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.normalize_to_region" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.overwrite_names">
+<span class="sig-name descname"><span class="pre">overwrite_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="pre">new_names:</span> <span class="pre">[&lt;class</span> <span class="pre">'str'&gt;]</span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.overwrite_names" title="Link to this definition"></a></dt>
+<dd><p>Assigns new names to the sequences in the group.
+:param new_names: List of new Sequence names.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.plot">
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.plot" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.plot_waterfall">
+<span class="sig-name descname"><span class="pre">plot_waterfall</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">core_level</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_fit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">components</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colormap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">component_colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.SequenceGroup.plot_waterfall" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.region_names">
+<span class="sig-name descname"><span class="pre">region_names</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#poleval.datahandler.SequenceGroup.region_names" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.datahandler.SequenceGroup.sequences">
+<span class="sig-name descname"><span class="pre">sequences</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#poleval.datahandler.Sequence" title="poleval.datahandler.Sequence"><span class="pre">Sequence</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#poleval.datahandler.SequenceGroup.sequences" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.datahandler.load_scienta_txt">
+<span class="sig-prename descclassname"><span class="pre">poleval.datahandler.</span></span><span class="sig-name descname"><span class="pre">load_scienta_txt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">regions_number_line</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first_region_number</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.datahandler.load_scienta_txt" title="Link to this definition"></a></dt>
+<dd><p>Opens and parses provided scienta.txt file returning the data and info for all regions
+as a list of Region objects. Variable 'regions_number_line' gives the
+number of the line in the scienta file where the number of regions is given
+(the line numbering starts with 0 and by default it is the line number 1 that
+contains the information).
+The functions doesn't do any internal checks for file format, file access, file errors etc. and, therefore,
+should be wrapped with error handler when in use.</p>
+</dd></dl>
+
+</section>
+<section id="module-poleval.fitter">
+<span id="poleval-fitter-module"></span><h2>poleval.fitter module<a class="headerlink" href="#module-poleval.fitter" title="Link to this heading"></a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.fitter.</span></span><span class="sig-name descname"><span class="pre">Parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependencetype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Independent'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependencebase</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.Parameter" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Just a nice container to contain parameter values</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.dependencebase">
+<span class="sig-name descname"><span class="pre">dependencebase</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.fitter.Parameter.dependencebase" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.dependencetype">
+<span class="sig-name descname"><span class="pre">dependencetype</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#poleval.fitter.Parameter.dependencetype" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.fix">
+<span class="sig-name descname"><span class="pre">fix</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#poleval.fitter.Parameter.fix" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.max">
+<span class="sig-name descname"><span class="pre">max</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#poleval.fitter.Parameter.max" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.min">
+<span class="sig-name descname"><span class="pre">min</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#poleval.fitter.Parameter.min" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.to_dict">
+<span class="sig-name descname"><span class="pre">to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.Parameter.to_dict" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.Parameter.value">
+<span class="sig-name descname"><span class="pre">value</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></em><a class="headerlink" href="#poleval.fitter.Parameter.value" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.fitter.</span></span><span class="sig-name descname"><span class="pre">ParameterResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sequence_group</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">core_level</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.ParameterResult" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.core_level">
+<span class="sig-name descname"><span class="pre">core_level</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></em><a class="headerlink" href="#poleval.fitter.ParameterResult.core_level" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.from_dict">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.ParameterResult.from_dict" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.load_from_json">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">load_from_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.ParameterResult.load_from_json" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.parameter_names">
+<span class="sig-name descname"><span class="pre">parameter_names</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">['amplitudes',</span> <span class="pre">'amplitudes_err',</span> <span class="pre">'centers',</span> <span class="pre">'centers_err',</span> <span class="pre">'areas',</span> <span class="pre">'areas_err',</span> <span class="pre">'g_fwhms',</span> <span class="pre">'g_fwhms_err',</span> <span class="pre">'l_fwhms',</span> <span class="pre">'l_fwhms_err',</span> <span class="pre">'asymmetries',</span> <span class="pre">'asymmetries_err']</span></em><a class="headerlink" href="#poleval.fitter.ParameterResult.parameter_names" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.peak_names">
+<span class="sig-name descname"><span class="pre">peak_names</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.fitter.ParameterResult.peak_names" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.plot">
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.ParameterResult.plot" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.plot_area">
+<span class="sig-name descname"><span class="pre">plot_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">errorbar</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.ParameterResult.plot_area" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.save_to_json">
+<span class="sig-name descname"><span class="pre">save_to_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.ParameterResult.save_to_json" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.ParameterResult.sequence_names">
+<span class="sig-name descname"><span class="pre">sequence_names</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#poleval.fitter.ParameterResult.sequence_names" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">poleval.fitter.</span></span><span class="sig-name descname"><span class="pre">PeakDefinition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">peakname</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fittype</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parameters</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.PeakDefinition" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Simply a dataclass to contain all parameters for one peak, setting defaults where not specified.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.default_parameters">
+<span class="sig-name descname"><span class="pre">default_parameters</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'amplitude':</span> <span class="pre">Parameter(value=None,</span> <span class="pre">fix=False,</span> <span class="pre">min=0,</span> <span class="pre">max=None,</span> <span class="pre">dependencetype='Independent',</span> <span class="pre">dependencebase=None),</span> <span class="pre">'asymmetry':</span> <span class="pre">Parameter(value=0,</span> <span class="pre">fix=False,</span> <span class="pre">min=0,</span> <span class="pre">max=2,</span> <span class="pre">dependencetype='Independent',</span> <span class="pre">dependencebase=None),</span> <span class="pre">'center':</span> <span class="pre">Parameter(value=None,</span> <span class="pre">fix=False,</span> <span class="pre">min=None,</span> <span class="pre">max=None,</span> <span class="pre">dependencetype='Independent',</span> <span class="pre">dependencebase=None),</span> <span class="pre">'g_fwhm':</span> <span class="pre">Parameter(value=0.3,</span> <span class="pre">fix=False,</span> <span class="pre">min=0,</span> <span class="pre">max=2,</span> <span class="pre">dependencetype='Common',</span> <span class="pre">dependencebase=None),</span> <span class="pre">'l_fwhm':</span> <span class="pre">Parameter(value=0.3,</span> <span class="pre">fix=False,</span> <span class="pre">min=0,</span> <span class="pre">max=2,</span> <span class="pre">dependencetype='Common',</span> <span class="pre">dependencebase=None)}</span></em><a class="headerlink" href="#poleval.fitter.PeakDefinition.default_parameters" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.fittype">
+<span class="sig-name descname"><span class="pre">fittype</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#poleval.fitter.PeakDefinition.fittype" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.from_dict">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.PeakDefinition.from_dict" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.load_from_json">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">load_from_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.PeakDefinition.load_from_json" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.parameters">
+<span class="sig-name descname"><span class="pre">parameters</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></em><a class="headerlink" href="#poleval.fitter.PeakDefinition.parameters" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.peakname">
+<span class="sig-name descname"><span class="pre">peakname</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#poleval.fitter.PeakDefinition.peakname" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.save_to_json">
+<span class="sig-name descname"><span class="pre">save_to_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filename</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.PeakDefinition.save_to_json" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="poleval.fitter.PeakDefinition.to_dict">
+<span class="sig-name descname"><span class="pre">to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.PeakDefinition.to_dict" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.fitter.load_from_directory">
+<span class="sig-prename descclassname"><span class="pre">poleval.fitter.</span></span><span class="sig-name descname"><span class="pre">load_from_directory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.load_from_directory" title="Link to this definition"></a></dt>
+<dd><p>Load a list of PeakDefinition instances from JSON files in a directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>directory</strong> (<em>str</em>) -- The directory containing JSON files.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>List of PeakDefinition instances.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.fitter.save_to_directory">
+<span class="sig-prename descclassname"><span class="pre">poleval.fitter.</span></span><span class="sig-name descname"><span class="pre">save_to_directory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">peak_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.fitter.save_to_directory" title="Link to this definition"></a></dt>
+<dd><p>Save a list of PeakDefinition instances to separate JSON files in a directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>peak_list</strong> (<em>list</em>) -- List of PeakDefinition instances.</p></li>
+<li><p><strong>directory</strong> (<em>str</em>) -- The directory where JSON files will be saved.</p></li>
+<li><p><strong>overwrite</strong> (<em>bool</em>) -- If True, overwrite existing files. If False, skip existing files.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-poleval.processing">
+<span id="poleval-processing-module"></span><h2>poleval.processing module<a class="headerlink" href="#module-poleval.processing" title="Link to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.add">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.add" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.make_region_modifier">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">make_region_modifier</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">read_column</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'final'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">write_column</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correction_label</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.make_region_modifier" title="Link to this definition"></a></dt>
+<dd><p>This is a decorator factory for modifying a 'region' object by applying a function to its data and adding the result as a new column.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>read_column</strong> -- The name of the column in the 'region' object from which data is read (default: 'final').</p></li>
+<li><p><strong>overwrite</strong> -- If True, overwrite an existing column with the same name (default: True).</p></li>
+<li><p><strong>write_column</strong> -- The name of the column to write the modified data to. If set to 'auto', it uses the name of the decorated function (default: 'auto').</p></li>
+<li><p><strong>correction_label</strong> -- This will be appended to the &quot;applied corrections&quot;. Default is the name of the passed function</p></li>
+</ul>
+</dd>
+</dl>
+<p>The decorated function should take two numpy.ndarray arguments, representing x and y data vectors, respectively, and return a numpy.ndarray of the same length.</p>
+<p>Example usage for use with a new function:</p>
+<p>&#64;region_modification(read_column='counts', write_column='background_subtracted')
+def manipulate_data(x, y, <a href="#id19"><span class="problematic" id="id20">*</span></a>other_arguments):</p>
+<blockquote>
+<div><p># Do some data manipulation using numpy logic
+return modified_data</p>
+</div></blockquote>
+<p>region = Region(&lt;filename&gt;)
+modified_data = subtract_linear_bg(region, <a href="#id21"><span class="problematic" id="id22">*</span></a>other_arguments)
+Plotter._plot_region(region, y_data='background_subtracted')</p>
+<p>Example usage for use with an imported function:</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.mod_region">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">mod_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.mod_region" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.normalize_by_factor">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">normalize_by_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.normalize_by_factor" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.normalize_by_max">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">normalize_by_max</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.normalize_by_max" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.shift_x">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">shift_x</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.shift_x" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.simple_linear_bkg">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">simple_linear_bkg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.simple_linear_bkg" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.smooth_savitzky">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">smooth_savitzky</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.smooth_savitzky" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.processing.subtract_min">
+<span class="sig-prename descclassname"><span class="pre">poleval.processing.</span></span><span class="sig-name descname"><span class="pre">subtract_min</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.processing.subtract_min" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</section>
+<section id="module-poleval.utilities">
+<span id="poleval-utilities-module"></span><h2>poleval.utilities module<a class="headerlink" href="#module-poleval.utilities" title="Link to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.utilities.flatten_list">
+<span class="sig-prename descclassname"><span class="pre">poleval.utilities.</span></span><span class="sig-name descname"><span class="pre">flatten_list</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nested_list</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.utilities.flatten_list" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.utilities.shirley_bkg">
+<span class="sig-prename descclassname"><span class="pre">poleval.utilities.</span></span><span class="sig-name descname"><span class="pre">shirley_bkg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(None,</span> <span class="pre">None)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backwards</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shirley_endpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shirley_endpoint_width</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compare_end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.utilities.shirley_bkg" title="Link to this definition"></a></dt>
+<dd><p>Robins shirley function</p>
+<p>shirley_endpoint: point in the spectrum from which the max background value is extracted, normally its the lasty point
+shirley_endpoint_width: averaging values around shirley_endpoint?
+compare_end: if True, raises the end of the shirley background to match the spectrum[shirley_endpoint], otherwise, matches both at shirley_endpoint</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="poleval.utilities.subtract_linear_bg">
+<span class="sig-prename descclassname"><span class="pre">poleval.utilities.</span></span><span class="sig-name descname"><span class="pre">subtract_linear_bg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">endpoint_widths</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#poleval.utilities.subtract_linear_bg" title="Link to this definition"></a></dt>
+<dd><p>Subtract linear background from the input data.
+:param x: energy axis
+:param y: y-axis data.
+:param endpoint_widths: Either an integer, in which case the ends of y are averaged over so many points;</p>
+<blockquote>
+<div><p>or a tuple or list of integers or tuples, e.g. (2, 3) or [(2, 3), (5, 6)],
+in which case the ends are averaged over different lengths or regions.</p>
+</div></blockquote>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Data with linear background subtracted.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-poleval">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-poleval" title="Link to this heading"></a></h2>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024, Robin Y. Engel.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

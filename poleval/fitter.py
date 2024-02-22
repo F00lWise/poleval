@@ -14,8 +14,6 @@ import lmfit
 import os
 
 
-#%%
-
 @dataclass
 class Parameter:
     """
@@ -182,6 +180,9 @@ class ParameterResult:
     def plot(self, **kwargs):
         self.config.plotter._plot_parameter_result(self, **kwargs)
                     
+    def plot_area(self, errorbar=False, axis=None, colors=None, **kwargs):
+        self.config.plotter._plot_peak_area(self, errorbar, axis, colors, **kwargs)
+        
     def save_to_json(self, filename):
         with open(filename+'.json', 'w') as json_file:
             json.dump(self.to_dict(), json_file, indent=4)

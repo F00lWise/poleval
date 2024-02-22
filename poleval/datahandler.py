@@ -9,6 +9,7 @@ import ntpath
 import yaml
 import poleval
 from poleval.processing import mod_region
+import poleval.fitter as polf
 from dataclasses import dataclass
 import lmfit
 
@@ -30,7 +31,7 @@ class ExperimentConfig:
 
     additional params (optional):
     'T_calib_setpoints': list of setpoints
-    'T_calib_measured_points': list of measured points
+    'T_calib_measured_offsets': list of measured offsets
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
 
@@ -72,26 +73,32 @@ class ExperimentConfig:
             warnings.warn(f'Core level {core_level_name} is already listed - overwriting.')
         info = RegionFitInfo(core_level_name, peaks=peaks, backgroudns=backgrounds, crop=crop)
         self.fit_info[core_level_name]=info
-        
+    
 
-    @staticmethod
-    def T_calib_config(T_calib_setpoints: list[float], T_calib_measured_points: list[float]):
+    def _make_fit_set_to_surface(self, T_set, T_offs: float) -> float:
+        T_is = np.array(T_set) - np.array(T_offs)
+        return np.poly1d(np.polyfit(np.array(T_set), T_is, 3))
+    def _make_fit_surface_to_set(self, T_set, T_offs: float) -> float:
+        T_is = np.array(T_set) - np.array(T_offs)
+        return np.poly1d(np.polyfit(T_is, np.array(T_set), 3))
+    
+    def get_T_surface(self, T_set: float)-> float:
+        """Returns the surface temperature for a given setpoint temperature.
+        Uses the calibration data T_calib_setpoints and T_calib_measured_offsets to fit a polynomial.
+        Args:
+            T_set (_type_): Thermocouple setpoint temperature
+        Returns:
+            T_surface (_type_): Sample surface temperature
         """
-        Configure temperature calibration to account for the gas-cooling induced offset (measured by Christopher)
-        :param T_calib_setpoints:
-        :param T_calib_measured_points:
-        :return: T_calib_fit
+        return self._fit_set_to_surface(T_set)
+    def get_T_set(self, T_surface):
+        """Returns the setpoint temperature for a given surface temperature.
+        Args:
+            T_surface (_type_): Sample surface temperature
+        Returns:
+            T_set (_type_): Thermocouple setpoint temperature
         """
-        return np.poly1d(np.polyfit(T_calib_setpoints, T_calib_measured_points, 3))
-
-    def T_calib(self, T_set: float) -> float:
-        """
-        Return calibrated temperature
-        :param T_set:
-        :return:
-        """
-        T_real = int(np.round(T_set - self.T_calib_fit(T_set), 0)) + 273  # Temperature converted to K
-        return T_real
+        return self._fit_surface_to_set(T_surface)
 
     def __init__(self, config_dict, plotter = None) -> None:
         self.basic_params = ['datadir',
@@ -120,10 +127,10 @@ class ExperimentConfig:
         for k in self.additional_params:
             self.__setattr__(k, config_dict[k])
 
-        if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_points' in self.additional_params):
+        if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_offsets' in self.additional_params):
             # calculate the temperature calibration
-            self.T_calib_fit = self.T_calib_config(T_calib_setpoints=self.T_calib_setpoints,
-                                                   T_calib_measured_points=self.T_calib_measured_points)
+            self._fit_set_to_surface = self._make_fit_set_to_surface(self.T_calib_setpoints, self.T_calib_measured_offsets)
+            self._fit_surface_to_set = self._make_fit_surface_to_set(self.T_calib_setpoints, self.T_calib_measured_offsets)
             
         # Create a plotter if none is provided
         if plotter is None:
@@ -368,7 +375,7 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
-    plotter = None
+    #plotter = None # Should be accessed via the config object
     config = None
     fitter_object = None
     
@@ -410,7 +417,7 @@ class Region(specqp.Region):
             result = self.addition(other, ignore_rel_weight=False)
         # Case neither normalized
         elif not (self.get_flags('sweeps_normalized') or self.get_flags('dwell_time_normalized')):
-            result = self.addition(other, ignore_rel_weight=False)
+            result = self.addition(other, ignore_rel_weight=False) 
         return result
 
     def addition(self, other, ignore_rel_weight=False):
@@ -565,10 +572,12 @@ class Region(specqp.Region):
         new_region.add_correction(f"Math: {first.get_id()} {math} {first.get_id()}")
 
         new_region.set_relative_weight(new_rel_weight)
-
+        
+        assert first.config == second.config, 'The regions have different configurations!'
+        new_region.config = first.config
         return new_region
 
-    def filter_sweeps(self, sweep_indices):
+    def filter_sweeps(self, sweep_indices, rename=True):
         """
 
         :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
@@ -588,18 +597,25 @@ class Region(specqp.Region):
         for col_type in col_type_names:
             col_addim_names.append([col_type + str(i) for i in sweep_indices])
 
-        try:
-            new_total_counts = self.get_data().get(col_addim_names[col_type_names.index('counts')]).sum(axis=1).values
-        except AttributeError:
-            print(self.get_data().get(col_addim_names[col_type_names.index('counts')]))
+        relevant_sweeps = self.get_data().get(col_addim_names[col_type_names.index('counts')])
+        if relevant_sweeps is None:
+            raise ValueError('No sweeps left after filtering!')
+        new_total_counts = relevant_sweeps.sum(axis=1).values
+        
 
+
+        if rename is True:
+            new_name = self.get_id() + '_sweeps_' + str(sweep_indices)
+        else:
+            new_name = self.get_id()
+            
         # Make a new region from it
         new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
                             add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else self.get_data().get(
                 col_addim_names[col_type_names.index('counts')]).values.T,
                             info=self.get_info(), conditions=self.get_conditions(),
                             excitation_energy=self.get_excitation_energy(),
-                            id_=self.get_id() + '_sweeps_' + str(sweep_indices),
+                            id_=new_name,
                             fermi_flag=self.get_flags(Region.region_flags[2]), flags=self.get_flags())
 
         for c, colname in enumerate(col_type_names):
@@ -615,6 +631,26 @@ class Region(specqp.Region):
         new_region._flags_backup = copy.deepcopy(self._flags_backup)
         new_region.config = self.config
         return new_region
+    
+    def drop_sweeps(self, sweep_indices:list[int], rename=False):
+        """
+        Similar to filter_sweeps, but drops the given sweeps instead of keeping them.
+
+        :param sweep_indices: an iterable that specifies the indices of the sweeps to drop.
+        :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
+        """
+        
+        # Determine shapes and initialize stuff
+        M = self._add_dimension_scans_number
+
+        all_sweep_indices = list(range(M))
+        # drop the indices
+        new_sweep_indices = [i for i in all_sweep_indices if i not in sweep_indices]
+        # Print how many indices were dropped
+        print(f'Region {self._id}: Dropped {len(all_sweep_indices) - len(new_sweep_indices)} of {len(all_sweep_indices)} sweeps.')
+        
+        return self.filter_sweeps(new_sweep_indices, rename=rename)
+        
 
     def get_integral(self, en_limits = [None,None], y_data = 'final'):
         enax = self.get_data('energy')
@@ -680,7 +716,7 @@ class Region(specqp.Region):
         
         return res
         
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, **kwargs):
         """
         Plot the regions fit results
 
@@ -690,6 +726,7 @@ class Region(specqp.Region):
             components (bool, optional): Plot individual components? Defaults to True.
             colors (list): colors for components
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
+            label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
         fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
@@ -702,7 +739,7 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
-            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, **kwargs)
+            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, label_components=label_components, **kwargs)
             
         if data:
             self.plot(marker='.', linestyle='', color = p[0].get_color())
@@ -710,12 +747,13 @@ class Region(specqp.Region):
         if residuals:
             raise NotImplementedError('Do it yourself for now.')
 
-    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None, **kwargs):
+    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None,label_components=False, **kwargs):
         """
         Plot the fit results of Peaks in this region
 
         Args:
             axes (_type_, optional): axes to plot in. Defaults to current axis.
+            label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
         fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
@@ -728,7 +766,65 @@ class Region(specqp.Region):
             if component_colors is not None:
                 kwargs['color'] = component_colors[i]
 
-            axes.fill_between(fx, peak_y+offset,y2=offset,**kwargs)
+            axes.fill_between(fx, peak_y+offset,y2=offset,label = peak._id if label_components else None, **kwargs)
+    
+    def plot_sweeps_map(self, axes=None, y_data='final', **kwargs):
+        """
+        Plot the sweeps of the region in a color map.
+
+        Args:
+            axes (axes object, optional): axes to plot in. Defaults to current axes.
+            y_data (str, optional): The column to use for plotting. Defaults to 'final'.
+        """
+        if axes is None:
+            axes = plt.gca()
+        else:
+            plt.sca(axes)
+
+        sweep_list = range(self._add_dimension_scans_number)
+
+        # Plot the sweeps
+        axes.pcolormesh(sweep_list, self.get_data('energy'), self.get_sweep_data(coltype=y_data), **kwargs)
+        plt.xlabel('Sweep number')
+        plt.ylabel('Energy (eV)')
+        plt.title(f'Sweeps of {self._id}')
+        return axes
+            
+    def get_sweep_data(self, coltype='final'):
+            """
+            Retrieve the data for individual sweeps based on the specified column type.
+
+            Parameters:
+            ----------
+            coltype : str, optional
+                The type of column to retrieve. Default is 'final'.
+                Possible values are 'counts', 'final', 'sweepsNormalized', 'dwellNormalized'.
+
+            Returns:
+            -------
+            pandas.DataFrame
+                The data for individual sweeps based on the specified column type.
+
+            Raises:
+            ------
+            AssertionError
+                If the specified column type is not one of the allowed values.
+            """
+            
+            assert coltype in ['counts', 'final', 'sweepsNormalized', 'dwellNormalized'], f'Unknown column type {coltype}'
+            
+            # extract data as pandas df
+            dset = self.get_data()
+            
+            # get columns for individual sweeps
+            final_columns = [col for col in dset.columns if coltype in col and col != coltype] # all with an integer in the end, but not the aggregate column
+            
+            # if final_columns is now empty, then there was just one sweep, so we return the coltype entry
+            if len(final_columns) == 0:
+                return dset[coltype]
+            else:
+                return dset[final_columns]
+    
 class Sequence:
     """
     A class representing a one set of regions acquired together.
@@ -739,16 +835,25 @@ class Sequence:
     - Config (ExperimentConfig): The configuration for the experiment associated with the sequence.
     - region_names (list[str]): A list of names for each region in the sequence.
 
-    Methods: - _correct_filename(datadir, file_to_load, prefix): Correctly generates a filename for loading data. -
-    __init__(config, to_load, name=None): Initializes a Sequence instance, either by loading data from a file or from
-    a list of regions. - __add__(other): Allows for adding two Sequence objects together by adding each corresponding
-    region using region.__add__
-
-    Example usage:
-
-        config = ExperimentConfig(...)
-        seq = Sequence(config, '0242.txt')
-        reg = seq.regions[0]
+    Methods:
+    - __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
+        Initializes a Sequence instance.
+    - _correct_filename(datadir, file_to_load, prefix: str) -> str:
+        Allows to give the filename either as integer, or as a string with or without .txt in the end.
+    - __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
+        Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
+    - plot(self, *args, **kwargs):
+        Plots the sequence using the plotter defined in the configuration.
+    - plot_sweeps(self, axes=None, y_data='final', colormap='tab20b', sweep_list=None, **kwargs):
+        Plots the sweeps of the sequence using the plotter defined in the configuration.
+    - apply_to_all(self, fun, *args, **kwargs):
+        Applies a function to all regions in the sequence.
+    - apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        Applies a function to specific regions in the sequence based on their names.
+    - region_name_lookup(self, lookup_name):
+        Looks up the exact region name based on a partial or full name.
+    - get_region(self, region_name: str) -> Region:
+        Retrieves a specific region from the sequence based on its name.
     """
 
     name: str
@@ -756,6 +861,8 @@ class Sequence:
     config: ExperimentConfig
     region_names: list[str]
     core_levels: list[str]
+    number_of_sweeps: int
+
     def __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
         """
         Initializes a Sequence instance.
@@ -776,7 +883,7 @@ class Sequence:
 
             # If not given, generate a name for the sequence from the filename
             if name is None:
-                name = self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]
+                name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4])
 
         # alternatively generate directly from a given list of regions
         elif type(to_load) is list and type(to_load[0] is Region):
@@ -786,7 +893,7 @@ class Sequence:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
                 name = 'Unnamed sequence'
 
-        self.name = name  # Save out the region names separately for convenience
+        self.name = str(name)  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
 
@@ -826,6 +933,11 @@ class Sequence:
         # Assign its own config to each region
         for region in self.regions:
             region.config = self.config
+            
+        # Check each region for number of sweeps, assert that they are all the same and save it as an attribute
+        sweep_numbers = [region._add_dimension_scans_number for region in self.regions]
+        assert len(set(sweep_numbers)) == 1, f'Not all regions have the same number of sweeps: {sweep_numbers}'
+        self.number_of_sweeps = sweep_numbers[0]
 
     @staticmethod
     def _correct_filename(datadir, file_to_load, prefix: str) -> str:
@@ -854,6 +966,7 @@ class Sequence:
 
     def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
         """
+        Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
 
         :param other:
         :param enforce_correspondence:
@@ -924,19 +1037,73 @@ class Sequence:
         return summed_sequence
 
     def plot(self, *args, **kwargs):
+        """
+        Plots the sequence using the plotter defined in the configuration.
+        """
         return self.config.plotter.plot(self, *args, **kwargs)
 
-    def plot_sweeps(self, axes=None, y_data='final', colormap = 'tab20b', sweep_list=None,
-                    **kwargs):
+    def plot_sweeps(self, axes=None, y_data='final', colormap='tab20b', sweep_list=None, **kwargs):
+        """
+        Plots the sweeps of the sequence using the plotter defined in the configuration.
+
+        :param axes:
+        :param y_data:
+        :param colormap:
+        :param sweep_list:
+        :param kwargs:
+        :return:
+        """
         return self.config.plotter._plot_sequence_sweeps(
             self, axes=axes,  y_data= y_data, colormap = colormap,
             sweep_list=sweep_list, **kwargs)
+        
+
+    def plot_sweeps_map(self, y_data='final', **kwargs):
+        """
+        Plots the sweeps of the sequence as colormaps. This is primarily intended to identify faulty sweeps that can then be dropped using filter_sweeps or drop_sweeps.
+
+        Parameters:
+        - y_data (str): The type of data to plot. Default is 'final'.
+        - **kwargs: Additional keyword arguments to be passed to plt.pcolormesh().
+
+        Returns:
+        - axes: The matplotlib axes object.
+
+        """
+        rawdat = self.get_sweep_data(y_data)
+        nplots = len(rawdat.keys())
+        _, axes = plt.subplots(1, nplots, figsize=(3*nplots, 3))
+        for i, key in enumerate(rawdat.keys()):
+            plt.sca(axes.flatten()[i])
+            plt.pcolormesh(np.arange(self.number_of_sweeps), self.get_region(key).get_data('energy'), rawdat[key].values, **kwargs)
+            plt.xlabel('Sweep index')
+            plt.ylabel('Energy (eV)')
+            plt.title(key)
+            plt.tight_layout()
+        return axes
 
     def apply_to_all(self, fun, *args, **kwargs):
+        """
+        Applies a function to all regions in the sequence.
+
+        :param fun:
+        :param args:
+        :param kwargs:
+        :return:
+        """
         for region in self.regions:
             fun(region, *args, **kwargs)
 
     def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
+        """
+        Applies a function to specific regions in the sequence based on their names.
+
+        :param fun:
+        :param region_names:
+        :param args:
+        :param kwargs:
+        :return:
+        """
         modified_count = 0
         
         for rname in region_names:
@@ -945,15 +1112,13 @@ class Sequence:
             fun(region,*args,**kwargs)
         
         
-        # for rname, region in zip(self.region_names, self.regions):
-        #     rname_full = self.region_name_lookup(rname)
-        #     if rname_full in region_names:
-        #         fun(region, *args, **kwargs)
-        #         modified_count += 1
-        # assert modified_count == len(
-        #     region_names), f'Not all of {region_names} were found and modified in this Series\' regions, which are {self.region_names}.'
-
     def region_name_lookup(self, lookup_name):
+        """
+        Looks up the exact region name based on a partial or full name.
+
+        :param lookup_name:
+        :return:
+        """
         if lookup_name in self.region_names:
             # Exact match found
             return lookup_name
@@ -964,7 +1129,13 @@ class Sequence:
                     return rname
             raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
 
-    def get_region(self, region_name: str,) -> Region:
+    def get_region(self, region_name: str) -> Region:
+        """
+        Retrieves a specific region from the sequence based on its name.
+
+        :param region_name:
+        :return:
+        """
         exact_region_name = self.region_name_lookup(region_name)
         return self.regions[self.region_names.index(exact_region_name)]
 
@@ -1007,8 +1178,9 @@ class Sequence:
             return y*factor
 
         self.apply_to_all(normalize_by_factor,1/normto)
+        return self
         
-    def filter_sweeps(self, sweep_indices, name = None):
+    def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
          :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
          :param name: (Optional) Name for the new sequence. Defaults to old name+sweep_indices
@@ -1017,10 +1189,30 @@ class Sequence:
         """
         new_region_list = []
         for reg in self.regions:
-            new_region_list.append(reg.filter_sweeps(sweep_indices))
+            new_region_list.append(reg.filter_sweeps(sweep_indices, rename=rename_regions))
             
         if name is None:
             name = self.name + f'_sweeps{sweep_indices}'
+        return Sequence(self.config, new_region_list, name = name)
+    
+    def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
+        """
+        Similar to filter_sweeps, but drops the given sweeps instead of keeping them.
+
+        :param sweep_indices: an iterable that specifies the indices of the sweeps to drop.
+        :param name: (Optional) Name for the new sequence. Default is to Defaults to the name of the old sequence.
+                                if given 'auto', the new name is old name+sweep_indices
+        :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
+
+        """
+        new_region_list = []
+        for reg in self.regions:
+            new_region_list.append(reg.drop_sweeps(sweep_indices, rename=rename_regions))
+            
+        if name == 'auto':
+            name = self.name + f'_sweeps{sweep_indices}'
+        elif name is None:
+            name = self.name
         return Sequence(self.config, new_region_list, name = name)
 
     def binn_sweeps(self,bins, bins_by_constant_size = False, names = None):
@@ -1071,6 +1263,49 @@ class Sequence:
 
         return SequenceGroup(self.config, sub_seqences)
 
+    def split_into_sweeps(self, names = None):
+        """
+        Divides the sequence into a SequenceGroup split by sweeps.
+        :param names: names for the new sequences
+        """
+        sub_seqences = []
+        for i in range(self.number_of_sweeps):
+            binned_regions = []
+            for reg in self.regions:
+                nreg = reg.filter_sweeps([i])
+                nreg._id = reg.get_id()
+                binned_regions.append(nreg)
+            if names is None:
+                newsname = f'sweep_{i}'
+            else:
+                newsname = names[i]
+            sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
+        return SequenceGroup(self.config, sub_seqences)
+    
+    def get_sweep_data(self, coltype: str ='final') -> dict[str, any]:
+        """
+        Gather the sweep data of each region in the sequence.
+        The returned dictionary keys are the core level names of the regions.
+        Parameters:
+        - coltype (str): The column type to use for gathering the sweep data.
+
+        Returns:
+        -  Dict[str, Any]: The sweep data of each region. 
+        
+        Example usage:
+
+        sequence = Sequence(...)
+        sweep_data = sequence.get_sweep_data('final')
+        """
+        return_dict = {}
+        for cl in self.core_levels:
+            region = self.get_region(cl)
+            return_dict[cl] = region.get_sweep_data(coltype)
+        
+        return return_dict
+    
+    
+    
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
@@ -1089,13 +1324,14 @@ class SequenceGroup:
     SG = SequenceGroup(config, [242, 243])
     """
     sequences: list[Sequence]
+    sequence_names: list[str]
     region_names: list[str]
     core_levels: list[str]
     name: str
     config: ExperimentConfig
     fit_results: dict # global fit results
 
-    def __init__(self, config, sequence_list, name=None, sequence_names=None, region_names=None):
+    def __init__(self, config, sequence_list, name=None, sequence_names=None):
         """
         Initializes a SequenceGroup instance from a list of sequences (or filenames).
 
@@ -1103,7 +1339,6 @@ class SequenceGroup:
         :param sequence_list: A list containing Sequence objects, file-names as strings, or run numbers as integers.
         :param name: Optional name of the sequence group. Otherwise, uses name of the first sequence
         :param sequence_names: A list containing Names to overwrite the names of the given sequences.
-        :param region_names: A list containing those core-levels one wants to retain from the given sequences (also gives order).
         """
 
         self.config = config
@@ -1124,16 +1359,6 @@ class SequenceGroup:
 
             if sequence_names is not None:
                 new_sequence.name = sequence_names[i]
-            
-            if region_names is not None:
-                assert all([regName in new_sequence.region_names for regName in
-                            region_names]), f"The required region_names are not all contained in sequence {i}"
-                ids = []
-                for region_name in region_names:
-                    ids.append(new_sequence.region_names.index(region_name))
-                region_list  = [ new_sequence.regions[id] for id in ids]
-                new_sequence.regions = region_list
-                new_sequence.region_names = region_names
 
             # If this is the first sequence
             if i == 0:
@@ -1146,13 +1371,15 @@ class SequenceGroup:
 
             # finally
             self.sequences.append(new_sequence)
+        
 
         # give it a name
         if name is None:
-            self.name = self.sequences[0].name + '-group'
+            self.name = str(self.sequences[0].name) + '-group'
         else:
-            self.name = name
+            self.name = str(name)
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
+        self.sequence_names = [seq.name for seq in self.sequences]
 
 
     def overwrite_names(self, new_names:[str]):
@@ -1166,7 +1393,6 @@ class SequenceGroup:
             seq.name = nname
 
 
-    # TODO: Consistency checks!!
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
@@ -1206,14 +1432,17 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
-    def fit(self, core_levels_to_fit, **kwargs):
+    def fit(self, core_levels_to_fit:list[str], ydata = 'final'):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
         Makes use of the specqp globalfitter.
 
         Args:
             self (pol.SequenceGroup): _description_
-            core_levels_to_fit (_type_): List of core levels to fit
+            core_levels_to_fit list[str]: List of core levels to fit
+            ydata (str): Column to be used by the fitting algorithm
+        Returns:
+            a lift of ParameterResults, one for each entry of core_levels_to_fit. (unpacked if len==1)
         """
         # assemble lists of regions to fit
         for cl_name in core_levels_to_fit:
@@ -1227,22 +1456,55 @@ class SequenceGroup:
             gf = specqp.globalfitter.GlobalFit(regions,
                                             self.config.fit_info[cl_name].get_peaks(),
                                             self.config.fit_info[cl_name].get_bkgs(),
-                                            y_data='final')
-            fitter_objects = gf.fit(**kwargs)
+                                            y_data=ydata)
+            fitter_objects = gf.fit()
             
             # Write results
             self.fit_results[cl_name] = gf.result
             for reg, fob in zip(regions, fitter_objects):
                 reg.fitter_object = fob
                 
-    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2, **kwargs):
+                
+        res= [polf.ParameterResult(self,cl) for cl in core_levels_to_fit]
+        if len(res)==1:
+            return res[0]
+        else:
+            return res
+        
+    def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
+                       components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
+                       **kwargs):
+        """
+        Plot a waterfall diagram for the given core level.
+
+        Parameters:
+            core_level (int): The core level to plot the waterfall diagram for.
+            axes (matplotlib.axes.Axes, optional): The axes to plot the diagram on. If not provided, a new figure and axes will be created.
+            offset (float, optional): The offset value for each sequence in the waterfall diagram. If not provided, it will be calculated based on the maximum value of the region.
+            offset_factor (float, optional): The factor to multiply the maximum value of the region by to calculate the offset. Default is 0.2.
+            show_fit (bool, optional): Whether to show the fit result on the diagram. Default is True.
+            components (bool, optional): Whether to show the individual fit components on the diagram. Default is True.
+            colormap (str, optional): The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
+            component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the colors from the colormap will be used.
+            textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
+            **kwargs: Additional keyword arguments to pass to the region.plot() function.
+
+        Returns:
+            matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+        """
+        
         if axes is None:
-            plt.figure()
+            plt.figure(figsize=(5,8))
             axes = plt.gca()
-            
-        if colormap is None:
-            colormap = self.config.plotter.default_colormap
-        colors, kwargs = self.config.plotter.get_colors(colormap, self.sequences, **kwargs)
+        plt.sca(axes)
+
+        if 'colors' not in kwargs:
+            if colormap is None:
+                colormap = self.config.plotter.default_colormap
+            n = len(self.sequences) # number of sequences
+            kwargs['colors'] = mpl.cm.get_cmap(colormap,n).colors  
+        colors = kwargs['colors']
+        del kwargs['colors']
         
         @poleval.processing.make_region_modifier(read_column='final', write_column='waterfall', overwrite=True)
         def add(x, y, offset):
@@ -1253,12 +1515,20 @@ class SequenceGroup:
         for i, seq in enumerate(self.sequences):
             region = seq.get_region(core_level)
             if offset is None:
-                offset = region.get_max() * offset_factor
+                offset = region.get_max(en_limits=[None, None]) * offset_factor
             add(region, offset*i)
-            region.plot(axes = axes, y_data='waterfall', label=seq.name, color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
+            region.plot(axes = axes, y_data='waterfall', label= '_', color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
             if show_fit:
-                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i], **kwargs)
+                if region.fitter_object is None:
+                    raise ValueError(f'No fit result found for region {region._id}.')
+                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0))
+            plt.text(np.max(region.get_data('energy'))+textlabel_shift,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
+            plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
+        plt.legend(loc='upper right')
+
+        return axes
+        
 class Plotter:
     """
     Provides mostly static functionality for plotting sequences and regions.
@@ -1293,13 +1563,26 @@ class Plotter:
         self.config = config
     
     
-    @staticmethod
-    def get_colors(colormap, n, **kwargs):
+    #@staticmethod
+    def get_colors(self,n, colormap=None, **kwargs):
+        """
+        DEPRECIATED FUNCTION
+        Get a list of colors based on the specified colormap and number of colors.
+
+        :param colormap: The name of the colormap to use.
+        :param n: The number of colors to generate.
+        :param **kwargs: Additional keyword arguments.
+
+        :return: A list of colors and the remaining keyword arguments.
+        :rtype: tuple[list, dict]
+        """
+        if colormap is None:
+            colormap = self.config.plotter.default_colormap
         if 'colors' not in kwargs:
             if colormap == 'tableau':
                 colors = Plotter.mpl_color
             else: 
-                cmap = plt.get_cmap(colormap, len(n))
+                cmap = plt.get_cmap(colormap, n)
                 colors = [mpl.colors.rgb2hex(cmap(i)) for i in range(cmap.N)]
         else:
             colors = kwargs['colors']
@@ -1403,7 +1686,7 @@ class Plotter:
                     except:
                         color='C1'
                         
-                    region.plot_fit_result(axes=ax, data=False, color = color, linewidth = 0.5, components = False)            
+                    region.plot_fit_result(axes=ax, data=False, color = color, components = False)            
             ax.set_title(f'Region {sequence.region_names[i]}')
 
         plt.tight_layout()
@@ -1421,19 +1704,23 @@ class Plotter:
         """
         if colormap is None:
             colormap = self.default_colormap
-            
-        colors, kwargs = self.get_colors(colormap, sequence_group.sequences, **kwargs)
+        
+        L =len(sequence_group.sequences)
+        colors, kwargs = self.get_colors(L, colormap,  **kwargs)
 
+        legend_fontsize = 8 if L<10 else 6
+        
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
                                           legend_features=legend_features, color=color,
                                           **kwargs)
+        for ax in axes:
+            ax.legend(fontsize=legend_fontsize)
         return axes
 
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 
                             colormap=None, sweep_list=None ,**kwargs
                             ) -> mpl.axes._axes.Axes:
-        
         if colormap is None:  colormap = self.default_colormap
             
         if axes is None:
@@ -1466,7 +1753,14 @@ class Plotter:
                 axes.invert_xaxis()
         else:
             axes.set_xlabel('Kinetic Energy')
-        axes.legend()
+            
+        if len(sweep_list)<10:
+            fontsize = 8
+        elif len(sweep_list)<20:
+            fontsize = 6
+        else:
+            fontsize = 4
+        axes.legend(fontsize=fontsize)
         return axes
 
     def _plot_sequence_sweeps(
@@ -1560,6 +1854,43 @@ class Plotter:
         plt.tight_layout()
         return axes
 
+    def _plot_peak_area(self, par_res, errorbar=False, axis=None, colors=None, **kwargs):
+        """
+        Plot the peak area for each sequence in the given parameter results.
+
+        Parameters:
+        par_res (ParameterResults): The parameter results object containing the peak areas.
+        errorbar (bool, optional): Whether to plot error bars. Defaults to False.
+        axis (matplotlib.axes.Axes, optional): The axis to plot on. If None, a new figure will be created. Defaults to None.
+        colors (list, optional): The colors to use for each peak. If None, a default set of colors will be used. Defaults to None.
+        **kwargs: Additional keyword arguments to be passed to the plot function.
+
+        Returns:
+        matplotlib.axes.Axes: The axis object containing the plot.
+
+        """
+        kwargs.setdefault('marker', '.')
+        kwargs.setdefault('markersize', 7)
+        if axis is None:
+            plt.figure(figsize=(5, 4))
+        else:
+            plt.sca(axis)
+        if colors is None:
+            colors = ['C' + str(i) for i in range(10)]
+
+        for i, k in enumerate(par_res.amplitudes.keys()):
+            if errorbar:
+                kwargs.setdefault('ls', ':')
+                plt.errorbar(par_res.sequence_names, par_res.areas[k], par_res.areas_err[k], c=colors[i], label = k, **kwargs)
+            else:
+                kwargs.setdefault('ls', '-')
+                plt.plot(par_res.sequence_names, par_res.areas[k], c=colors[i], label = k, **kwargs)
+
+        plt.ylabel('Peak Area')
+        plt.xticks(rotation=75, fontsize=7)
+        plt.tight_layout()
+        return plt.gca()
+    
     def plot(self, thing_to_plot, axes=None, y_data=None, label=None, legend_features=None, **kwargs):
         if isinstance(thing_to_plot, Region):
             correct_function = self._plot_region
@@ -1567,6 +1898,8 @@ class Plotter:
             correct_function = self._plot_sequence
         elif isinstance(thing_to_plot, SequenceGroup):
             correct_function = self._plot_sequence_group
+        elif isinstance(thing_to_plot, poleval.fitter.ParameterResult):
+            correct_function = self._plot_parameter_result
         else:
             raise NotImplemented('What did you even give me there?')
         
