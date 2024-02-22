@@ -1393,7 +1393,7 @@ class SequenceGroup:
         self.sequence_names = [seq.name for seq in self.sequences]
 
 
-    def overwrite_names(self, new_names: list(str)):
+    def overwrite_names(self, new_names: [str]):
         """
         Assigns new names to the sequences in the group.
         :param new_names: List of new Sequence names.
