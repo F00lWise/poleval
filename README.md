@@ -35,7 +35,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [x] make fit return the result class 📅 2024-02-13 ✅ 2024-02-13
 - [x] update example notebooks 📅 2024-02-13 ✅ 2024-02-13
 - [ ] Make the fitted background appear in the component plots
-- [ ] Write an example notebook for sweep resolved work
+- [x] Write an example notebook for sweep resolved work ✅ 2024-02-22
 - [x] Build a Wiki using sphinx ✅ 2024-02-13
 - [ ] Deploy the wiki and auto-build it through the gitlab pages function
 - [ ] Create an option for ParameterResult.plot() to only plot selected parameters
