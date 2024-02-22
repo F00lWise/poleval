@@ -14,7 +14,7 @@ setup(
         "lmfit",
         "numpy",
         "pandas",
-        "xraylib",
+        #"xraylib",
         "scipy",
         "matplotlib",
         "haxquantpy",
