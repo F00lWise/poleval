@@ -1432,7 +1432,7 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
-    def fit(self, core_levels_to_fit:list[str], ydata = 'final'):
+    def fit(self, core_levels_to_fit:list[str], ydata = 'final', **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
         Makes use of the specqp globalfitter.
@@ -1457,7 +1457,7 @@ class SequenceGroup:
                                             self.config.fit_info[cl_name].get_peaks(),
                                             self.config.fit_info[cl_name].get_bkgs(),
                                             y_data=ydata)
-            fitter_objects = gf.fit()
+            fitter_objects = gf.fit(**kwargs)
             
             # Write results
             self.fit_results[cl_name] = gf.result
