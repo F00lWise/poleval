@@ -1095,7 +1095,7 @@ class SequenceGroup:
     config: ExperimentConfig
     fit_results: dict # global fit results
 
-    def __init__(self, config, sequence_list, name=None, sequence_names=None):
+    def __init__(self, config, sequence_list, name=None, sequence_names=None, region_names=None):
         """
         Initializes a SequenceGroup instance from a list of sequences (or filenames).
 
@@ -1103,6 +1103,7 @@ class SequenceGroup:
         :param sequence_list: A list containing Sequence objects, file-names as strings, or run numbers as integers.
         :param name: Optional name of the sequence group. Otherwise, uses name of the first sequence
         :param sequence_names: A list containing Names to overwrite the names of the given sequences.
+        :param region_names: A list containing those core-levels one wants to retain from the given sequences (also gives order).
         """
 
         self.config = config
@@ -1123,6 +1124,16 @@ class SequenceGroup:
 
             if sequence_names is not None:
                 new_sequence.name = sequence_names[i]
+            
+            if region_names is not None:
+                assert all([regName in new_sequence.region_names for regName in
+                            region_names]), f"The required region_names are not all contained in sequence {i}"
+                ids = []
+                for region_name in region_names:
+                    ids.append(new_sequence.region_names.index(region_name))
+                region_list  = [ new_sequence.regions[id] for id in ids]
+                new_sequence.regions = region_list
+                new_sequence.region_names = region_names
 
             # If this is the first sequence
             if i == 0:
@@ -1195,7 +1206,7 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
-    def fit(self, core_levels_to_fit):
+    def fit(self, core_levels_to_fit, **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
         Makes use of the specqp globalfitter.
@@ -1217,7 +1228,7 @@ class SequenceGroup:
                                             self.config.fit_info[cl_name].get_peaks(),
                                             self.config.fit_info[cl_name].get_bkgs(),
                                             y_data='final')
-            fitter_objects = gf.fit()
+            fitter_objects = gf.fit(**kwargs)
             
             # Write results
             self.fit_results[cl_name] = gf.result
