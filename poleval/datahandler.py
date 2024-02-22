@@ -1432,15 +1432,15 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
-    def fit(self, core_levels_to_fit):
+    def fit(self, core_levels_to_fit:list[str], ydata = 'final'):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
         Makes use of the specqp globalfitter.
 
         Args:
             self (pol.SequenceGroup): _description_
-            core_levels_to_fit (_type_): List of core levels to fit
-            
+            core_levels_to_fit list[str]: List of core levels to fit
+            ydata (str): Column to be used by the fitting algorithm
         Returns:
             a lift of ParameterResults, one for each entry of core_levels_to_fit. (unpacked if len==1)
         """
@@ -1456,7 +1456,7 @@ class SequenceGroup:
             gf = specqp.globalfitter.GlobalFit(regions,
                                             self.config.fit_info[cl_name].get_peaks(),
                                             self.config.fit_info[cl_name].get_bkgs(),
-                                            y_data='final')
+                                            y_data=ydata)
             fitter_objects = gf.fit()
             
             # Write results
@@ -1471,7 +1471,28 @@ class SequenceGroup:
         else:
             return res
         
-    def plot_waterfall(self, core_level, axes = None, offset = None, show_fit=True, components=True, colormap = None, component_colors=None, offset_factor=0.2,  **kwargs):
+    def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
+                       components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
+                       **kwargs):
+        """
+        Plot a waterfall diagram for the given core level.
+
+        Parameters:
+            core_level (int): The core level to plot the waterfall diagram for.
+            axes (matplotlib.axes.Axes, optional): The axes to plot the diagram on. If not provided, a new figure and axes will be created.
+            offset (float, optional): The offset value for each sequence in the waterfall diagram. If not provided, it will be calculated based on the maximum value of the region.
+            offset_factor (float, optional): The factor to multiply the maximum value of the region by to calculate the offset. Default is 0.2.
+            show_fit (bool, optional): Whether to show the fit result on the diagram. Default is True.
+            components (bool, optional): Whether to show the individual fit components on the diagram. Default is True.
+            colormap (str, optional): The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
+            component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the colors from the colormap will be used.
+            textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
+            **kwargs: Additional keyword arguments to pass to the region.plot() function.
+
+        Returns:
+            matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+        """
+        
         if axes is None:
             plt.figure(figsize=(5,8))
             axes = plt.gca()
@@ -1500,8 +1521,8 @@ class SequenceGroup:
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
-                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0), **kwargs)
-            plt.text(np.max(region.get_data('energy'))+0.3,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
+                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0))
+            plt.text(np.max(region.get_data('energy'))+textlabel_shift,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
         plt.legend(loc='upper right')
