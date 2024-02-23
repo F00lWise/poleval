@@ -12,6 +12,8 @@ from poleval.processing import mod_region
 import poleval.fitter as polf
 from dataclasses import dataclass
 import lmfit
+import warnings
+warnings.simplefilter("always", UserWarning) # This is to make sure that the user warnings are not suppressed
 
 import matplotlib.colors as mcolors
 
@@ -1215,7 +1217,7 @@ class Sequence:
             name = self.name
         return Sequence(self.config, new_region_list, name = name)
 
-    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None):
+    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False):
         """
         Divides the sequence into a SequenceGroup split by sweeps.
         :param bins: Either an iterable defining the bin edges or an integer.
@@ -1224,6 +1226,11 @@ class Sequence:
                                         If True, sweeps are binned into bins with constant size <bins>.
                                         If False, sweeps are divided into <bins> equally sized bins. The last bin always contains the remaining sweeps, 
                                             which means the function generates bins+1 bins if the sweeps are not divisible by bins.
+        :param return_binedges: If True, the function returns the bin edges as a second argument.
+        
+        :return: 
+            A new SequenceGroup object with the binned regions.
+            bin_edges (optional): The bin edges if return_binedges is True.
         """
 
         # Take the minimum number of sweeps that are in all regions
@@ -1236,8 +1243,15 @@ class Sequence:
                 sweeps_per_bin = bins
             else:
                 sweeps_per_bin = sweeps//bins
+                
+            # Define bin edges
             binedges = list(np.arange(0,sweeps,sweeps_per_bin))
             binedges.append(sweeps) # include last scan
+            
+            # Warn if the last bin has irregular size
+            if sweeps%bins > 0:
+                warnings.warn(f'Number of sweeps ({sweeps}) is not divisible by the number/size of bins ({bins}). Bin edges are chosen as: {binedges}')
+                
         elif specqp.helpers.is_iterable(bins):
             binedges = bins
             assert binedges[-1] <= sweeps, f'There are only f{sweeps} sweeps in this sequence. You tried accessing sweep #{binedges[-1]}.'
@@ -1261,7 +1275,10 @@ class Sequence:
                 newsname = names[i]
             sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
 
-        return SequenceGroup(self.config, sub_seqences)
+        if return_binedges:
+            return SequenceGroup(self.config, sub_seqences), binedges
+        else:
+            return SequenceGroup(self.config, sub_seqences)
 
     def split_into_sweeps(self, names = None):
         """
