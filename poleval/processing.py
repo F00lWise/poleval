@@ -77,6 +77,16 @@ def normalize_by_max(x,y):
 def subtract_min(x,y):
     return y - np.average(y[-5:])
 
+#    SeqGroup.apply_by_region_name(specqp.Region.crop_region, ['O1s'], 536, 528.3,True)
+def crop_region(region, start, end, overwrite=True):
+    """
+    Crop region to a certain energy range
+    :param start: Start energy
+    :param end: End energy
+    :param overwrite: Edit the region in place. Only set this to false if you want to keep the original region and you catch the return of this function
+    """
+    return specqp.Region.crop_region(region, start, end, overwrite)
+
 @make_region_modifier(read_column='energy', write_column='energy', overwrite=True)
 def shift_x(x,y, offset):
     """
