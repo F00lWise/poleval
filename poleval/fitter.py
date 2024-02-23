@@ -199,13 +199,14 @@ class ParameterResult:
 
 
 
-def save_to_directory(peak_list, directory, overwrite=True):
+def save_to_directory(peak_list, directory, backgrounds = None, crop = None, overwrite=True):
     """
     Save a list of PeakDefinition instances to separate JSON files in a directory.
 
     Parameters:
         peak_list (list): List of PeakDefinition instances.
         directory (str): The directory where JSON files will be saved.
+        backgrounds (dict): Dictionary of background parameters.
         overwrite (bool): If True, overwrite existing files. If False, skip existing files.
 
     Returns:
@@ -223,7 +224,25 @@ def save_to_directory(peak_list, directory, overwrite=True):
         with open(filename, 'w') as json_file:
             json.dump(peak.to_dict(), json_file, indent=4)
         print(f"Saved '{peak.peakname}' to '{filename}'")
-
+        
+    if not backgrounds is None:
+        for bg in backgrounds:
+            filename = os.path.join(directory, f"bg_{bg}.json")
+            if not overwrite and os.path.exists(filename):
+                print(f"File '{filename}' already exists. Skipping.")
+                continue
+            with open(filename, 'w') as json_file:
+                json.dump(backgrounds[bg], json_file, indent=4)
+            print(f"Saved '{bg}' to '{filename}'")
+    
+    if not crop is None:
+        filename = os.path.join(directory, f"crop.json")
+        if not overwrite and os.path.exists(filename):
+            print(f"File '{filename}' already exists. Skipping.")
+        with open(filename, 'w') as json_file:
+            json.dump(crop, json_file, indent=4)
+        print(f"Saved crop to '{filename}'")
+            
 def load_from_directory(directory):
     """
     Load a list of PeakDefinition instances from JSON files in a directory.
@@ -232,11 +251,39 @@ def load_from_directory(directory):
         directory (str): The directory containing JSON files.
 
     Returns:
-        list: List of PeakDefinition instances.
+        peak_list: List of PeakDefinition instances.
+        bg_list (optional): List of background parameters. Only returned if background files are found.
     """
     peak_list = []
-    for filename in os.listdir(directory):
+    bg_dict = {}
+    all_files = os.listdir(directory)
+    cropfile = 'crop.json'
+    bg_files = [f for f in all_files if f.startswith('bg_') and not f == cropfile]
+    peak_files = [f for f in all_files if not f.startswith('bg_') and not f == cropfile]
+    
+    for filename in peak_files:
         if filename.endswith(".json"):
             full_path = os.path.join(directory, filename)
             peak_list.append(PeakDefinition.load_from_json(full_path))
-    return peak_list
+            print('Loaded', filename)
+    
+    for filename in bg_files:
+        if filename.endswith(".json"):
+            full_path = os.path.join(directory, filename)
+            with open(full_path, 'r') as json_file:
+                bg = json.load(json_file)
+            bg_name = filename.split('_')[1].split('.')[0]
+            bg_dict[bg_name] = bg
+            print('Loaded', filename)
+    
+    if cropfile in all_files:
+        with open(os.path.join(directory, cropfile), 'r') as json_file:
+            crop = json.load(json_file)
+        print('Loaded', cropfile)
+    else:
+        crop = [None, None]
+
+    if len(bg_dict.keys()) == 0 and crop == [None, None]:
+        return peak_list
+    else:
+        return peak_list, bg_dict, crop
