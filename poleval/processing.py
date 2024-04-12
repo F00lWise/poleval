@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import specqp
 import scipy as sc
-from .utilities import subtract_linear_bg
+from .utilities import subtract_linear_bg, shirley_bkg
 
 def make_region_modifier(read_column:str='final', overwrite:bool=True,
                          write_column:str='auto', correction_label:str=None):
@@ -66,16 +66,25 @@ mod_region = make_region_modifier(read_column='final', write_column='final', ove
 
 
 @mod_region
-def normalize_by_factor(x,y,factor):
+def multiply_by_factor(x,y,factor):
+    """multipy with a factor to normalize the data"""
+    return y*factor
+
+@mod_region
+def normalize_by_constant(x,y,factor):
+    """multipy with a factor to normalize the data"""
     return y/factor
 
 @mod_region
 def normalize_by_max(x,y):
+    """Divide by the maximum value of the data to normalize it."""
     return y/np.max(y)
 
 @mod_region
 def subtract_min(x,y):
+    """Subtract the minimum value of the data from the data."""
     return y - np.average(y[-5:])
+
 
 #    SeqGroup.apply_by_region_name(specqp.Region.crop_region, ['O1s'], 536, 528.3,True)
 def crop_region(region, start, end, overwrite=True):
@@ -109,3 +118,4 @@ def smooth_savitzky(x, y, win, pol):
     return  sc.signal.savgol_filter(y, win, pol)
 
 simple_linear_bkg = mod_region(subtract_linear_bg)
+simple_shirley_bkg = mod_region(shirley_bkg)
