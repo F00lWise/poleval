@@ -12,8 +12,11 @@ poleval/__pycache__
 poleval/__pycache__/fitter.cpython-39.pyc
 poleval/__pycache__/utilities.cpython-39.pyc
 poleval/__pycache__/datahandler.cpython-39.pyc
-poleval/__pycache__/datahandler.cpython-39.pyc
 poleval/__pycache__/fitter.cpython-39.pyc
-poleval/__pycache__/datahandler.cpython-39.pyc
 Example_Peaks_Pd/*
 Example_O1s/*
+notes/*
+*.pyc
+./*.pyc
+draft_code/*
+poleval/__pycache__/fitter.cpython-39.pyc
