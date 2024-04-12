@@ -143,6 +143,13 @@ class ExperimentConfig:
             self.figure_width = 10
 
     def save_config_to_file(self,filename:str)-> None:
+        """ Saves the basic and additional params defined in the config to a yaml file.
+        Does not save any fitting information.
+
+        Parameters
+        ----------
+        filename : str    
+        """
         if not filename[-5:] == '.yaml':
             filename = filename + '.yaml'
         config_dict = {}
@@ -160,6 +167,8 @@ class ExperimentConfig:
 
 @dataclass
 class RegionFitInfo:
+    """ A simple dataclass to store fitting information for a region.
+    """
     name: str # Name of the core level and must be part of the regions _id
     peaks: list # list of poleval.fitter.PeakDefinition    
     backgroudns: list # list of backgrounds (as dictonaries)
@@ -182,6 +191,13 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
     contains the information).
     The functions doesn't do any internal checks for file format, file access, file errors etc. and, therefore,
     should be wrapped with error handler when in use.
+    Parameters
+    ----------
+    filename : str
+    regions_number_line : int, optional
+        The line in the file where the number of regions is given, by default 1
+    first_region_number : int, optional
+        Number of first region to be read, by default 1
     """
 
     def parse_scienta_file_info(lines_):
@@ -938,7 +954,8 @@ class Sequence:
             
         # Check each region for number of sweeps, assert that they are all the same and save it as an attribute
         sweep_numbers = [region._add_dimension_scans_number for region in self.regions]
-        assert len(set(sweep_numbers)) == 1, f'Not all regions have the same number of sweeps: {sweep_numbers}'
+        if not len(set(sweep_numbers)) == 1:
+            warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
         self.number_of_sweeps = sweep_numbers[0]
 
     @staticmethod
@@ -1175,12 +1192,9 @@ class Sequence:
         if normto < 0:
             warnings.warn(f'Normalizing to a negative value({normto}) - is that really what you want to do?')
 
-        @mod_region
-        def normalize_by_factor(x,y,factor):
-            return y*factor
-
-        self.apply_to_all(normalize_by_factor,1/normto)
+        self.apply_to_all(poleval.processing.normalize_by_constant,normto)
         return self
+    
         
     def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
@@ -1530,7 +1544,7 @@ class SequenceGroup:
             if colormap is None:
                 colormap = self.config.plotter.default_colormap
             n = len(self.sequences) # number of sequences
-            kwargs['colors'] = mpl.cm.get_cmap(colormap,n).colors  
+            kwargs['colors'] = mpl.cm.get_cmap(colormap)(np.linspace(0,1,n))
         colors = kwargs['colors']
         del kwargs['colors']
         
@@ -1545,7 +1559,7 @@ class SequenceGroup:
             if offset is None:
                 offset = region.get_max(en_limits=[None, None]) * offset_factor
             add(region, offset*i)
-            region.plot(axes = axes, y_data='waterfall', label= '_', color=colors[i], ls=':',lw=0.5, marker='.', **kwargs)
+            region.plot(axes = axes, y_data='waterfall', label= '_', color=colors[i], ls=':', marker='.', **kwargs)
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
@@ -1553,7 +1567,7 @@ class SequenceGroup:
             plt.text(np.max(region.get_data('energy'))+textlabel_shift,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
-        plt.legend(loc='upper right')
+        #plt.legend(loc='upper right')
 
         return axes
         
