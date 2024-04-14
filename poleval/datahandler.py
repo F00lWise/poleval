@@ -1092,8 +1092,11 @@ class Sequence:
         rawdat = self.get_sweep_data(y_data)
         nplots = len(rawdat.keys())
         _, axes = plt.subplots(1, nplots, figsize=(3*nplots, 3))
-        for i, key in enumerate(rawdat.keys()):
-            plt.sca(axes.flatten()[i])
+        for i, key in enumerate(rawdat.keys()): # Iterate through the regions
+            if nplots ==1:
+                plt.sca(axes)
+            else:   
+                plt.sca(axes.flatten()[i])
             plt.pcolormesh(np.arange(self.number_of_sweeps), self.get_region(key).get_data('energy'), rawdat[key].values, **kwargs)
             plt.xlabel('Sweep index')
             plt.ylabel('Energy (eV)')
