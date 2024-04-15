@@ -138,7 +138,7 @@ class ExperimentConfig:
         if plotter is None:
             self.plotter = Plotter(self)
         if 'figure_width' in self.additional_params:
-            self.figure_width = self.additional_params['figure_width']
+            self.figure_width = config_dict['figure_width']
         else:
             self.figure_width = 10
 
@@ -733,8 +733,7 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
-        
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, show_bg=False, **kwargs):
         """
         Plot the regions fit results
 
@@ -758,10 +757,14 @@ class Region(specqp.Region):
         
         if components:
             self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, label_components=label_components, **kwargs)
-            
+        
         if data:
             self.plot(marker='.', linestyle='', color = p[0].get_color())
-            
+        
+        if show_bg:
+            bg_x, bg_y = self.fitter_object.get_virtual_bg(1, True)
+            plt.plot(bg_x, bg_y+offset, 'k', alpha=0.5)
+
         if residuals:
             raise NotImplementedError('Do it yourself for now.')
 
@@ -1518,7 +1521,7 @@ class SequenceGroup:
         
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
-                       **kwargs):
+                       show_bg=False, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
 
@@ -1532,6 +1535,7 @@ class SequenceGroup:
             colormap (str, optional): The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
             component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the colors from the colormap will be used.
             textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
+            show_bg (bool, optional: Draw the background of the fit. Default is False.
             **kwargs: Additional keyword arguments to pass to the region.plot() function.
 
         Returns:
@@ -1566,7 +1570,7 @@ class SequenceGroup:
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
-                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0))
+                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0), show_bg=show_bg)
             plt.text(np.max(region.get_data('energy'))+textlabel_shift,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
