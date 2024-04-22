@@ -46,7 +46,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
 
 # Authors and acknowledgment
-The underlying specqp package was written by Mikhail Shipilin and further maintained by Patrick Lömker.
-Poleval is primarily written by Robin Y. Engel in collaboration with Patrick Lömker.
+The underlying specqp package was written by Mikhail Shipilin and further maintained and developed by Patrick Lömker.
+Poleval is written by Robin Y. Engel in collaboration with Patrick Lömker.
 
 
