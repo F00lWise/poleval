@@ -13,6 +13,7 @@ import poleval.fitter as polf
 from dataclasses import dataclass
 import lmfit
 import warnings
+import pandas as pd
 warnings.simplefilter("always", UserWarning) # This is to make sure that the user warnings are not suppressed
 
 import matplotlib.colors as mcolors
@@ -1429,6 +1430,20 @@ class SequenceGroup:
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
         self.sequence_names = [seq.name for seq in self.sequences]
 
+    def get_sequence(self, name):
+        """Returns a specific sequence from the group by name.
+
+        Parameters
+        ----------
+        name : str
+            
+        Returns
+        -------
+        Sequence
+        """
+        if not name in self.sequence_names:
+            raise ValueError(f'No sequence with name {name} found in the group. Valid names are {self.sequence_names}')
+        return self.sequences[self.sequence_names.index(name)]
 
     def overwrite_names(self, new_names: [str]):
         """
@@ -1519,6 +1534,124 @@ class SequenceGroup:
         else:
             return res
         
+    def _export_fit_result_single_CL(self, core_level):
+            """
+            Export the fit results for a single core level.
+
+            Parameters:
+            core_level (str): The core level for which to export the fit results.
+
+            Returns:
+            pd.DataFrame: A DataFrame containing the fit results for the specified core level. Uses multi-index (use df.reset_index() if you dont want to deal with that!)
+            """
+            parameter_names = ['amplitudes','amplitudes_err',
+                                'centers','centers_err',
+                                'areas','areas_err',
+                                'g_fwhms','g_fwhms_err',
+                                'l_fwhms','l_fwhms_err',
+                                'asymmetries','asymmetries_err']
+
+            fitter_object = self.sequences[0].get_region(core_level).fitter_object
+            if fitter_object is None:
+                warnings.warn(f'No fitter object found for {core_level}')
+                return None
+            
+            peak_names = [peak.get_peak_id() for peak in fitter_object.get_peaks()]
+
+            compound_peak_names = [core_level + '_' + pname for pname in peak_names]
+
+            indices = pd.MultiIndex.from_product([compound_peak_names, self.sequence_names], names = ['Peak', 'Sequence'])
+
+            df = pd.DataFrame(index=indices, columns = [parameter_names])
+
+
+            for cpeak_name, sequence_name in indices:
+                # get the data
+                peak_name = cpeak_name.split('_')[1]
+                peak = self.get_sequence(sequence_name).get_region(core_level).fitter_object.get_peaks(peak_name)
+
+                # Collect data
+                amplitude, amplitude_err = peak.get_parameters('amplitude'), peak.get_fitting_errors('amplitude')
+                center, center_err = peak.get_parameters('center'), peak.get_fitting_errors('center')
+                area = peak.get_peak_area()
+                area_err = None if (peak.get_fitting_errors('amplitude') is None) else peak.get_peak_area()*peak.get_fitting_errors('amplitude')/peak.get_parameters('amplitude')
+                asymmetry, asymmetry_err = None, None
+                if peak.get_peak_type() == 'Gauss':
+                    g_fwhm, g_fwhm_err = peak.get_parameters('fwhm'), peak.get_fitting_errors('fwhm')
+                    l_fwhm, l_fwhm_err = None, None
+                if peak.get_peak_type() in ['Pseudo Voigt', 'Doniach-Sunjic', 'Doniach-Sunjic2']:
+                    g_fwhm, g_fwhm_err = peak.get_parameters('g_fwhm'), peak.get_fitting_errors('g_fwhm')
+                    l_fwhm, l_fwhm_err = peak.get_parameters('l_fwhm'), peak.get_fitting_errors('l_fwhm')
+                if peak.get_peak_type() == 'Lorentz':
+                    l_fwhm, l_fwhm_err = peak.get_parameters('fwhm'), peak.get_fitting_errors('fwhm')
+                    g_fwhm, g_fwhm_err = None, None
+                if peak.get_peak_type() == 'Doniach-Sunjic2':
+                    asymmetry, asymmetry_err = peak.get_parameters('asymmetry'), peak.get_fitting_errors('asymmetry')
+
+                df.loc[cpeak_name, sequence_name]['amplitudes'] = amplitude
+                df.loc[cpeak_name, sequence_name]['amplitudes_err'] = amplitude_err
+                df.loc[cpeak_name, sequence_name]['centers'] = center
+                df.loc[cpeak_name, sequence_name]['centers_err'] = center_err
+                df.loc[cpeak_name, sequence_name]['areas'] = area
+                df.loc[cpeak_name, sequence_name]['areas_err'] = area_err
+                df.loc[cpeak_name, sequence_name]['g_fwhms'] = g_fwhm
+                df.loc[cpeak_name, sequence_name]['g_fwhms_err'] = g_fwhm_err
+                df.loc[cpeak_name, sequence_name]['l_fwhms'] = l_fwhm
+                df.loc[cpeak_name, sequence_name]['l_fwhms_err'] = l_fwhm_err
+                df.loc[cpeak_name, sequence_name]['asymmetries'] = asymmetry
+                df.loc[cpeak_name, sequence_name]['asymmetries_err'] = asymmetry_err
+                
+            return df
+        
+    def export_fit_results(self, core_levels: list = 'all'):
+        """
+        Export the fit results for the specified core levels.
+
+        Args:
+            core_levels (list, optional): List of core levels to export fit results for. Defaults to 'all'.
+
+        Returns:
+            pandas.DataFrame: DataFrame containing the fit results.
+        """
+        if core_levels == 'all':
+            core_levels = self.core_levels
+        results = []
+        for core_level in core_levels:
+            results.append(self._export_fit_result_single_CL(core_level))
+            
+        # drop all none-results
+        results = [result for result in results if result is not None]
+        
+        # concatenate all results
+        if len(results) == 1:
+            return results[0]
+        else:
+            indices = results[0].index
+            total = results[0].reset_index()
+            
+            for result in results[1:]:
+                indices = indices.append(result.index)
+                total = total.merge(result.reset_index(), how='outer')
+
+            total = total.set_index(indices)
+        return total
+    
+    def export_fit_results_to_csv(self, filename, core_levels: list = 'all', reset_index=True):
+        """
+        Export the fit results to a CSV file.
+
+        Args:
+            filename (str): The name of the CSV file to export the fit results to.
+            core_levels (list, optional): The list of core levels to export. Defaults to 'all'.
+            reset_index (bool, optional): Whether to reset the index of the DataFrame before exporting. Defaults to True.
+        Returns:
+            None
+        """
+        df = self.export_fit_results(core_levels)        
+        df = df.reset_index() if reset_index else df
+        df.to_csv(filename)
+        print(f'Fit results exported to {filename}')
+
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
                        show_bg=False, **kwargs):

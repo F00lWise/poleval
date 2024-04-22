@@ -125,6 +125,7 @@ class ParameterResult:
         self.config = sequence_group.config
         self.peak_names = []
         self.sequence_names = []
+        self.sequence_group = sequence_group
         
         # Initialize dictionaries for each parameter
         for parameter in self.parameter_names:
@@ -167,12 +168,11 @@ class ParameterResult:
                     if peak.get_peak_type() in ['Pseudo Voigt', 'Doniach-Sunjic', 'Doniach-Sunjic2']:
                         self.g_fwhms[peak_id][i] = peak.get_parameters('g_fwhm')
                         self.g_fwhms_err[peak_id][i] = peak.get_fitting_errors('g_fwhm')
+                        self.l_fwhms[peak_id][i] = peak.get_parameters('l_fwhm')
+                        self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('l_fwhm')
                     if peak.get_peak_type() == 'Lorentz':
                         self.l_fwhms[peak_id][i] = peak.get_parameters('fwhm')
                         self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('fwhm')
-                    if peak.get_peak_type() in ['Pseudo Voigt', 'Doniach-Sunjic', 'Doniach-Sunjic2']:
-                        self.l_fwhms[peak_id][i] = peak.get_parameters('l_fwhm')
-                        self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('l_fwhm')
                     if peak.get_peak_type() == 'Doniach-Sunjic2':
                         self.asymmetries[peak_id][i] = peak.get_parameters('asymmetry')
                         self.asymmetries_err[peak_id][i] = peak.get_fitting_errors('asymmetry')
@@ -183,21 +183,28 @@ class ParameterResult:
     def plot_area(self, errorbar=False, axis=None, colors=None, **kwargs):
         self.config.plotter._plot_peak_area(self, errorbar, axis, colors, **kwargs)
         
-    def save_to_json(self, filename):
-        with open(filename+'.json', 'w') as json_file:
-            json.dump(self.to_dict(), json_file, indent=4)
+    def export_to_pandas(self):
+            """Export the fit result for a single core level to a pandas DataFrame.
 
-    @classmethod
-    def from_dict(cls, data):
-        return cls(**data)
+            Returns:
+                pandas.DataFrame: The fit result for the specified core level. Indices are the peak- and sequence names, columns are the parameters.
+            """
+            return self.sequence_group._export_fit_result_single_CL(self.core_level)
 
-    @classmethod
-    def load_from_json(cls, filename):
-        with open(filename, 'r') as json_file:
-            data = json.load(json_file)
-        return cls.from_dict(data)
+    def export_to_csv(self, filename, reset_index=True):
+        """Export the fit result for a single core level to a CSV file.
 
+        Parameters:
+            filename (str): The filename to save the CSV file to.
+            reset_index (bool): If True, reset the multiindex of the DataFrame before saving.
 
+        Returns:
+            None
+        """
+        df = self.export_to_pandas()
+        df = df.reset_index() if reset_index else df
+        df.to_csv(filename)
+        print(f"Exported fit result to '{filename}'")
 
 def save_to_directory(peak_list, directory, backgrounds = None, crop = None, overwrite=True):
     """
