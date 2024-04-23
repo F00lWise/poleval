@@ -734,7 +734,7 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, show_bg=False, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, show_bg=None, **kwargs):
         """
         Plot the regions fit results
 
@@ -745,9 +745,11 @@ class Region(specqp.Region):
             colors (list): colors for components
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
             label_components (bool, optional): Label the components? Defaults to False.
+            show_bg (bool, optional): Show the background? Defaults to True if components = True
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
         fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
+        show_bg = components if show_bg is None else show_bg
         
         if axes is None:
             axes = plt.gca()
@@ -764,7 +766,7 @@ class Region(specqp.Region):
         
         if show_bg:
             bg_x, bg_y = self.fitter_object.get_virtual_bg(1, True)
-            plt.plot(bg_x, bg_y+offset, 'k', alpha=0.5)
+            plt.plot(bg_x, bg_y+offset, 'k', alpha=0.5, lw=0.5)
 
         if residuals:
             raise NotImplementedError('Do it yourself for now.')
@@ -778,17 +780,20 @@ class Region(specqp.Region):
             label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
-        fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
+        fx, bg_y = self.fitter_object.get_virtual_bg(num=10, multiply=True)
+
         if axes is None:
             axes = plt.gca()
         else:
             plt.sca(axes)
+            
+
         for i,peak in enumerate(self.fitter_object.get_peaks()):
             peak_y = peak.get_virtual_data()[1]
             if component_colors is not None:
                 kwargs['color'] = component_colors[i]
 
-            axes.fill_between(fx, peak_y+offset,y2=offset,label = peak._id if label_components else None, **kwargs)
+            axes.fill_between(fx, peak_y+offset+bg_y,y2=offset+bg_y,label = peak._id if label_components else None, **kwargs)
     
     def plot_sweeps_map(self, axes=None, y_data='final', **kwargs):
         """
@@ -1654,7 +1659,7 @@ class SequenceGroup:
 
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
-                       show_bg=False, **kwargs):
+                       show_bg=True, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
 

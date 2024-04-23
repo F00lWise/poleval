@@ -1,22 +1,10 @@
-/.ipynb_checkpoints/Development- Patricks way clean-checkpoint.ipynb
-/.ipynb_checkpoints/Development- 3 classes-checkpoint.ipynb
-/.ipynb_checkpoints/Ni3Ga5-checkpoint.ipynb
-/.ipynb_checkpoints/Quick_Analysis_Robin-checkpoint.ipynb
-/.ipynb_checkpoints/Data Analysis Example-checkpoint.ipynb
-/.ipynb_checkpoints/Data Handling Example-checkpoint.ipynb
-/.ipynb_checkpoints/Data Manipulation Example-checkpoint.ipynb
-/.ipynb_checkpoints/example_config-checkpoint.yaml
-/.ipynb_checkpoints/README-checkpoint.md
+.ipynb_checkpoints/*
 poleval/__pycache__/*.pyc
 poleval/__pycache__
-poleval/__pycache__/fitter.cpython-39.pyc
-poleval/__pycache__/utilities.cpython-39.pyc
-poleval/__pycache__/datahandler.cpython-39.pyc
-poleval/__pycache__/fitter.cpython-39.pyc
 Example_Peaks_Pd/*
 Example_O1s/*
 notes/*
 *.pyc
 ./*.pyc
 draft_code/*
-poleval/__pycache__/fitter.cpython-39.pyc
+*.cpython-39.pyc
