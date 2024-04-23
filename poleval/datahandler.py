@@ -1593,12 +1593,12 @@ class SequenceGroup:
                 if peak.get_peak_type() == 'Doniach-Sunjic2':
                     asymmetry, asymmetry_err = peak.get_parameters('asymmetry'), peak.get_fitting_errors('asymmetry')
 
+                df.loc[cpeak_name, sequence_name]['areas'] = area
+                df.loc[cpeak_name, sequence_name]['areas_err'] = area_err
                 df.loc[cpeak_name, sequence_name]['amplitudes'] = amplitude
                 df.loc[cpeak_name, sequence_name]['amplitudes_err'] = amplitude_err
                 df.loc[cpeak_name, sequence_name]['centers'] = center
                 df.loc[cpeak_name, sequence_name]['centers_err'] = center_err
-                df.loc[cpeak_name, sequence_name]['areas'] = area
-                df.loc[cpeak_name, sequence_name]['areas_err'] = area_err
                 df.loc[cpeak_name, sequence_name]['g_fwhms'] = g_fwhm
                 df.loc[cpeak_name, sequence_name]['g_fwhms_err'] = g_fwhm_err
                 df.loc[cpeak_name, sequence_name]['l_fwhms'] = l_fwhm
@@ -1639,6 +1639,7 @@ class SequenceGroup:
                 total = total.merge(result.reset_index(), how='outer')
 
             total = total.set_index(indices)
+            total.drop(columns=['Sequence','Peak'], inplace=True) # drop the columns that were added by reset_index
         return total
     
     def export_fit_results_to_csv(self, filename, core_levels: list = 'all', reset_index=True):
@@ -1656,6 +1657,39 @@ class SequenceGroup:
         df = df.reset_index() if reset_index else df
         df.to_csv(filename)
         print(f'Fit results exported to {filename}')
+        
+    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks='all'):
+        """
+        Integrate a parameter from the fit results. Typically the area of all o peaks from one core level.
+        Careful, the output might be sorted in a different way.
+
+        Parameters
+        ----------
+        core_level : str, the core level to integrate peaks from
+        parameter : str, the fitting parameter to integrate, by default 'areas'
+        peaks : str, integrate all peaks or just a subset, by default 'all'
+
+        Returns
+        -------
+        _type_
+            _description_
+        """
+        # get the fit results
+        fitres = self._export_fit_result_single_CL(core_level).reset_index()
+        X = np.sort(list(set(fitres.Sequence.values.flatten()))) # Extract the parameter varied over the Sequence Group (e.g. Tempreature)
+        integrals = np.zeros(len(X))
+
+        # Filter peaks
+        if not (peaks == 'all'):
+            fields = [(val[0] in peaks) for val in fitres.Peak.values]
+            if np.sum(fields)==0:
+                warnings.warn(f'No peaks found when looking for {peaks} among {fitres.Peak.values}')
+            fitres = fitres[fields]
+        
+        # Integrate
+        for i,seq in enumerate(X):
+            integrals[i] = fitres.loc[fitres.Sequence.values==seq][parameter].sum().values[0]
+        return X, integrals
 
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
