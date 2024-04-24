@@ -1749,7 +1749,8 @@ class SequenceGroup:
             plt.text(np.max(region.get_data('energy'))+textlabel_shift,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
-        #plt.legend(loc='upper right')
+        if components:
+            plt.legend(loc='upper right')
 
         return axes
         
