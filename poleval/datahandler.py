@@ -1870,7 +1870,7 @@ class Plotter:
             num_rows = 1
         elif num_regions == 4:
             num_columns = 2
-            num_columns  = 2
+            num_rows  = 2
         else:
             num_columns = 3
             num_rows = (num_regions + num_columns - 1) // num_columns
