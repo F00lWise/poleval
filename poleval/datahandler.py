@@ -1864,8 +1864,16 @@ class Plotter:
         :return: Axes used for plotting.
         """
         num_regions = len(sequence.region_names)
-        num_columns = min(num_regions, 3)  # You can adjust the number of columns as per your preference
-        num_rows = (num_regions + num_columns - 1) // num_columns
+        
+        if num_regions in (1,2,3):
+            num_columns = num_regions
+            num_rows = 1
+        elif num_regions == 4:
+            num_columns = 2
+            num_columns  = 2
+        else:
+            num_columns = 3
+            num_rows = (num_regions + num_columns - 1) // num_columns
 
         # Generate new axes if not supplied
         axes_supplied = (axes is not None)
