@@ -1514,6 +1514,7 @@ class SequenceGroup:
         """
         # assemble lists of regions to fit
         for cl_name in core_levels_to_fit:
+            c_name = self.sequences[0].region_name_lookup(cl_name) # Ensure partial lookup
             regions = []
             for seq in self.sequences:
                 reg = seq.get_region(cl_name)
@@ -1658,7 +1659,7 @@ class SequenceGroup:
         df.to_csv(filename)
         print(f'Fit results exported to {filename}')
         
-    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks='all'):
+    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks='all', return_err=False):
         """
         Integrate a parameter from the fit results. Typically the area of all o peaks from one core level.
         Careful, the output might be sorted in a different way.
@@ -1678,7 +1679,7 @@ class SequenceGroup:
         fitres = self._export_fit_result_single_CL(core_level).reset_index()
         X = np.sort(list(set(fitres.Sequence.values.flatten()))) # Extract the parameter varied over the Sequence Group (e.g. Tempreature)
         integrals = np.zeros(len(X))
-
+        error = np.zeros(len(X))
         # Filter peaks
         if not (peaks == 'all'):
             fields = [(val[0] in peaks) for val in fitres.Peak.values]
@@ -1689,7 +1690,13 @@ class SequenceGroup:
         # Integrate
         for i,seq in enumerate(X):
             integrals[i] = fitres.loc[fitres.Sequence.values==seq][parameter].sum().values[0]
-        return X, integrals
+            if return_err:
+                error[i] = fitres.loc[fitres.Sequence.values==seq][parameter+'_err'].sum().values[0]
+
+        if return_err:
+            return X, integrals, error
+        else:
+            return X, integrals
 
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
