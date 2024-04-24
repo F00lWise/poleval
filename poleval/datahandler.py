@@ -1550,12 +1550,8 @@ class SequenceGroup:
             Returns:
             pd.DataFrame: A DataFrame containing the fit results for the specified core level. Uses multi-index (use df.reset_index() if you dont want to deal with that!)
             """
-            parameter_names = [ 'centers','centers_err',
-                                'areas','areas_err',
-                                'g_fwhms','g_fwhms_err',
-                                'l_fwhms','l_fwhms_err',
-                                'asymmetries','asymmetries_err',
-                                'amplitudes','amplitudes_err']
+            parameter_names = ['centers',    'areas',     'g_fwhms',     'l_fwhms',     'asymmetries',     'amplitudes', 
+                               'centers_err','areas_err', 'g_fwhms_err', 'l_fwhms_err', 'asymmetries_err', 'amplitudes_err']
 
             fitter_object = self.sequences[0].get_region(core_level).fitter_object
             if fitter_object is None:
