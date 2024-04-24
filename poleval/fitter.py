@@ -111,12 +111,12 @@ class PeakDefinition:
 class ParameterResult:
     peak_names: list = None
     sequence_names = None
-    parameter_names = ['amplitudes','amplitudes_err',
-                       'centers','centers_err',
+    parameter_names = ['centers','centers_err',
                        'areas','areas_err',
                        'g_fwhms','g_fwhms_err',
                        'l_fwhms','l_fwhms_err',
-                       'asymmetries','asymmetries_err']
+                       'asymmetries','asymmetries_err',
+                       'amplitudes','amplitudes_err']
     core_level: str = ""
     
 
