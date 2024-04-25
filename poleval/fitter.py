@@ -27,16 +27,22 @@ class Parameter:
     dependencebase: None
     
     def __init__(self, value, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None):
+        
+        # WAS macht eigentlich Sinn
         if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *']:
             raise ValueError('Unknown dependency type.')
-            
+        
+        assert min < max, 'Bad Parameter. Min >= Max'
+        assert min < value, 'Bad Parameter. Value < Min'
+        assert value < max, 'Bad Parameter. Value > Max'
+        
         self.value=value
         self.fix=fix
         self.min=min
         self.max=max
         self.dependencetype=dependencetype
         self.dependencebase=dependencebase
-    
+        
     def to_dict(self):
         return asdict(self)
     
@@ -48,6 +54,7 @@ class PeakDefinition:
     peakname:str
     fittype:str
     parameters:dict
+    load_order:int
 
     default_parameters = {
                 'amplitude':    Parameter(value=None, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None),
@@ -57,7 +64,7 @@ class PeakDefinition:
                 'asymmetry':    Parameter(value=0, fix=False, min=0, max=2, dependencetype='Independent', dependencebase=None)
                 }
     
-    def __init__(self, peakname, fittype, parameters = None):
+    def __init__(self, peakname, fittype, parameters = None, load_order=None):
         
         peak_types = {
             "Gauss": ["amplitude", "center", "fwhm"],
@@ -66,7 +73,6 @@ class PeakDefinition:
             "Doniach-Sunjic": ["amplitude", "center", "g_fwhm", "l_fwhm"],
             "Doniach-Sunjic2": ["amplitude", "center", "g_fwhm", "l_fwhm", 'asymmetry']
             }
-        
         
         
         # Assert Valid peak type
@@ -88,7 +94,8 @@ class PeakDefinition:
         self.peakname=peakname
         self.fittype=fittype
         self.parameters=parameters
-        
+        self.load_order=load_order
+
     def to_dict(self):
         return asdict(self)
     
@@ -219,13 +226,15 @@ def save_to_directory(peak_list, directory, backgrounds = None, crop = None, ove
     if not os.path.exists(directory):
         os.makedirs(directory)
 
-    for peak in peak_list:
+    for i, peak in enumerate(peak_list):
         filename = os.path.join(directory, f"{peak.peakname}.json")
         if not overwrite and os.path.exists(filename):
             print(f"File '{filename}' already exists. Skipping.")
             continue
         with open(filename, 'w') as json_file:
-            json.dump(peak.to_dict(), json_file, indent=4)
+            peak_dict = peak.to_dict()
+            peak_dict['load_order'] = i # It is relevant to preserve the order upon loading because dependent parameters can fail to initialize if their dependencies have not yet been loaded.
+            json.dump(peak_dict, json_file, indent=4)
         print(f"Saved '{peak.peakname}' to '{filename}'")
         
     if not backgrounds is None:
@@ -269,7 +278,9 @@ def load_from_directory(directory):
             full_path = os.path.join(directory, filename)
             peak_list.append(PeakDefinition.load_from_json(full_path))
             print('Loaded', filename)
-    
+    load_order = [peak.load_order for peak in peak_list]
+    peak_list_ordered= [peak_list[i] for i in load_order]
+        
     for filename in bg_files:
         if filename.endswith(".json"):
             full_path = os.path.join(directory, filename)
@@ -287,6 +298,6 @@ def load_from_directory(directory):
         crop = [None, None]
 
     if len(bg_dict.keys()) == 0 and crop == [None, None]:
-        return peak_list
+        return peak_list_ordered
     else:
-        return peak_list, bg_dict, crop
+        return peak_list_ordered, bg_dict, crop
