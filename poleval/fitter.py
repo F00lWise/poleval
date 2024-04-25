@@ -32,9 +32,12 @@ class Parameter:
         if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *']:
             raise ValueError('Unknown dependency type.')
         
-        assert min < max, 'Bad Parameter. Min >= Max'
-        assert min < value, 'Bad Parameter. Value < Min'
-        assert value < max, 'Bad Parameter. Value > Max'
+        assert value is not None, 'Come on, you gotta give me something to work with here! (initial value is None)'
+    
+        if (min is not None) and (max is not None):
+            assert min <= value, f'Bad Parameter. Value ({value}) < Min ({min})'
+            assert min <= max, f'Bad Parameter. Min ({min}) > Max ({max})'
+            assert value <= max, f'Bad Parameter. Value ({value}) > Max ({max})'
         
         self.value=value
         self.fix=fix
@@ -57,8 +60,8 @@ class PeakDefinition:
     load_order:int
 
     default_parameters = {
-                'amplitude':    Parameter(value=None, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None),
-                'center':       Parameter(value=None, fix=False, min=None, max=None, dependencetype='Independent', dependencebase=None),
+                'amplitude':    Parameter(value=0, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None),
+                'center':       Parameter(value=500, fix=False, min=None, max=None, dependencetype='Independent', dependencebase=None),
                 'g_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
                 'l_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
                 'asymmetry':    Parameter(value=0, fix=False, min=0, max=2, dependencetype='Independent', dependencebase=None)
