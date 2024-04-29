@@ -1,0 +1,176 @@
+import xraylib as xl
+import surfsci
+import numpy as np
+import haxquantpy as hx
+import scipy as sc
+import scipy.optimize
+import os
+
+class Material:
+    def __init__(self, total_density, molecular_mass, valence_electrons, bandgap, xray_penetration_depth, name):
+        self.total_density = total_density # Total density in g/cm3
+        self.molecular_mass = molecular_mass
+        self.valence_electrons = valence_electrons
+        self.bandgap = bandgap  
+        self.xray_penetration_depth = xray_penetration_depth
+        self._name_ = name
+    
+    def get_imfp(self, kinetic_energy):
+        return surfsci.scatter.imfp_TPP2M(kinetic_energy, self.total_density, self.molecular_mass, self.valence_electrons, self.bandgap, 'Angstroms')
+
+    def get_probe_depth(self, electron_imfp, penetration_depth=None):
+        if penetration_depth is None:
+            penetration_depth = self.xray_penetration_depth
+        return 1 / (1 / electron_imfp   +   1 / penetration_depth)
+    
+    def save_to_file(self, path='./'):
+        filename = self._name_ + '.txt'
+        with open(path+filename, 'w') as file:
+            file.write(f'Total density: {self.total_density}\n')
+            file.write(f'Molecular mass: {self.molecular_mass}\n')
+            file.write(f'Valence electrons: {self.valence_electrons}\n')
+            file.write(f'Bandgap: {self.bandgap}\n')
+            file.write(f'Xray penetration depth: {self.xray_penetration_depth}\n')
+        print(f'Material {self._name_} saved to {path+filename}')
+    
+    @staticmethod
+    def load_from_file(filename):
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
+        with open(filename, 'r') as file:
+            lines = file.readlines()
+            total_density = float(lines[0].split(': ')[1])
+            molecular_mass = float(lines[1].split(': ')[1])
+            valence_electrons = float(lines[2].split(': ')[1])
+            bandgap = float(lines[3].split(': ')[1])
+            xray_penetration_depth = float(lines[4].split(': ')[1])
+            name = os.path.basename(filename).split('.')[0]
+            return Material(total_density=total_density, molecular_mass=molecular_mass, \
+                            valence_electrons=valence_electrons, bandgap=bandgap, xray_penetration_depth=xray_penetration_depth, name=name)
+
+class CoreLevel:
+    def __init__(self, element, level, spin, binding_energy, photon_energy, material, number_density, angle=12):
+        """_summary_
+
+        Parameters
+        ----------
+        element : str, Periodic Table symbol
+        level : str, Core level, e.g. '1s', '2p', '3d'
+        spin : str, Spin of the core level, e.g. '1_2', '3_2' (the underscore replaces a slash)
+        binding_energy : float, Binding energy of the core level in eV
+        photon_energy : float, Energy of the incident photon in eV
+        number_density : float, Number density of the element in the material (in 1/m^3)
+        material : Material, Material object of the material the core level is in
+        """
+        self.element = element
+        self.level = level
+        self.spin = spin
+        self.binding_energy = binding_energy
+        self.photon_energy = photon_energy
+        self.kinetic_energy = photon_energy - binding_energy
+        self.material = material
+        self.number_density = number_density
+        self.PI_cross_section = hx.PIC(element=element, core_level=f'{level}_{spin}', energy=photon_energy).integrate_ds_do(theta=angle)
+        self.imfp = material.get_imfp(self.kinetic_energy)
+        self._name_ = f'{element}_{level}{spin}'
+        print(f'For {self._name_} with rho_n={number_density}, found cross-section {self.PI_cross_section} and IMFP in {self.material._name_}: {self.imfp}')
+        
+    def save_to_file(self, filename):
+        #split path from filename
+        path = os.path.dirname(filename)
+        #filename_only = os.path.basename(filename)
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
+        
+        with open(filename, 'w') as file:
+            file.write(f'Element: {self.element}\n')
+            file.write(f'Level: {self.level}\n')
+            file.write(f'Spin: {self.spin}\n')
+            file.write(f'Binding energy: {self.binding_energy}\n')
+            file.write(f'Photon energy: {self.photon_energy}\n')
+            file.write(f'Number density: {self.number_density}\n')
+            file.write(f'PI cross section: {self.PI_cross_section}\n')
+            file.write(f'IMFP: {self.imfp}\n') # This is not saved because it can be calculated from the material
+            file.write(f'Material: {self.material._name_}\n') # save only name of the material and then save it separately
+            self.material.save_to_file(path+'/')
+        print(f'Core level {self._name_} saved to {filename}')
+            
+    @staticmethod
+    def load_from_file(filename):
+        with open(filename, 'r') as file:
+            lines = file.readlines()
+            element = lines[0].split(': ')[1]
+            level = lines[1].split(': ')[1]
+            spin = lines[2].split(': ')[1]
+            binding_energy = float(lines[3].split(': ')[1])
+            photon_energy = float(lines[4].split(': ')[1])
+            number_density = float(lines[5].split(': ')[1])
+            # PI_cross_section = float(lines[6].split(': ')[1]) # This rather calculated again
+            # imfp = float(lines[7].split(': ')[1]) # This is not loaded because it can be calculated from the material
+            material_filename = lines[8].split(': ')[1]
+            material = Material.load_from_file(material_filename)
+            return CoreLevel(element=element, level=level, spin=spin, binding_energy=binding_energy, \
+                             photon_energy=photon_energy, material=material, number_density=number_density)
+
+def simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose=False):
+    probe_depth_a = core_level_a.material.get_probe_depth(core_level_a.imfp)
+    probe_depth_b = core_level_b.material.get_probe_depth(core_level_b.imfp)
+    if verbose:
+        print(f'Effective probe depth through adsorbate {core_level_a.material._name_}: {probe_depth_a} Å')
+        print(f'Effective probe depth through bulk {core_level_b.material._name_}: {probe_depth_b} Å')
+    ratio = (signal_a * probe_depth_b * core_level_b.number_density * core_level_b.PI_cross_section) /\
+            (signal_b * probe_depth_a * core_level_a.number_density * core_level_a.PI_cross_section)
+    return probe_depth_a * np.log(ratio + 1)
+
+def simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c):
+    probe_depth_a = core_level_a.material.get_probe_depth(core_level_a.imfp)
+    probe_depth_b = core_level_b.material.get_probe_depth(core_level_b.imfp)
+    probe_depth_c = core_level_c.material.get_probe_depth(core_level_c.imfp)
+    ratio = (signal_a / (signal_b + signal_c)) * ((probe_depth_b * core_level_b.number_density * core_level_b.PI_cross_section) + \
+                                                  (probe_depth_c * core_level_c.number_density * core_level_c.PI_cross_section)) / \
+                                                  (probe_depth_a * core_level_a.number_density * core_level_a.PI_cross_section)
+    return probe_depth_a * np.log(ratio + 1)
+
+def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, verbose=False):
+    lambda_a_A = core_level_a.material.get_probe_depth(core_level_a.imfp)
+    lambda_b_B = core_level_b.material.get_probe_depth(core_level_b.imfp)
+    outgoing_imfp = core_level_a.material.get_imfp(kinetic_energy=core_level_b.kinetic_energy)
+    lambda_a_B = core_level_b.material.get_probe_depth(outgoing_imfp, core_level_a.material.xray_penetration_depth)
+    if verbose:
+        print(f'Effective probe depth of {core_level_a._name_} through {core_level_a.material._name_}: {lambda_a_A}' )
+        print(f'Effective probe depth of {core_level_b._name_} through {core_level_b.material._name_}: {lambda_b_B}' )
+        print(f'Effective probe depth of {core_level_b._name_} through {core_level_a.material._name_}: {lambda_a_B}' )
+
+    adsorbate_signal_calculation =  core_level_a.number_density *\
+                                    core_level_a.PI_cross_section * \
+                                    lambda_a_A *\
+                                    (1 - np.exp((-1) * thickness / lambda_a_A))
+    bulk_signal_calculation = core_level_b.number_density * core_level_b.PI_cross_section * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
+    return (adsorbate_signal_calculation / bulk_signal_calculation) - (signal_a / signal_b)
+
+def find_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = True, all_verbose=False):
+    estimate = simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = all_verbose)
+    if verbose:
+        print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (based on {core_level_b.element} signal): {estimate} Å')
+    thickness = sc.optimize.fsolve(ratio_equation, estimate, args=(signal_a, core_level_a, signal_b, core_level_b))[0]
+    return thickness
+
+def ratio_equation_double_substrate(thickness, signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c):
+    lambda_a_A = core_level_a.material.get_probe_depth(core_level_a.imfp)
+    lambda_b_B = core_level_b.material.get_probe_depth(core_level_b.imfp)
+    lambda_c_C = core_level_c.material.get_probe_depth(core_level_c.imfp)
+    lambda_a_B = core_level_c.material.get_probe_depth(core_level_a.material.get_imfp(kinetic_energy=core_level_b.kinetic_energy), core_level_a.material.xray_penetration_depth)
+    lambda_a_C = core_level_a.material.get_probe_depth(core_level_a.material.get_imfp(kinetic_energy=core_level_c.kinetic_energy), core_level_a.material.xray_penetration_depth)
+    adsorbate_signal_calculation =  core_level_a.number_density *\
+                                    core_level_a.PI_cross_section * \
+                                    lambda_a_A*\
+                                    (1-np.exp((-1)*thickness/ lambda_a_A))
+                                    
+    bulk_signal_calculation = core_level_b.number_density * core_level_b.PI_cross_section * lambda_b_B * np.exp((-1)*thickness/ lambda_a_B) +\
+                             core_level_c.number_density * core_level_c.PI_cross_section * lambda_c_C * np.exp((-1)*thickness/ lambda_a_C)
+    return (adsorbate_signal_calculation/bulk_signal_calculation) - (signal_a/(signal_b+signal_c))
+
+def find_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, verbose = True):
+    estimate = simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c)
+    if verbose:
+        print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (Based on two signals): {estimate} Å')
+    thickness = sc.optimize.fsolve(ratio_equation_double_substrate, estimate, args=(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c))[0]
+    return thickness
