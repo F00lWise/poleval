@@ -1170,6 +1170,42 @@ class Sequence:
         exact_region_name = self.region_name_lookup(region_name)
         return self.regions[self.region_names.index(exact_region_name)]
 
+    def drop_regions(self, regions_to_drop, new_name = None):
+        """
+        Drops one or more regions from the sequence.
+        This function is intended to provide a shorthand to plot that one sequence with more regions into a plot with less regions.
+
+        Parameters
+        ----------
+        regions_to_drop : str or list[str],    regions to drop
+        new_name: str, name for the returned edited sequence. Defaults to current name
+        Returns
+        -------
+        Sequence    copy of the sequence with dropped regions
+        """
+        
+        # In case some DAU (like me) supplies not a list but a single name, make it a list
+        if type(regions_to_drop) is str:
+            regions_to_drop = [regions_to_drop,]
+            
+        # Make sure they are all full and correct region names
+        regions_to_drop = [self.region_name_lookup(regname) for regname in regions_to_drop]
+        
+        remaining_regions = [regname for regname in self.region_names if not regname in regions_to_drop]
+        
+        if new_name is None:
+            new_name = self.name
+        new_sequence = Sequence(self.config, [self.get_region(regname) for regname in remaining_regions], name = new_name)
+
+        print(f'Returning shortened sequence.')
+        print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
+            
+        return new_sequence
+
+        
+
+        
+        
 
     def get_region_index(self, region_name: str) -> Region:
         if region_name in self.region_names:
