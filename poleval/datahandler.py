@@ -1135,11 +1135,15 @@ class Sequence:
         :param kwargs:
         :return:
         """
-        
-        for rname in region_names:
-            rname_full = self.region_name_lookup(rname)
+        if type(region_names) is str:
+            rname_full = self.region_name_lookup(region_names)
             region = self.get_region(rname_full)
             fun(region,*args,**kwargs)
+        else:
+            for rname in region_names:
+                rname_full = self.region_name_lookup(rname)
+                region = self.get_region(rname_full)
+                fun(region,*args,**kwargs)
         
         
     def region_name_lookup(self, lookup_name):
