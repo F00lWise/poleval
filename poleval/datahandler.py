@@ -1496,7 +1496,23 @@ class SequenceGroup:
         for nname, seq in zip(new_names, self.sequences):
             seq.name = nname
 
+    def region_name_lookup(self, lookup_name):
+        """
+        Looks up the exact region name based on a partial or full name.
 
+        :param lookup_name:
+        :return:
+        """
+        if lookup_name in self.region_names:
+            # Exact match found
+            return lookup_name
+        else:
+            # warnings.warn('No exact match found, attempting partial match.')
+            for rname, region in zip(self.region_names, self.regions):
+                if lookup_name in rname:
+                    return rname
+            raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
+        
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
