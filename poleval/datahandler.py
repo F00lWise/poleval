@@ -1155,10 +1155,10 @@ class Sequence:
             return lookup_name
         else:
             # warnings.warn('No exact match found, attempting partial match.')
-            for rname in self.region_names,:
+            for rname in self.region_names:
                 if lookup_name in rname:
                     return rname
-            raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
+            raise ValueError(f'Requested region {lookup_name} not found in regions: {self.region_names}')
 
     def get_region(self, region_name: str) -> Region:
         """
