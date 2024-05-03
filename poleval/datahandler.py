@@ -1135,7 +1135,6 @@ class Sequence:
         :param kwargs:
         :return:
         """
-        modified_count = 0
         
         for rname in region_names:
             rname_full = self.region_name_lookup(rname)
