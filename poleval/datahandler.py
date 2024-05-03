@@ -1155,7 +1155,7 @@ class Sequence:
             return lookup_name
         else:
             # warnings.warn('No exact match found, attempting partial match.')
-            for rname, region in zip(self.region_names, self.regions):
+            for rname in self.region_names,:
                 if lookup_name in rname:
                     return rname
             raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
@@ -1508,7 +1508,7 @@ class SequenceGroup:
             return lookup_name
         else:
             # warnings.warn('No exact match found, attempting partial match.')
-            for rname, region in zip(self.region_names, self.regions):
+            for rname in self.region_names:
                 if lookup_name in rname:
                     return rname
             raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
