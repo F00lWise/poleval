@@ -70,9 +70,8 @@ class ExperimentConfig:
         return matching
 
     # methods:
-        
     def add_fit_info(self, core_level_name, peaks, backgrounds = {}, crop=[None,None]):
-        assert type(peaks) is dict
+        assert type(peaks) is list
         assert type(backgrounds) is dict
         if core_level_name in self.fit_info.keys():
             warnings.warn(f'Core level {core_level_name} is already listed - overwriting.')
