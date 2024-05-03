@@ -1574,7 +1574,7 @@ class SequenceGroup:
             regions = []
             for seq in self.sequences:
                 reg = seq.get_region(cl_name)
-                assert cl_name in self.config.fit_info.keys, f'Fitting parameters for {cl_name} not found in config.fit_info!'
+                assert cl_name in self.config.fit_info.keys(), f'Fitting parameters for {cl_name} not found in config.fit_info!'
                 reg.crop_region(*self.config.fit_info[cl_name].crop, changesource=True)
                 #reg.add_column('for_fit', reg.get_data('final'), overwrite=True)
                 regions.append(reg)
