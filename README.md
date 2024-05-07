@@ -44,7 +44,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [ ] poleval wird über ssh authentifiziert und die sub-pakete über https - das sollten wir ändern! 
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
 - [ ] For plot_sweeps, using imshow instead of pcolormesh would be nice for curser hints
-- [ ] 
+- [ ] Make it possible to read in and append sweeps of several sequences in one command.
 
 ## Known Issues
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
