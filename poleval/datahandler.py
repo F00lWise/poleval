@@ -1798,7 +1798,9 @@ class SequenceGroup:
             if offset is None:
                 offset = region.get_max(en_limits=[None, None]) * offset_factor
             add(region, offset*i)
-            region.plot(axes = axes, y_data='waterfall', label= '_', color=colors[i], ls=':', marker='.', **kwargs)
+            default_plot_kwargs = dict(label= '_', color=colors[i], ls=':', marker='.') # use these if nothing else is specified. 
+            default_plot_kwargs.update(kwargs) #Custom kwargs overwrite and expand the defaults.
+            region.plot(axes = axes, y_data='waterfall', **default_plot_kwargs) # Actual plot command
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
