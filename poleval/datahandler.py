@@ -1752,7 +1752,7 @@ class SequenceGroup:
             return X, integrals
 
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
-                       components=True, colormap=None, component_colors=None, textlabel_shift=0.3,
+                       components=True, colormap=None, component_colors=None, textlabel_shift=0.3, textlabel_offset = 0,
                        show_bg=True, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
@@ -1805,7 +1805,7 @@ class SequenceGroup:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0), show_bg=show_bg)
-            plt.text(np.max(region.get_data('energy'))+textlabel_shift,offset*i, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
+            plt.text(np.max(region.get_data('energy'))+textlabel_shift, offset*i+textlabel_offset, seq.name, rotation=20, fontsize=10, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
         if components:
