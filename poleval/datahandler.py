@@ -1432,7 +1432,8 @@ class SequenceGroup:
 
         if sequence_names is not None:
             assert len(sequence_list) == len(sequence_names), 'Rename them all or none please ;-)'
-
+            assert len(sequence_list) == len(set(sequence_list)), "Make sure all sequence names are unique - else you will not be able to plot this!"
+            
         for i, new_input in enumerate(sequence_list):
             if type(new_input) is Sequence:
                 new_sequence = copy.deepcopy(new_input)
