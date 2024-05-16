@@ -1283,7 +1283,7 @@ class Sequence:
             name = self.name
         return Sequence(self.config, new_region_list, name = name)
 
-    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False):
+    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False, name_by = 'interval'):
         """
         Divides the sequence into a SequenceGroup split by sweeps.
         :param bins: Either an iterable defining the bin edges or an integer.
@@ -1293,7 +1293,8 @@ class Sequence:
                                         If False, sweeps are divided into <bins> equally sized bins. The last bin always contains the remaining sweeps, 
                                             which means the function generates bins+1 bins if the sweeps are not divisible by bins.
         :param return_binedges: If True, the function returns the bin edges as a second argument.
-        
+        :param name_by: Can be 'interval', 'start', 'stop' or 'mid', and determines the name of the generated sequences if no custom names are given. With 'interval',
+                                        the names will be a string, e.g. '1-2'. 'start' and 'stop' will make integers, 'mid' the middle of the bin range index as a float rounded to two digits after the comma. 
         :return: 
             A new SequenceGroup object with the binned regions.
             bin_edges (optional): The bin edges if return_binedges is True.
@@ -1336,7 +1337,17 @@ class Sequence:
                 binned_regions.append(nreg)
 
             if names is None:
-                newsname = f'{i_start}-{i_stop}'
+                assert name_by in ['interval', 'start', 'stop', 'mid']
+                if name_by == 'interval':
+                    newsname = f'{i_start}-{i_stop}'
+                elif name_by =='start':
+                    newsname = i_start
+                elif name_by =='stop':
+                    newsname = i_stop
+                elif name_by == 'mid':
+                    newsname = np.round((i_start+i_stop)/2,2)
+                else: 
+                    raise ArithmeticError('Logic has failed - abandon all hope - the Wyrm now rules!')
             else:
                 newsname = names[i]
             sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
