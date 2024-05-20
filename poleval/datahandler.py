@@ -1911,12 +1911,12 @@ class Plotter:
         x, y = specqp.plotter._get_arrays(region, x_data, y_data)
         axes.plot(x, y, label=label, **kwargs)
         if region.is_binding():
-            axes.set_xlabel('Binding Energy')
+            axes.set_xlabel('Binding Energy (eV)')
             if not axes.xaxis_inverted():
                 # If it's not inverted, invert it
                 axes.invert_xaxis()
         else:
-            axes.set_xlabel('Kinetic Energy')
+            axes.set_xlabel('Kinetic Energy (eV)')
         axes.legend()
         return axes
 
@@ -2176,7 +2176,7 @@ class Plotter:
 
         """
         kwargs.setdefault('marker', '.')
-        kwargs.setdefault('markersize', 7)
+        kwargs.setdefault('markersize', 4)
         if axis is None:
             plt.figure(figsize=(5, 4))
         else:
