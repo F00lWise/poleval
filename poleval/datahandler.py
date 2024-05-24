@@ -8,10 +8,8 @@ import copy
 import ntpath
 import yaml
 import poleval
-from poleval.processing import mod_region
 import poleval.fitter as polf
 from dataclasses import dataclass
-import lmfit
 import warnings
 import pandas as pd
 warnings.simplefilter("always", UserWarning) # This is to make sure that the user warnings are not suppressed
@@ -41,6 +39,7 @@ class ExperimentConfig:
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
 
+    'Timezone': All times need to be given with correct timezones applied. 
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
     (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
     """
@@ -201,20 +200,18 @@ class ExperimentConfig:
     def load_qms(self, start, end) -> QMS:
         assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
         dir = self.datadir_qms
-        files = list(os.walk(dir))[0][2][::-1] # highest name last, we assume the RGA files are the only in the directory!
+        files = list(os.walk(dir))[0][2] # files are orderd by name also in time
         maybe_tpd = set([file[:4] == "TPD_" for file in files])
         assert len(maybe_tpd) == 1 and list(maybe_tpd)[0] == True, "Not all files in your RGA folder are TPD_ files."
-        mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files]
-        for i, t in enumerate(mtimes):
-            if t < end:
-                i -= 1
+        mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files] # list of last time written to file
+        for i, t in enumerate(mtimes): # find the first file that stopped getting written after end
+            if t >= end:
                 break
-        if i == len(files):
-            raise Exception("There is no fitting QMS file")
         qms = QMS(os.path.join(dir, files[i]), self.timezone)
         if qms.start < start:
             return qms
-        raise Exception("There is no fitting QMS file")
+        else:
+            raise Exception("There is no fitting QMS file")
 
 
 
