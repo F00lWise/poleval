@@ -48,7 +48,7 @@ class ExperimentConfig:
     additional_params = list[str]
     basic_params = list[str]
     T_calib_fit = None
-    QMS_files = dict[QMS]
+    QMS_files = dict[pd.Timestamp, QMS]
     datadir_qms = None
 
     # basic params - required to specify at creation:
@@ -1587,7 +1587,7 @@ class SequenceGroup:
             raise ValueError(f'No sequence with name {name} found in the group. Valid names are {self.sequence_names}')
         return self.sequences[self.sequence_names.index(name)]
 
-    def overwrite_names(self, new_names: [str]):
+    def overwrite_names(self, new_names: list[str]):
         """
         Assigns new names to the sequences in the group.
         :param new_names: List of new Sequence names.
