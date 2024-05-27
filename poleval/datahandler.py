@@ -1502,7 +1502,7 @@ class SequenceGroup:
             raise ValueError(f'No sequence with name {name} found in the group. Valid names are {self.sequence_names}')
         return self.sequences[self.sequence_names.index(name)]
 
-    def overwrite_names(self, new_names: [str]):
+    def overwrite_names(self, new_names: list[str]):
         """
         Assigns new names to the sequences in the group.
         :param new_names: List of new Sequence names.
