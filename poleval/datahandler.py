@@ -38,6 +38,7 @@ class ExperimentConfig:
     'T_calib_measured_offsets': list of measured offsets
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
+    'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file
 
     'Timezone': All times need to be given with correct timezones applied. 
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
@@ -68,7 +69,12 @@ class ExperimentConfig:
 
     # Timezone, set to fit P22 in Hamburg, Germany
     timezone = "Europe/Berlin"
-    
+
+    # run table stuff
+    rt_config = None
+    rt_config_base = {"Regions": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
+    run_table: pd.DataFrame
+
     def __eq__(self, other):
         matching = True
         for attr_name in self.basic_params:
@@ -156,6 +162,9 @@ class ExperimentConfig:
         else:
             self.figure_width = 10
         self.QMS_files = {}
+        self.run_table = None
+        if self.rt_config is None:
+            self.rt_config = self.rt_config_base
 
     def save_config_to_file(self,filename:str)-> None:
         """ Saves the basic and additional params defined in the config to a yaml file.
@@ -210,6 +219,42 @@ class ExperimentConfig:
             return qms
         else:
             raise Exception("There is no fitting QMS file")
+    
+    def generate_run_table(self) -> pd.DataFrame:
+        """ iterates over all Sequences in datadir and writes out a DataFrame with the configured entries (e.g. runnumber, Regions, start, end, T, p, mixture, x)
+        :param rt_config: A list of variables to be plotted out.
+        """
+        self.run_table = None # really regenerate all!
+        with os.scandir(self.datadir) as it:
+            for entry in it:
+                name = entry.name
+                run = name[:-4]
+                if name.endswith('.txt') and entry.is_file():
+                    try:
+                        self.update_run_table(run, Sequence(self, name, update_rt=False))
+                    except:
+                        pass
+        return self.run_table
+    
+    def update_run_table(self, run: str, sequence):
+        if self.run_table is not None and run in self.run_table.index:
+            self.run_table = self.run_table.drop(run)
+        regions = ', '.join(sequence.region_names)
+        df = pd.DataFrame(columns=self.rt_config, index=[run])
+        for meta in self.rt_config:
+            if "Regions" == meta:
+                df.loc[run, "Regions"] = regions
+            else:
+                qms = self.find_qms(sequence.start, sequence.end)
+                val = qms.avg_time(meta, sequence.start, sequence.end)
+                df.loc[run, meta] = val
+        self.run_table = pd.concat([self.run_table, df]).sort_index()
+    
+    def print_run_table(self):
+        style = self.run_table.style
+        for k, v in self.rt_config.items():
+            style = style.format(formatter=v, subset=k)
+        return style
 
 
 
@@ -938,13 +983,14 @@ class Sequence:
     start: pd.Timestamp
     end: pd.Timestamp
 
-    def __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True) -> None:
         """
         Initializes a Sequence instance.
 
         :param config: ExperimentConfig object defining parameters that do not change (frequently) during the experiment.
         :param to_load: Either a file name (int or string) or a list of regions.
         :param name: Name to assign to the sequence (optional).
+        :param update_rt: Check whether to update the run table in the config or not
         """
 
         self.config = config
@@ -969,7 +1015,9 @@ class Sequence:
             if name is None:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
                 name = 'Unnamed sequence'
-
+        else:
+            raise ValueError(f'Invalid parameter to_load: {to_load}')
+        
         self.name = str(name)  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
@@ -1006,6 +1054,9 @@ class Sequence:
                     region.normalize_by_dwell_time()
                     region.make_final_column("dwellNormalized", overwrite=True)
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
+            if update_rt:
+                rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
+                self.config.update_run_table(rt_name, self)
                     
         # Assign its own config to each region
         for region in self.regions:
