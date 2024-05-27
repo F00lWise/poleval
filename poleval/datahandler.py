@@ -1056,7 +1056,11 @@ class Sequence:
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
             if update_rt:
                 rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
-                self.config.update_run_table(rt_name, self)
+                try:
+                    self.config.update_run_table(rt_name, self)
+                except:
+                    pass
+        
                     
         # Assign its own config to each region
         for region in self.regions:
