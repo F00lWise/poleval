@@ -134,16 +134,14 @@ class ExperimentConfig:
             except KeyError:
                 print(f'Parameter {par} required but not found in config dict.')
         
-        # check if datadir_qms is given
-        if 'datadir_qms' in config_dict.keys():
-            self.datadir_qms = config_dict['datadir_qms']
-            del config_dict['datadir_qms']
-
         # Save additional fields
         self.additional_params = [k for k in config_dict.keys() if
                                   k not in self.basic_params]  # Additional params are all that are given and not basic
         for k in self.additional_params:
-            self.__setattr__(k, config_dict[k])
+            if 'timezone' == k: # check if timezone is given timezone has a custom setter
+                self.set_timezone(config_dict['timezone'])
+            else:
+                self.__setattr__(k, config_dict[k])
 
         if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_offsets' in self.additional_params):
             # calculate the temperature calibration
