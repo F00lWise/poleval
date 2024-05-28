@@ -72,7 +72,7 @@ class ExperimentConfig:
 
     # run table stuff
     rt_config = None
-    rt_config_base = {"Regions": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
+    rt_config_base = {"Regions": "{:}", "Start": "{:}", "End": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
     run_table: pd.DataFrame
 
     def __eq__(self, other):
@@ -244,10 +244,17 @@ class ExperimentConfig:
         for meta in self.rt_config:
             if "Regions" == meta:
                 df.loc[run, "Regions"] = regions
-            else:
-                qms = self.find_qms(sequence.start, sequence.end)
-                val = qms.avg_time(meta, sequence.start, sequence.end)
-                df.loc[run, meta] = val
+            elif "Start" == meta:
+                df.loc[run, "Start"] = sequence.start
+            elif "End" == meta:
+                df.loc[run, "End"] = sequence.end
+            else: # always write regions and start and end. If things go bad below this - well we tired!
+                try:
+                    qms = self.find_qms(sequence.start, sequence.end)
+                    val = qms.avg_time(meta, sequence.start, sequence.end)
+                    df.loc[run, meta] = val
+                except:
+                    pass
         self.run_table = pd.concat([self.run_table, df]).sort_index()
     
     def print_run_table(self):
