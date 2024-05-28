@@ -262,6 +262,13 @@ class ExperimentConfig:
         for k, v in self.rt_config.items():
             style = style.format(formatter=v, subset=k)
         return style
+    
+    def export_runtable(self, filename):
+        """ Because Excel does not like time stamps with time zone we have to convert them out..."""
+        df = copy.deepcopy(self.run_table)
+        df.Start = df.Start.apply(lambda x: x.replace(tzinfo=None))
+        df.End = df.End.apply(lambda x: x.replace(tzinfo=None))
+        df.to_excel(filename)
 
 
 
