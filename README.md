@@ -51,6 +51,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [ ] For plot_sweeps, using imshow instead of pcolormesh would be nice for curser hints
 - [ ] Make it possible to read in and append sweeps of several sequences in one command.
 - [ ] Add a show_trends fucntion that takes binding energies for one or more core levels and plots the mean values of the spectra around that energy.
+- [x] Release Stable 1.0 Version ✅ 2024-05-27
 
 ## Known Issues
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
