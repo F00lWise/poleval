@@ -1540,7 +1540,8 @@ class Sequence:
         tz = self.config.timezone
         start = pd.to_datetime(np.datetime64('T'.join((date, time)), 's')).tz_localize(tz)
 
-        end = get_mtime(os.path.join(self.config.datadir, filename) ,tz) # loads in UTC and converts to local time
+#        end = get_mtime(os.path.join(self.config.datadir, filename) ,tz) # loads in UTC and converts to local time # filename should already contain the path...
+        end = get_mtime(filename ,tz) # loads in UTC and converts to local time
 
         return start, end
 
