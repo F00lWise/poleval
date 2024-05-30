@@ -35,7 +35,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 
 ## Project to do's
 - [x] Write this poleval readme ✅ 2024-02-14
-	- [ ] Document the installation process
+	- [x] Document the installation process ✅ 2024-05-17
 - [x] Write a good export method for fit restults 📅 2024-02-19 ✅ 2024-04-22
 - [x] make fit return the result class 📅 2024-02-13 ✅ 2024-02-13
 - [x] update example notebooks 📅 2024-02-13 ✅ 2024-02-13
@@ -43,13 +43,15 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [x] Write an example notebook for sweep resolved work ✅ 2024-02-22
 - [x] Build a Wiki using sphinx ✅ 2024-02-13
 - [ ] Deploy the wiki and auto-build it through the gitlab pages function
-- [ ] Create an option for ParameterResult.plot() to only plot selected parameters
+- [ ] Ditch the Plotter as a separate class.
 - [ ] make component_colors a standard and define it as dictionary mapping peak names to colors
 - [x] Make sequences with different number of sweeps loadable 
 - [x] poleval wird über ssh authentifiziert und die sub-pakete über https - das sollten wir ändern! 
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
 - [ ] For plot_sweeps, using imshow instead of pcolormesh would be nice for curser hints
 - [ ] Make it possible to read in and append sweeps of several sequences in one command.
+- [ ] Add a show_trends fucntion that takes binding energies for one or more core levels and plots the mean values of the spectra around that energy.
+- [x] Release Stable 1.0 Version ✅ 2024-05-27
 
 ## Known Issues
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !

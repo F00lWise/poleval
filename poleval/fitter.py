@@ -270,6 +270,7 @@ def load_from_directory(directory):
         bg_list (optional): List of background parameters. Only returned if background files are found.
     """
     peak_list = []
+    load_order = []
     bg_dict = {}
     all_files = os.listdir(directory)
     cropfile = 'crop.json'
@@ -279,11 +280,17 @@ def load_from_directory(directory):
     for filename in peak_files:
         if filename.endswith(".json"):
             full_path = os.path.join(directory, filename)
-            peak_list.append(PeakDefinition.load_from_json(full_path))
+            peak = PeakDefinition.load_from_json(full_path)
+            peak_list.append(peak)
+            load_order.append(peak.load_order)
             print('Loaded', filename)
-    load_order = [peak.load_order for peak in peak_list]
-    peak_list_ordered= [peak_list[i] for i in load_order]
-        
+    
+    # Somehow this only works reliably with an array
+    peak_list_ordered = np.array(peak_list, dtype = PeakDefinition)
+    for peak in peak_list:
+        peak_list_ordered[peak.load_order] = peak
+    peak_list_ordered = list(peak_list_ordered) # but for consistency i go back to list
+    
     for filename in bg_files:
         if filename.endswith(".json"):
             full_path = os.path.join(directory, filename)
