@@ -10,3 +10,6 @@ draft_code/*
 *.cpython-39.pyc
 docs/*
 .vscode/*
+.DS_Store
+*/.DS_Store
+*/*/.DS_Store
