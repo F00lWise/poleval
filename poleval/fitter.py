@@ -26,7 +26,7 @@ class Parameter:
     dependencetype: str # 'Independent' or 'Common'
     dependencebase: None
     
-    def __init__(self, value, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None):
+    def __init__(self, value, fix=False, min=0., max=None, dependencetype='Independent', dependencebase=None):
         
         # WAS macht eigentlich Sinn
         if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *']:
