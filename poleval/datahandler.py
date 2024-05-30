@@ -1445,7 +1445,7 @@ class Sequence:
                 
         elif specqp.helpers.is_iterable(bins):
             binedges = bins
-            assert binedges[-1] <= sweeps, f'There are only f{sweeps} sweeps in this sequence. You tried accessing sweep #{binedges[-1]}.'
+            assert binedges[-1] < sweeps, f'There are only f{sweeps} sweeps in this sequence. You tried accessing sweep #{binedges[-1]}.'
         else:
             raise TypeError(f'Cannot make sense of the bins argument: {bins}')
 
