@@ -230,9 +230,10 @@ class ExperimentConfig:
                 run = name[:-4]
                 if name.endswith('.txt') and entry.is_file():
                     try:
-                        self.update_run_table(run, Sequence(self, name, update_rt=False))
+                        s = Sequence(self, name, update_rt=False)
+                        self.update_run_table(run, s)
                     except:
-                        warnings.warn(f'No QMS data found for run {self.name}.')
+                        warnings.warn(f'No QMS data found for run {s.name}.')
         return self.run_table
     
     def update_run_table(self, run: str, sequence):
