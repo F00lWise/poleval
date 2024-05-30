@@ -9,3 +9,4 @@ notes/*
 draft_code/*
 *.cpython-39.pyc
 docs/*
+.vscode/*

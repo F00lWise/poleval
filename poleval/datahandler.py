@@ -8,16 +8,16 @@ import copy
 import ntpath
 import yaml
 import poleval
-from poleval.processing import mod_region
 import poleval.fitter as polf
 from dataclasses import dataclass
-import lmfit
 import warnings
 import pandas as pd
 warnings.simplefilter("always", UserWarning) # This is to make sure that the user warnings are not suppressed
-
+import os
 import matplotlib.colors as mcolors
-
+from pytz import all_timezones
+from .qms import QMS
+from .qms import MetaParameters
 
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
@@ -26,6 +26,7 @@ class ExperimentConfig:
 
     basic_params (all are required):
     'datadir': str, where to read data from
+    'datadir_qms': str, where to read QMS data from (Often in RGA folder and called TPD_XZYA.dat)
     'prefix': prefix for data files
     'photon energy': float
     'normalize_by_sweeps': bool
@@ -37,12 +38,18 @@ class ExperimentConfig:
     'T_calib_measured_offsets': list of measured offsets
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
+    'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file
 
+    'Timezone': All times need to be given with correct timezones applied. 
+    We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
+    (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
     """
     # attributes
     additional_params = list[str]
     basic_params = list[str]
     T_calib_fit = None
+    QMS_files = dict[pd.Timestamp, QMS]
+    datadir_qms = None
 
     # basic params - required to specify at creation:
     datadir = None
@@ -59,7 +66,15 @@ class ExperimentConfig:
     # Plotting related stuff
     plotter = None
     figure_width = None
-    
+
+    # Timezone, set to fit P22 in Hamburg, Germany
+    timezone = "Europe/Berlin"
+
+    # run table stuff
+    rt_config = None
+    rt_config_base = {"Regions": "{:}", "Start": "{:}", "End": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
+    run_table: pd.DataFrame
+
     def __eq__(self, other):
         matching = True
         for attr_name in self.basic_params:
@@ -124,12 +139,15 @@ class ExperimentConfig:
                 self.__setattr__(par, config_dict[par])
             except KeyError:
                 print(f'Parameter {par} required but not found in config dict.')
-
+        
         # Save additional fields
         self.additional_params = [k for k in config_dict.keys() if
                                   k not in self.basic_params]  # Additional params are all that are given and not basic
         for k in self.additional_params:
-            self.__setattr__(k, config_dict[k])
+            if 'timezone' == k: # check if timezone is given timezone has a custom setter
+                self.set_timezone(config_dict['timezone'])
+            else:
+                self.__setattr__(k, config_dict[k])
 
         if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_offsets' in self.additional_params):
             # calculate the temperature calibration
@@ -143,6 +161,10 @@ class ExperimentConfig:
             self.figure_width = config_dict['figure_width']
         else:
             self.figure_width = 10
+        self.QMS_files = {}
+        self.run_table = None
+        if self.rt_config is None:
+            self.rt_config = self.rt_config_base
 
     def save_config_to_file(self,filename:str)-> None:
         """ Saves the basic and additional params defined in the config to a yaml file.
@@ -166,6 +188,88 @@ class ExperimentConfig:
     def del_param(self, name):
         del self.additional_params[name]
         del self.name
+    
+    def set_timezone(self, tz):
+        assert tz in all_timezones, "Time zone is not in the list of available timezones.\nAvailable timezones:\n{all_timezones}"
+        self.timezone = tz
+    
+    def find_qms(self, start, end):
+        for qms in self.QMS_files.values():
+            if qms.start < start and qms.end > end:
+                return qms
+        try:
+            qms = self.load_qms(start, end)
+            self.QMS_files[qms.start] = qms
+            return qms
+        except:
+            raise Exception("No fitting QMS found and not loadable")
+    
+    def load_qms(self, start, end) -> QMS:
+        assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
+        dir = self.datadir_qms
+        files = list(os.walk(dir))[0][2] # files are orderd by name also in time
+        assert np.all([file[:4] == "TPD_" for file in files]), "Not all files in your RGA folder are TPD_ files."
+        mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files] # list of last time written to file
+        for i, t in enumerate(mtimes): # find the first file that stopped getting written after end
+            if t >= end:
+                break
+        qms = QMS(os.path.join(dir, files[i]), self.timezone)
+        if qms.start < start:
+            return qms
+        else:
+            raise Exception("There is no fitting QMS file")
+    
+    def generate_run_table(self) -> pd.DataFrame:
+        """ iterates over all Sequences in datadir and writes out a DataFrame with the configured entries (e.g. runnumber, Regions, start, end, T, p, mixture, x)
+        :param rt_config: A list of variables to be plotted out.
+        """
+        self.run_table = None # really regenerate all!
+        with os.scandir(self.datadir) as it:
+            for entry in it:
+                name = entry.name
+                run = name[:-4]
+                if name.endswith('.txt') and entry.is_file():
+                    try:
+                        self.update_run_table(run, Sequence(self, name, update_rt=False))
+                    except:
+                        warnings.warn(f'No QMS data found for run {self.name}.')
+        return self.run_table
+    
+    def update_run_table(self, run: str, sequence):
+        if self.run_table is not None and run in self.run_table.index:
+            self.run_table = self.run_table.drop(run)
+        regions = ', '.join(sequence.region_names)
+        df = pd.DataFrame(columns=self.rt_config, index=[run])
+        for meta in self.rt_config:
+            if "Regions" == meta:
+                df.loc[run, "Regions"] = regions
+            elif "Start" == meta:
+                df.loc[run, "Start"] = sequence.start
+            elif "End" == meta:
+                df.loc[run, "End"] = sequence.end
+            else: # always write regions and start and end. If things go bad below this - well we tired!
+                try:
+                    qms = self.find_qms(sequence.start, sequence.end)
+                    val = qms.avg_time(meta, sequence.start, sequence.end)
+                    df.loc[run, meta] = val
+                except:
+                    pass
+        self.run_table = pd.concat([self.run_table, df]).sort_index()
+    
+    def print_run_table(self):
+        style = self.run_table.style
+        for k, v in self.rt_config.items():
+            style = style.format(formatter=v, subset=k)
+        return style
+    
+    def export_runtable(self, filename):
+        """ Because Excel does not like time stamps with time zone we have to convert them out..."""
+        df = copy.deepcopy(self.run_table)
+        df.Start = df.Start.apply(lambda x: x.replace(tzinfo=None))
+        df.End = df.End.apply(lambda x: x.replace(tzinfo=None))
+        df.to_excel(filename)
+
+
 
 @dataclass
 class RegionFitInfo:
@@ -391,7 +495,6 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
                               excitation_energy=info_lines['Excitation Energy']))
 
     return regions
-
 
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
@@ -890,25 +993,30 @@ class Sequence:
     region_names: list[str]
     core_levels: list[str]
     number_of_sweeps: int
+    start: pd.Timestamp
+    end: pd.Timestamp
 
-    def __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True) -> None:
         """
         Initializes a Sequence instance.
 
         :param config: ExperimentConfig object defining parameters that do not change (frequently) during the experiment.
         :param to_load: Either a file name (int or string) or a list of regions.
         :param name: Name to assign to the sequence (optional).
+        :param update_rt: Check whether to update the run table in the config or not
         """
 
         self.config = config
-
+        start_end_defined = False
         loading_from_file = None
         # Load from data
         if type(to_load) in (str, int):
             loading_from_file = True
+            filename = self._correct_filename(config.datadir, to_load, prefix=config.prefix)
             self.regions = load_scienta_txt(
-                filename=self._correct_filename(config.datadir, to_load, prefix=config.prefix))
-
+                filename=filename)
+            self.start, self.end = self.start_end(filename)
+            start_end_defined = True
             # If not given, generate a name for the sequence from the filename
             if name is None:
                 name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4])
@@ -920,7 +1028,9 @@ class Sequence:
             if name is None:
                 warnings.warn('No explicit name given for new sequence. Naming it Unnamed sequence')
                 name = 'Unnamed sequence'
-
+        else:
+            raise ValueError(f'Invalid parameter to_load: {to_load}')
+        
         self.name = str(name)  # Save out the region names separately for convenience
         self.region_names = [reg.get_id().split(' : ')[1] for reg in self.regions]
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
@@ -957,6 +1067,13 @@ class Sequence:
                     region.normalize_by_dwell_time()
                     region.make_final_column("dwellNormalized", overwrite=True)
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
+            if update_rt:
+                rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
+                try:
+                    self.config.update_run_table(rt_name, self)
+                except:
+                    pass
+        
                     
         # Assign its own config to each region
         for region in self.regions:
@@ -967,6 +1084,7 @@ class Sequence:
         if not len(set(sweep_numbers)) == 1:
             warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
         self.number_of_sweeps = sweep_numbers[0]
+        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps)
 
     @staticmethod
     def _correct_filename(datadir, file_to_load, prefix: str) -> str:
@@ -1283,7 +1401,7 @@ class Sequence:
             name = self.name
         return Sequence(self.config, new_region_list, name = name)
 
-    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False, name_by = 'interval'):
+    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False, name_by = 'interval', meta_param=None):
         """
         Divides the sequence into a SequenceGroup split by sweeps.
         :param bins: Either an iterable defining the bin edges or an integer.
@@ -1293,8 +1411,10 @@ class Sequence:
                                         If False, sweeps are divided into <bins> equally sized bins. The last bin always contains the remaining sweeps, 
                                             which means the function generates bins+1 bins if the sweeps are not divisible by bins.
         :param return_binedges: If True, the function returns the bin edges as a second argument.
-        :param name_by: Can be 'interval', 'start', 'stop' or 'mid', and determines the name of the generated sequences if no custom names are given. With 'interval',
+        :param name_by: Can be 'meta', 'interval', 'start', 'stop' or 'mid', and determines the name of the generated sequences if no custom names are given. With 'interval',
                                         the names will be a string, e.g. '1-2'. 'start' and 'stop' will make integers, 'mid' the middle of the bin range index as a float rounded to two digits after the comma. 
+                                        'meta' can be used to retrieve metadata from our logs, it mandates the use of the 'meta_param' parameter
+        :param meta_param:  Needs to be a MetaParameters class object in conjunction with name_by='meta'
         :return: 
             A new SequenceGroup object with the binned regions.
             bin_edges (optional): The bin edges if return_binedges is True.
@@ -1313,7 +1433,7 @@ class Sequence:
                 
             # Define bin edges
             binedges = list(np.arange(0,sweeps,sweeps_per_bin))
-            binedges.append(sweeps) # include last scan
+            binedges.append(sweeps - 1) # include last scan
             
             # Warn if the last bin has irregular size
             if sweeps%bins > 0:
@@ -1337,7 +1457,7 @@ class Sequence:
                 binned_regions.append(nreg)
 
             if names is None:
-                assert name_by in ['interval', 'start', 'stop', 'mid']
+                assert name_by in ['interval', 'start', 'stop', 'mid', 'meta']
                 if name_by == 'interval':
                     newsname = f'{i_start}-{i_stop}'
                 elif name_by =='start':
@@ -1346,6 +1466,12 @@ class Sequence:
                     newsname = i_stop
                 elif name_by == 'mid':
                     newsname = np.round((i_start+i_stop)/2,2)
+                elif name_by == 'meta':
+                    assert isinstance(meta_param, MetaParameters)
+                    qms = self.config.find_qms(self.start, self.end)
+                    t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    val = qms.avg_time(col=meta_param.meta, start=t_start, end=t_stop)
+                    newsname = f'{val:.{meta_param.precision}f}{meta_param.unit}'
                 else: 
                     raise ArithmeticError('Logic has failed - abandon all hope - the Wyrm now rules!')
             else:
@@ -1397,9 +1523,31 @@ class Sequence:
             return_dict[cl] = region.get_sweep_data(coltype)
         
         return return_dict
-    
-    
-    
+
+    def start_end(self, filename: str) -> tuple[pd.Timestamp, pd.Timestamp]:
+        """
+        finds the start and the end time of the sequence. 
+        """
+
+        date, time = None, None
+        with open(filename) as file:
+            for line in file:
+                if "Date=" in line:
+                    date = line.split("=")[-1].strip()
+                    time = file.readline().split("=")[-1].strip()
+                    break
+        assert date is not None and time is not None
+        tz = self.config.timezone
+        start = pd.to_datetime(np.datetime64('T'.join((date, time)), 's')).tz_localize(tz)
+
+        end = get_mtime(os.path.join(self.config.datadir, filename) ,tz) # loads in UTC and converts to local time
+
+        return start, end
+
+def get_mtime(file, tz) -> pd.Timestamp:
+    t = os.path.getmtime(file)
+    return pd.to_datetime(np.datetime64(int(t), 's')).tz_localize("UTC").tz_convert(tz) # loads in UTC and converts to local time
+
 class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
