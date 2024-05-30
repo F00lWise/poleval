@@ -58,7 +58,8 @@ class ExperimentConfig:
     normalize_by_sweeps = None
     normalize_by_dwell_time = None
     binding = None
-
+    meta_param = None
+    
     # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
     fit_info = {} 
     
@@ -144,8 +145,10 @@ class ExperimentConfig:
         self.additional_params = [k for k in config_dict.keys() if
                                   k not in self.basic_params]  # Additional params are all that are given and not basic
         for k in self.additional_params:
-            if 'timezone' == k: # check if timezone is given timezone has a custom setter
+            if k=='timezone': # check if timezone is given timezone has a custom setter
                 self.set_timezone(config_dict['timezone'])
+            elif k=='meta_param':
+                self.meta_param = MetaParameters(meta=config_dict[k]['meta'], unit=config_dict[k]['unit'], precision=config_dict[k]['precision'])
             else:
                 self.__setattr__(k, config_dict[k])
 
@@ -1468,6 +1471,11 @@ class Sequence:
                 elif name_by == 'mid':
                     newsname = np.round((i_start+i_stop)/2,2)
                 elif name_by == 'meta':
+                    if meta_param is None:
+                        if self.config.meta_param is not None:
+                            meta_param = self.config.meta_param
+                        else:
+                            raise ValueError('Meta params are neither specified nor found in the config.')
                     assert isinstance(meta_param, MetaParameters)
                     qms = self.config.find_qms(self.start, self.end)
                     t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
