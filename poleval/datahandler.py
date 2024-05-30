@@ -233,7 +233,7 @@ class ExperimentConfig:
                     try:
                         self.update_run_table(run, Sequence(self, name, update_rt=False))
                     except:
-                        pass
+                        warnings.warn(f'No QMS data found for run {self.name}.')
         return self.run_table
     
     def update_run_table(self, run: str, sequence):
