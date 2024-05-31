@@ -1705,6 +1705,23 @@ class SequenceGroup:
                     return rname
             raise ValueError(f'Regquested region {lookup_name} not found in regions: {self.region_names}')
         
+    def merge_groups(self, other, name = None):
+        """Meges this sequence group with another.
+
+        Parameters
+        ----------
+        other : SequenceGroup to merge with
+        name : name for the new SequenceGroup
+
+        Returns
+        -------
+        new SequenceGroup
+        """
+        assert other.isinstance(SequenceGroup), 'Other must be a SequenceGroup'
+        if name is None:
+            name = self.name + '+' + other.name
+        return SequenceGroup(self.Config, [*self.sequences, *other.sequences])
+    
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
@@ -1743,7 +1760,42 @@ class SequenceGroup:
         
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
+            
+    def get_outline_trend(self, core_level, center_energies, delta_E = 0.5):
+        """Returns an integral of the spectrum over center_energies +- delta_E/2
 
+        Parameters
+        ----------
+        core_level : str, Core level to look at (only one possible)
+        center_energies : float or list(float), energies to draw lineouts from
+        delta_E : flot or list(float), width of energy window(s)
+        """
+        # Process Inputs
+        if type(center_energies) is int:
+            center_energies = float(center_energies)
+        if type(delta_E) is int:
+            delta_E = float(delta_E)
+        core_level = self.region_name_lookup(core_level)
+        assert type(center_energies) in (float, list)
+        assert type(delta_E) in (float, list)
+        if type(center_energies) is list and type(delta_E) is float:
+            minima = [center - delta_E/2 for center in center_energies]
+            maxima = [center + delta_E/2 for center in center_energies]
+        elif type(center_energies) is list and type(delta_E) is list:
+            assert len(center_energies)==len(delta_E)
+            minima = [center - delta/2 for center, delta in zip(center_energies,delta_E)]
+            maxima = [center + delta/2 for center, delta in zip(center_energies,delta_E)]
+        elif type(center_energies) is float and type(delta_E) is float:
+            minima = [center_energies - delta_E,]
+            maxima = [center_energies + delta_E,]
+            
+        integrals = np.zeros(shape=(len(self.sequence_names),len(minima)))*np.nan
+        for i, seq in enumerate(self.sequences):
+            region = seq.get_region(core_level)
+            for j, min, max in zip(range(len(minima)), minima, maxima):
+                integrals[i,j] = region.get_integral(en_limits=[min, max])
+        return integrals
+            
     def fit(self, core_levels_to_fit:list[str], ydata = 'final', **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
