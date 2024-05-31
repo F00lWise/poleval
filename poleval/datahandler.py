@@ -1761,7 +1761,7 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
             
-    def get_outline_trend(self, core_level, center_energies, delta_E = 0.5):
+    def get_lineout_trend(self, core_level, center_energies, delta_E = 0.5):
         """Returns an integral of the spectrum over center_energies +- delta_E/2
 
         Parameters
