@@ -20,10 +20,10 @@ class QMS:
         self.start = self.df.index[0]
         self.end = self.df.index[-1]
 
-    def avg_time(self, col, start, end) -> np.ndarray:
+    def avg_time(self, col, SEQ_start, SEQ_end) -> np.ndarray:
         assert col in self.df.columns, "You're requesting a column that does not exist"
-        assert start > self.start and end < self.end, "Assert time window not in qms file." 
-        idx = self.df.index.get_indexer([start, end], method='nearest')
+        assert SEQ_start > self.start and SEQ_end < self.end, "Assert time window not in qms file." 
+        idx = self.df.index.get_indexer([SEQ_start, SEQ_end], method='nearest')
         return self.df[col].iloc[idx[0]:idx[1]].mean()
     
 class MetaParameters:

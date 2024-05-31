@@ -197,9 +197,12 @@ class ExperimentConfig:
         self.timezone = tz
     
     def find_qms(self, start, end):
+        # Look in already loaded files
         for qms in self.QMS_files.values():
-            if qms.start < start and qms.end > end:
+            if (qms.start < start) and (qms.end > end):
                 return qms
+            
+        # Look for other files to load
         try:
             qms = self.load_qms(start, end)
             self.QMS_files[qms.start] = qms
@@ -217,7 +220,7 @@ class ExperimentConfig:
             if t >= end:
                 break
         qms = QMS(os.path.join(dir, files[i]), self.timezone)
-        if qms.start < start:
+        if (qms.start < start) and (qms.end > end):
             return qms
         else:
             raise Exception("There is no fitting QMS file")
@@ -239,25 +242,13 @@ class ExperimentConfig:
                         warnings.warn(f'No QMS data found for run {s.name}.')
         return self.run_table
     
+    
     def update_run_table(self, run: str, sequence):
         if self.run_table is not None and run in self.run_table.index:
             self.run_table = self.run_table.drop(run)
-        regions = ', '.join(sequence.region_names)
-        df = pd.DataFrame(columns=self.rt_config, index=[run])
-        for meta in self.rt_config:
-            if "Regions" == meta:
-                df.loc[run, "Regions"] = regions
-            elif "Start" == meta:
-                df.loc[run, "Start"] = sequence.start
-            elif "End" == meta:
-                df.loc[run, "End"] = sequence.end
-            else: # always write regions and start and end. If things go bad below this - well we tired!
-                try:
-                    qms = self.find_qms(sequence.start, sequence.end)
-                    val = qms.avg_time(meta, sequence.start, sequence.end)
-                    df.loc[run, meta] = val
-                except:
-                    pass
+
+        df = sequence.get_meta(df_index = run)
+
         self.run_table = pd.concat([self.run_table, df]).sort_index()
     
     def print_run_table(self):
@@ -1075,8 +1066,8 @@ class Sequence:
                 rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
                 try:
                     self.config.update_run_table(rt_name, self)
-                except:
-                    pass
+                except Exception as e:
+                    warnings.warn(f'Unable to update run table while generating sequence {self.name}. The error was: {e}')
         
                     
         # Assign its own config to each region
@@ -1090,6 +1081,27 @@ class Sequence:
         self.number_of_sweeps = sweep_numbers[0]
         if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps)
 
+    def get_meta(self, df_index=None):
+        if df_index is None:
+            df_index = self.name
+        regions = ', '.join(self.region_names)
+        df = pd.DataFrame(columns=self.config.rt_config, index=[df_index])
+        qms = self.config.find_qms(self.start, self.end)
+        for meta in self.config.rt_config:
+            if "Regions" == meta:
+                df.loc[df_index, "Regions"] = regions
+            elif "Start" == meta:
+                df.loc[df_index, "Start"] = self.start
+            elif "End" == meta:
+                df.loc[df_index, "End"] = self.end
+            else: # always write regions and start and end. If things go bad below this - well we tired!
+                try:
+                    val = qms.avg_time(meta, self.start, self.end)
+                    df.loc[df_index, meta] = val
+                except Exception as e:
+                    warnings.warn(f'QMS data lookup not successfull for run {df_index} / sequence {self.name}. The error was: {e}')
+        return df
+    
     @staticmethod
     def _correct_filename(datadir, file_to_load, prefix: str) -> str:
         """
