@@ -59,7 +59,7 @@ class ExperimentConfig:
     normalize_by_dwell_time = None
     binding = None
     meta_param = None
-    
+    component_colors = None
     # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
     fit_info = {} 
     
@@ -152,6 +152,7 @@ class ExperimentConfig:
             else:
                 self.__setattr__(k, config_dict[k])
 
+        # Define thermocouple to surface calibration functions
         if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_offsets' in self.additional_params):
             # calculate the temperature calibration
             self._fit_set_to_surface = self._make_fit_set_to_surface(self.T_calib_setpoints, self.T_calib_measured_offsets)
@@ -833,7 +834,7 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, colors =None, residuals=False,offset=0, label_components = False, show_bg=None, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, residuals=False,offset=0, label_components = False, show_bg=None, **kwargs):
         """
         Plot the regions fit results
 
@@ -841,7 +842,7 @@ class Region(specqp.Region):
             axes (axes object, optional): axes to plot in. Defaults to current axes.
             data (bool, optional): Plot the raw data? Defaults to True.
             components (bool, optional): Plot individual components? Defaults to True.
-            colors (list): colors for components
+            component_colors (list): colors for components; defaults are defined as a parameter of the plotter
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
             label_components (bool, optional): Label the components? Defaults to False.
             show_bg (bool, optional): Show the background? Defaults to True if components = True
@@ -886,12 +887,14 @@ class Region(specqp.Region):
         else:
             plt.sca(axes)
             
-
+        if component_colors is None:
+            component_colors = self.component_colors
+            
         for i,peak in enumerate(self.fitter_object.get_peaks()):
             peak_y = peak.get_virtual_data()[1]
-            if component_colors is not None:
-                kwargs['color'] = component_colors[i]
+            
 
+            kwargs['color'] = component_colors[i]
             axes.fill_between(fx, peak_y+offset+bg_y,y2=offset+bg_y,label = peak._id if label_components else None, **kwargs)
     
     def plot_sweeps_map(self, axes=None, y_data='final', **kwargs):
@@ -1417,7 +1420,7 @@ class Sequence:
             name = self.name
         return Sequence(self.config, new_region_list, name = name)
 
-    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False, name_by = 'interval', meta_param=None):
+    def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False, name_by = 'interval', meta_param=None, include_all_events = True):
         """
         Divides the sequence into a SequenceGroup split by sweeps.
         :param bins: Either an iterable defining the bin edges or an integer.
@@ -1431,10 +1434,12 @@ class Sequence:
                                         the names will be a string, e.g. '1-2'. 'start' and 'stop' will make integers, 'mid' the middle of the bin range index as a float rounded to two digits after the comma. 
                                         'meta' can be used to retrieve metadata from our logs, it mandates the use of the 'meta_param' parameter
         :param meta_param:  Needs to be a MetaParameters class object in conjunction with name_by='meta'
+        :include_all_events: Controls if smaller bins are added if the desired number of bins does not result in equally sized bins. Default is True. Set to false to enforce equally sized bins (with the danger of dropping some).
         :return: 
             A new SequenceGroup object with the binned regions.
             bin_edges (optional): The bin edges if return_binedges is True.
         """
+           
 
         # Take the minimum number of sweeps that are in all regions
         sweeps = np.min([reg._add_dimension_scans_number for reg in self.regions])
@@ -1449,12 +1454,13 @@ class Sequence:
                 
             # Define bin edges
             binedges = list(np.arange(0,sweeps,sweeps_per_bin))
-            binedges.append(sweeps - 1) # include last scan
-            
-            # Warn if the last bin has irregular size
-            if sweeps%bins > 0:
-                warnings.warn(f'Number of sweeps ({sweeps}) is not divisible by the number/size of bins ({bins}). Bin edges are chosen as: {binedges}')
-                
+            if binedges[-1]< sweeps-1:
+                if include_all_events:
+                    binedges.append(sweeps - 1) # include last scan
+                    warnings.warn(f'Added an extra, smaller bin at the end. Number of sweeps ({sweeps}) is not divisible by the number/size of bins ({bins}). Bin edges are chosen as: {binedges}')
+                else:
+                    warnings.warn(f'Last events are being dropped. Number of sweeps ({sweeps}) is not divisible by the number/size of bins ({bins}). Bin edges are chosen as: {binedges}')
+
         elif specqp.helpers.is_iterable(bins):
             binedges = bins
             assert binedges[-1] < sweeps, f'There are only f{sweeps} sweeps in this sequence. You tried accessing sweep #{binedges[-1]}.'
@@ -1745,11 +1751,14 @@ class SequenceGroup:
 
         Args:
             self (pol.SequenceGroup): _description_
-            core_levels_to_fit list[str]: List of core levels to fit
+            core_levels_to_fit list[str]: List of core levels to fit, or 'all'
             ydata (str): Column to be used by the fitting algorithm
         Returns:
             a lift of ParameterResults, one for each entry of core_levels_to_fit. (unpacked if len==1)
         """
+        if core_levels_to_fit=='all':
+            core_levels_to_fit = self.core_levels
+            
         # assemble lists of regions to fit
         for cl_name in core_levels_to_fit:
             c_name = self.sequences[0].region_name_lookup(cl_name) # Ensure partial lookup
@@ -1778,6 +1787,15 @@ class SequenceGroup:
             return res[0]
         else:
             return res
+        
+    def get_fit_result(self, core_levels,**kwargs):
+        try:
+            if type(core_levels) is str:
+                return polf.ParameterResult(self,core_levels)
+            elif type(core_levels) is list:
+                return [polf.ParameterResult(self,cl) for cl in core_levels]
+        except:
+            return self.fit(core_levels_to_fit=core_levels,**kwargs)
         
     def _export_fit_result_single_CL(self, core_level):
             """
@@ -1948,7 +1966,7 @@ class SequenceGroup:
             show_fit (bool, optional): Whether to show the fit result on the diagram. Default is True.
             components (bool, optional): Whether to show the individual fit components on the diagram. Default is True.
             colormap (str, optional): The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
-            component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the colors from the colormap will be used.
+            component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the default from the plotter is used.
             textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
             show_bg (bool, optional: Draw the background of the fit. Default is False.
             **kwargs: Additional keyword arguments to pass to the region.plot() function.
@@ -2019,6 +2037,7 @@ class Plotter:
     
     default_colormap = 'tab10'
     mpl_color = mcolors.TABLEAU_COLORS
+    component_colors = [f'C{i}' for i in range(10)]
 
     # TODO: Implement non-statc functionality OR dont make it a class.
 
