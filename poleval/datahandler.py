@@ -199,13 +199,13 @@ class ExperimentConfig:
     def find_qms(self, start, end):
         # Look in already loaded files
         for qms in self.QMS_files.values():
-            if (qms.start < start) and (qms.end > end):
+            if (qms.qms_start < start) and (qms.qms_end > end):
                 return qms
             
         # Look for other files to load
         try:
             qms = self.load_qms(start, end)
-            self.QMS_files[qms.start] = qms
+            self.QMS_files[qms.qms_start] = qms
             return qms
         except:
             raise Exception("No fitting QMS found and not loadable")
@@ -220,7 +220,7 @@ class ExperimentConfig:
             if t >= end:
                 break
         qms = QMS(os.path.join(dir, files[i]), self.timezone)
-        if (qms.start < start) and (qms.end > end):
+        if (qms.qms_start < start) and (qms.qms_end > end):
             return qms
         else:
             raise Exception("There is no fitting QMS file")
@@ -1491,7 +1491,7 @@ class Sequence:
                     assert isinstance(meta_param, MetaParameters)
                     qms = self.config.find_qms(self.start, self.end)
                     t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
-                    val = qms.avg_time(col=meta_param.meta, start=t_start, end=t_stop)
+                    val = qms.avg_time(col=meta_param.meta, seq_start=t_start, seq_end=t_stop)
                     newsname = f'{val:.{meta_param.precision}f}{meta_param.unit}'
                 else: 
                     raise ArithmeticError('Logic has failed - abandon all hope - the Wyrm now rules!')
