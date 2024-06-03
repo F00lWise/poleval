@@ -933,7 +933,7 @@ class Region(specqp.Region):
             plt.sca(axes)
             
         if component_colors is None:
-            component_colors = self.component_colors
+            component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
             peak_y = peak.get_virtual_data()[1]
@@ -1608,7 +1608,7 @@ class Sequence:
                     date = line.split("=")[-1].strip()
                     time = file.readline().split("=")[-1].strip()
                     break
-        assert date is not None and time is not None
+        assert date is not None and time is not None, f'Date lookup failed for run {self.name}'
         tz = self.config.timezone
         start = pd.to_datetime(np.datetime64('T'.join((date, time)), 's')).tz_localize(tz)
 
