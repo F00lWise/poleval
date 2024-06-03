@@ -27,11 +27,15 @@ class QMS:
         return self.df[col].iloc[idx[0]:idx[1]].mean()
     
 class MetaParameters:
-     meta: str
-     unit: str
-     precision: int
-     
-     def __init__(self, meta, unit, precision) -> None:
-         self.meta=meta
-         self.unit = unit
-         self.precision = precision
+    meta: str
+    unit: str
+    precision: int
+    
+    def __init__(self, meta, unit, precision) -> None:
+        self.meta=meta
+        self.unit = unit
+        self.precision = precision
+        
+    def __eq__(self, other: object) -> bool:
+        equal_things = ['meta', 'unit','precision']
+        return np.all([self.__getattribute__(thing)==other.__getattribute__(thing) for thing in equal_things])
