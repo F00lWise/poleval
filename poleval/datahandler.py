@@ -799,10 +799,10 @@ class Region(specqp.Region):
             
         en_limits = np.sort(en_limits) # Sort energy limits 
         
-        if en_limits[0]<np.min(enax):
+        if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
             warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that isntead.')
             en_limits[0]=np.min(enax)
-        if en_limits[1]>np.max(en_limits):
+        if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
             warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that isntead.')
             en_limits[1]=np.max(enax)
             
@@ -2073,7 +2073,64 @@ class SequenceGroup:
             return X, integrals, error
         else:
             return X, integrals
+        
+    def get_workfunction(self, core_level, en_limits, plot= False):
+        """
+        Fit a Gaussian function to the gas peak of a core level and return the fitted parameters for each sequence.
 
+        Parameters
+        ----------
+        core_level : str
+            Specify one core level
+        en_limits : list or array_like
+            The energy limits [start, end] between which to fit the Gaussian.
+        plot : bool, optional
+            If True, plots the data and the fitted Gaussian curves for each sequence. Default is False.
+
+        Returns
+        -------
+        centers : list of lmfit.parameter.Parameter
+            The centers (means) of the fitted Gaussians for each sequence.
+        sigmas : list of lmfit.parameter.Parameter
+            The sigmas (standard deviations) of the fitted Gaussians for each sequence.
+        results : list of lmfit.model.ModelResult
+            The results of the Gaussian fit for each sequence, which include the best-fit parameters and statistics.
+
+        Raises
+        ------
+        ValueError
+            If less than 3 data points are found within the specified energy limits.
+
+        Example
+        -------
+        >>> centers, sigmas, results = MySequenceGroup.get_workfunction('C1s', [290, 296], plot=True
+        """
+        # Extract x and y values for all regions of the core-level in the sequence group
+        x = self.sequences[0].get_region(core_level).get_data('energy')
+        en_limits = np.sort(en_limits)
+        indices = (x>en_limits[0])&(x<en_limits[1])
+        if np.sum(indices)<3:
+            raise ValueError(f'Less than 3 points in energy do not make a fit: f{x[indices]}')
+        x=x[indices]
+        y = [seq.get_region(core_level).get_data('final')[indices] for seq in self.sequences]
+        
+        model = lmfit.models.GaussianModel()
+        
+        params = model.make_params(amplitude = np.max(y[0]), center = np.mean(en_limits), sigma = 0.5)
+        
+        results = [model.fit(y[i], params, x=x) for i in range(len(self.sequences))]
+        centers = [result.params['center'] for result in results]
+        sigmas = [result.params['sigma'] for result in results]
+
+        if plot:
+            offset = 0.5 *np.max(y[0])
+            
+            for i in range(len(self.sequences)):
+                plt.plot(x,y[i]+i*offset,'.')
+                plt.plot(x, results[i].best_fit+i*offset, 'r-', label='fit')
+        
+        return centers, sigmas, results
+        
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, 
                        textlabel_shift=0.3, textlabel_offset = 0, show_textlabel = True,
