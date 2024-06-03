@@ -1908,11 +1908,15 @@ class SequenceGroup:
         try:
             if type(core_levels) is str:
                 if core_levels=='all':
-                    return [polf.ParameterResult(self,cl) for cl in self.core_levels]
+                    res = [polf.ParameterResult(self,cl) for cl in self.core_levels]
                 else:
-                    return polf.ParameterResult(self,core_levels)
+                    res = polf.ParameterResult(self,core_levels)
+                
             elif type(core_levels) is list:
-                return [polf.ParameterResult(self,cl) for cl in core_levels]
+                res = [polf.ParameterResult(self,cl) for cl in core_levels]
+            if res is None:
+                raise RuntimeError('No fits were found.')
+            return res
         except:
             return self.fit(core_levels_to_fit=core_levels,**kwargs)
         
