@@ -1885,10 +1885,25 @@ class SequenceGroup:
         else:
             return res
         
-    def get_fit_result(self, core_levels,**kwargs):
+    def get_fit_result(self, core_levels, **kwargs):
+        """Gets the fit result without re-computing it if it was already computed.
+        kwargs are forwarded to fit method.
+        Parameters
+        ----------
+        core_levels : str or list or 'all
+            can be one core level, a list of core-levels or 'all'
+
+        Returns
+        -------
+        ParameterResult or list[ParameterResult]
+            of specified core-level(s)
+        """
         try:
             if type(core_levels) is str:
-                return polf.ParameterResult(self,core_levels)
+                if core_levels=='all':
+                    return [polf.ParameterResult(self,cl) for cl in self.core_levels]
+                else:
+                    return polf.ParameterResult(self,core_levels)
             elif type(core_levels) is list:
                 return [polf.ParameterResult(self,cl) for cl in core_levels]
         except:
