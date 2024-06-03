@@ -2468,7 +2468,7 @@ class Plotter:
         plt.tight_layout()
         return axes
 
-    def _plot_peak_area(self, par_res, errorbar=False, axis=None, colors=None, **kwargs):
+    def _plot_peak_area(self, par_res, errorbar=False, axes=None, colors=None, **kwargs):
         """
         Plot the peak area for each sequence in the given parameter results.
 
@@ -2485,10 +2485,10 @@ class Plotter:
         """
         kwargs.setdefault('marker', '.')
         kwargs.setdefault('markersize', 4)
-        if axis is None:
+        if axes is None:
             plt.figure(figsize=(5, 4))
         else:
-            plt.sca(axis)
+            plt.sca(axes)
         if colors is None:
             colors = ['C' + str(i) for i in range(10)]
 

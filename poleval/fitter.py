@@ -186,8 +186,8 @@ class ParameterResult:
     def plot(self, **kwargs):
         self.config.plotter._plot_parameter_result(self, **kwargs)
                     
-    def plot_area(self, errorbar=False, axis=None, colors=None, **kwargs):
-        self.config.plotter._plot_peak_area(self, errorbar, axis, colors, **kwargs)
+    def plot_area(self, errorbar=False, axes=None, colors=None, **kwargs):
+        self.config.plotter._plot_peak_area(self, errorbar, axes, colors, **kwargs)
         
     def export_to_pandas(self):
             """Export the fit result for a single core level to a pandas DataFrame.
