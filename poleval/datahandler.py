@@ -12,6 +12,7 @@ import poleval.fitter as polf
 from dataclasses import dataclass
 import warnings
 import pandas as pd
+import scipy as sc
 warnings.simplefilter("always", UserWarning) # This is to make sure that the user warnings are not suppressed
 import os
 import matplotlib.colors as mcolors
@@ -771,19 +772,63 @@ class Region(specqp.Region):
         return self.filter_sweeps(new_sweep_indices, rename=rename)
         
 
-    def get_integral(self, en_limits = [None,None], y_data = 'final'):
+    def get_integral(self, en_limits = [None,None], y_data = 'final', average = False):
+        """Returns the region intergal
+
+        Parameters
+        ----------
+        en_limits : list, optional
+            The energy limits between which to integrate, by default [None,None], implying the entire region
+        y_data : str, optional
+            Which data field to draw from, by default 'final'
+        average : bool, optional
+            If set to true, returns the average value instead of the integral; by default False
+
+        Returns
+        -------
+        float
+            integral or average
+        """
         enax = self.get_data('energy')
-        
+        ydata = self.get_data(y_data)
+
         if en_limits[0] is None:
             en_limits[0]=np.min(enax)
         if en_limits[1] is None:
             en_limits[1]=np.max(enax)
             
-        indizes = (enax>np.min(en_limits))&(enax<np.max(en_limits))
-        integral = np.trapz(y=self.get_data(y_data)[indizes], x=enax[indizes])
-        if enax[0]>enax[-1]:
-            integral = -integral # Inverted x-axes produces negative integral
+        en_limits = np.sort(en_limits) # Sort energy limits 
+        
+        if en_limits[0]<np.min(enax):
+            warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that isntead.')
+            en_limits[0]=np.min(enax)
+        if en_limits[1]>np.max(en_limits):
+            warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that isntead.')
+            en_limits[1]=np.max(enax)
             
+        # In order to make the integral independent of x-steps, I perform it via interpolation.
+        indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
+        trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
+                
+        integral_mid = sc.integrate.trapezoid(y= ydata[indizes], x= enax[indizes])
+        
+        # Make up for delta between x steps if it is appreciable
+        if np.sum(np.abs(np.array(trapz_limits)-np.array(en_limits))) > 1e-7:
+            f = sc.interpolate.interp1d(x=enax, y=ydata, kind='linear')
+            integral_left, _ = sc.integrate.quad(f, trapz_limits[0], en_limits[0])
+            integral_right, _ = sc.integrate.quad(f, trapz_limits[1], en_limits[1])
+        
+            integral = integral_left + integral_mid + integral_right
+        else:
+            integral = integral_mid
+            
+        if average:
+            integral = integral / (en_limits[1] - en_limits[0])
+            
+        #If energy axis is inverted (binding energy), the integral will have come out negative
+        if (enax[1]<enax[0]):
+            integral = -integral
+        
         return integral
         
     def get_sum(self, en_limits = [None,None], y_data = 'final'):
