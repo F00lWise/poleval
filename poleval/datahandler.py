@@ -1551,9 +1551,11 @@ class Sequence:
             sub_seqences.append(Sequence(self.config, binned_regions, name = newsname))
 
         # Check that there are no double names (which would make problems in plotting later) and add index to name if there are any doubles
-        all_names = [sub_seqences.name for seq in sub_seqences]
+        all_names = [seq.name for seq in sub_seqences]
         if len(set(all_names)) != len(all_names): 
             all_names = [f'{i}:'+name for i, name in enumerate(all_names)]
+        for seq, name in zip(sub_seqences, all_names):
+            seq.name = name 
         
         if return_binedges:
             return SequenceGroup(self.config, sub_seqences), binedges
