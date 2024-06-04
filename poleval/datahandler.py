@@ -19,6 +19,7 @@ import matplotlib.colors as mcolors
 from pytz import all_timezones
 from .qms import QMS
 from .qms import MetaParameters
+import lmfit
 
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
@@ -2074,27 +2075,25 @@ class SequenceGroup:
         else:
             return X, integrals
         
-    def get_workfunction(self, core_level, en_limits, plot= False):
+    def get_workfunction(self, core_level, en_limits = None, plot= False):
         """
-        Fit a Gaussian function to the gas peak of a core level and return the fitted parameters for each sequence.
+        Fit a Doniach Peak to the gas peak of a core level and return the fitted parameters for each sequence.
 
         Parameters
         ----------
         core_level : str
             Specify one core level
         en_limits : list or array_like
-            The energy limits [start, end] between which to fit the Gaussian.
+            The energy limits [start, end] between which to fit the Peak.
         plot : bool, optional
-            If True, plots the data and the fitted Gaussian curves for each sequence. Default is False.
+            If True, plots the data and the fitted curves for each sequence. Default is False.
 
         Returns
         -------
-        centers : list of lmfit.parameter.Parameter
-            The centers (means) of the fitted Gaussians for each sequence.
-        sigmas : list of lmfit.parameter.Parameter
-            The sigmas (standard deviations) of the fitted Gaussians for each sequence.
+        centers : list of floats
+            The centers (means) of the fitted Peaks for each sequence.
         results : list of lmfit.model.ModelResult
-            The results of the Gaussian fit for each sequence, which include the best-fit parameters and statistics.
+            The results of the fit for each sequence, which include the best-fit parameters and statistics.
 
         Raises
         ------
@@ -2105,6 +2104,15 @@ class SequenceGroup:
         -------
         >>> centers, sigmas, results = MySequenceGroup.get_workfunction('C1s', [290, 296], plot=True
         """
+        # Define default energy limits for common gases
+        if en_limits is None:
+            if core_level == 'C1s':
+                en_limits = [290, 296]
+            elif core_level == 'O1s':
+                en_limits = [534.5, 540]
+            else:
+                raise ValueError(f'I do not know a suitable enegry range for the core level {core_level}. Please provide limits!')
+        
         # Extract x and y values for all regions of the core-level in the sequence group
         x = self.sequences[0].get_region(core_level).get_data('energy')
         en_limits = np.sort(en_limits)
@@ -2114,13 +2122,12 @@ class SequenceGroup:
         x=x[indices]
         y = [seq.get_region(core_level).get_data('final')[indices] for seq in self.sequences]
         
-        model = lmfit.models.GaussianModel()
+        model = lmfit.models.DoniachModel()
         
         params = model.make_params(amplitude = np.max(y[0]), center = np.mean(en_limits), sigma = 0.5)
         
         results = [model.fit(y[i], params, x=x) for i in range(len(self.sequences))]
-        centers = [result.params['center'] for result in results]
-        sigmas = [result.params['sigma'] for result in results]
+        centers = [result.params['center'].value for result in results]
 
         if plot:
             offset = 0.5 *np.max(y[0])
@@ -2129,7 +2136,7 @@ class SequenceGroup:
                 plt.plot(x,y[i]+i*offset,'.')
                 plt.plot(x, results[i].best_fit+i*offset, 'r-', label='fit')
         
-        return centers, sigmas, results
+        return centers, results
         
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, 
