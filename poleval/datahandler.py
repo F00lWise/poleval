@@ -2090,7 +2090,7 @@ class SequenceGroup:
 
         Returns
         -------
-        centers : list of floats
+        centers : np.array(float)
             The centers (means) of the fitted Peaks for each sequence.
         results : list of lmfit.model.ModelResult
             The results of the fit for each sequence, which include the best-fit parameters and statistics.
@@ -2136,7 +2136,7 @@ class SequenceGroup:
                 plt.plot(x,y[i]+i*offset,'.')
                 plt.plot(x, results[i].best_fit+i*offset, 'r-', label='fit')
         
-        return centers, results
+        return np.array(centers), results
         
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, 
