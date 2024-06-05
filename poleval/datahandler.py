@@ -320,6 +320,9 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 
     with open(filename) as f:
         lines = f.read().splitlines()
+        
+    if len(lines) < 10:
+        raise LookupError(f'The data file {filename} has only {len(lines)} lines and is likely corrupted!')
 
     # Dictionary that contains the map of the file, where the name of the section (specific region) is
     # the key and the lists of first and last indices of Region, Info and Data subsections are the values
@@ -1049,7 +1052,7 @@ class Sequence:
         :param name: Name to assign to the sequence (optional).
         :param update_rt: Check whether to update the run table in the config or not
         """
-
+        self.name = name
         self.config = config
         start_end_defined = False
         loading_from_file = None
