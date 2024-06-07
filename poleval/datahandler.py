@@ -2157,7 +2157,7 @@ class SequenceGroup:
         df.to_csv(filename)
         print(f'Fit results exported to {filename}')
         
-    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks='all', return_err=False):
+    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks:str ='all', return_err=False):
         """
         Integrate a parameter from the fit results. Typically the area of all o peaks from one core level.
         Careful, the output might be sorted in a different way.
@@ -2173,6 +2173,9 @@ class SequenceGroup:
         _type_
             _description_
         """
+        if type(peaks) is list:
+            raise ValueError('Integrating a list of peaks is currently not supported!')
+
         # get the fit results
         fitres = self._export_fit_result_single_CL(core_level).reset_index()
         X = np.sort(list(set(fitres.Sequence.values.flatten()))) # Extract the parameter varied over the Sequence Group (e.g. Tempreature)
