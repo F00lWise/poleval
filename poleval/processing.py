@@ -81,9 +81,15 @@ def normalize_by_max(x,y):
     return y/np.max(y)
 
 @mod_region
-def subtract_min(x,y):
-    """Subtract the minimum value of the data from the data."""
-    return y - np.average(y[-5:])
+def subtract_min(x,y, average_over=5):
+    """Subtract the average of the <endpoint_widths> minimum values of the data from the data."""
+    average_of_lowest = np.mean(np.partition(y,average_over))
+    return y - average_of_lowest
+
+@mod_region
+def subtract_tail(x,y, average_over=5):
+    """Subtract the average of the last <endpoint_widths>  values from the spectrum."""
+    return y - np.mean(y[-average_over:])
 
 
 #    SeqGroup.apply_by_region_name(specqp.Region.crop_region, ['O1s'], 536, 528.3,True)
