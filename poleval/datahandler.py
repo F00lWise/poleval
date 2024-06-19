@@ -494,6 +494,110 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
 
     return regions
 
+
+def load_specs_xy(filename: str):
+    """Opens and parses provided SPECS file returning the data and info for recorded
+    region as a list of Region objects in order to be consistent with the Scienta
+    loading routine.
+    """
+
+    def parse_spec_file_info(lines: list):
+        """Parses the list of lines read from SPEC.xy file info block
+        and returns 'info' dictionary
+        """
+        info = {}
+        for line in lines:
+            if ':' in line:
+                line = line.strip(' #')
+                line_content = line.split(':', 1)
+                info[line_content[0].strip()] = line_content[1].strip()
+        return info
+
+    with open(filename) as f:
+        lines = f.read().splitlines()
+
+    global_info = []
+    for i, line in enumerate(lines):
+        if "Group" in line:
+            break
+        if "Count Rate:" in line:
+            CPS = "per Second" in line
+            ADD_DIM = "yes" in lines[i+1]
+        global_info.append(line)
+
+    region_starts = []
+    for i, l in enumerate(lines):
+        if "Region:" in l:
+            region_starts.append(i)
+    region_starts
+
+    regions = []
+    for i, region_start in enumerate(region_starts):
+        # if "8" not in lines[region_start + 1]:
+        #     continue
+        # print(lines[region_start + 1])
+        if i < len(region_starts) - 1:
+            region_end = region_starts[i+1] - 1
+        else:
+            region_end = -1
+        energy, counts = [], []
+        info_lines = []
+        info_lines.extend(global_info)
+        reading_info = True
+        for j, line in enumerate(lines[region_start:region_end]):
+            line = line.strip()
+            if not line:
+                pass
+            elif line.startswith('#'):
+                if line.strip(' #') and reading_info:  # Skip empty info lines
+                    info_lines.append(line)
+                if "# ColumnLabels:" in line:
+                    reading_info = False  # this concludes the interesting info block
+                if "Cycle" in line and "Curve" in line and "Scan" in line:
+                    scan = int(line.split(" ")[-1])
+                    counts.append([])
+            else:
+                xy = line.split()
+                x = float(xy[0].strip())
+                y = float(xy[1].strip())
+                if scan == 0:
+                    energy.append(x)
+                counts[scan].append(y)
+        energy = np.array(energy)
+        counts = np.array(counts)
+        info_lines = parse_spec_file_info(info_lines)
+        # Check which energy scale is used:
+        if info_lines["Energy Axis"] == "Kinetic Energy":
+            # To make it consistent with Scienta routine
+            info_lines["Energy Axis"] = "Kinetic"
+        else:
+            info_lines["Energy Axis"] = "Binding"
+        local_dir_sep = '/' if os.name != "nt" else "\\"
+        # select relevant info
+        info_lines_revised = {
+            Region.info_entries[0]: info_lines["Region"],
+            Region.info_entries[1]: info_lines["Pass Energy"],
+            Region.info_entries[2]: info_lines["Number of Scans"],
+            Region.info_entries[3]: info_lines["Excitation Energy"],
+            Region.info_entries[4]: info_lines["Energy Axis"],
+            Region.info_entries[5]: str(abs(energy[-1] - energy[0]) / int(info_lines["Values/Curve"])),
+            Region.info_entries[6]: info_lines["Dwell Time"],
+            Region.info_entries[7]: filename.rpartition('.')[0].rpartition(local_dir_sep)[2],
+            Region.info_entries[8]: info_lines["Acquisition Date"]}
+        # we expect everything that we load to be absolute counts. Thus - we convert a CPS file to ct
+        if CPS:
+            # dwell = dwell_per_sweep * sweep
+            counts *= float(info_lines["Dwell Time"]) * \
+                int(info_lines["Number of Scans"])
+        region_conditions = {"Comments": info_lines["Comment"]}
+        region_id = f"{info_lines_revised[Region.info_entries[7]]} : {info_lines_revised[Region.info_entries[0]]}"
+        final = counts[0] if len(counts) == 1 else counts.sum(axis=0)
+        regions.append(
+            Region(energy=energy, counts=final, id_=region_id, add_dimension_flag=ADD_DIM, add_dimension_data=counts,
+                info=info_lines_revised, conditions=region_conditions, excitation_energy=info_lines['Excitation Energy']))
+    return regions
+
+
 class Region(specqp.Region):
     _relative_weight = 1  # Float, arbitrary factor that is used in averaging
     #plotter = None # Should be accessed via the config object
@@ -1057,10 +1161,11 @@ class Sequence:
         if type(to_load) in (str, int):
             loading_from_file = True
             filename = self._correct_filename(config.datadir, to_load, prefix=config.prefix)
-            self.regions = load_scienta_txt(
-                filename=filename)
-            self.start, self.end = self.start_end(filename)
-            start_end_defined = True
+            load_method = load_scienta_txt if filename[-4:] == '.txt' else load_specs_xy
+            self.regions = load_method(filename=filename)
+            if load_method == load_scienta_txt:
+                self.start, self.end = self.start_end(filename)
+                start_end_defined = True
             # If not given, generate a name for the sequence from the filename
             if name is None:
                 name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4])
@@ -1168,6 +1273,8 @@ class Sequence:
                     return datadir + file_to_load
                 else:
                     return datadir + prefix + file_to_load
+            elif file_to_load[-3:] == '.xy':
+                return datadir + file_to_load
             else:
                 return datadir + f'{file_to_load}.txt'
         elif type(file_to_load) is int:
@@ -1625,9 +1732,20 @@ class Sequence:
 
         return start, end
 
+
+class SequenceAuger(poleval.datahandler.Sequence):
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, auger_names=["LMM"]) -> None:
+        super().__init__(config, to_load, name, update_rt)
+        for i, region_name in enumerate(self.region_names):
+            for auger_name in auger_names:
+                if auger_name in region_name:
+                    self.regions[i].invert_to_kinetic()
+
+
 def get_mtime(file, tz) -> pd.Timestamp:
     t = os.path.getmtime(file)
-    return pd.to_datetime(np.datetime64(int(t), 's')).tz_localize("UTC").tz_convert(tz) # loads in UTC and converts to local time
+    # loads in UTC and converts to local time
+    return pd.to_datetime(np.datetime64(int(t), 's')).tz_localize("UTC").tz_convert(tz)
 
 class SequenceGroup:
     """
