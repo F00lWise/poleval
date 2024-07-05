@@ -1736,7 +1736,7 @@ class Sequence:
         return start, end
 
 
-class SequenceAuger(poleval.datahandler.Sequence):
+class SequenceAuger(Sequence):
     def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, auger_names=["LMM"]) -> None:
         super().__init__(config, to_load, name, update_rt)
         for i, region_name in enumerate(self.region_names):
