@@ -905,13 +905,13 @@ class Region(specqp.Region):
         if en_limits[1] is None:
             en_limits[1]=np.max(enax)
             
-        en_limits = np.sort(en_limits) # Sort energy limits 
-        
+        en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
+
         if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
-            warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that isntead.')
+            warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
             en_limits[0]=np.min(enax)
         if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
-            warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that isntead.')
+            warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
             en_limits[1]=np.max(enax)
             
         # In order to make the integral independent of x-steps, I perform it via interpolation.
@@ -2170,8 +2170,8 @@ class SequenceGroup:
 
         Returns
         -------
-        _type_
-            _description_
+        tuple( NDArray[Any], NDArray[float], NDArray[float]), 
+            X-Data, Integrals and if requested, errors
         """
         if type(peaks) is list:
             raise ValueError('Integrating a list of peaks is currently not supported!')

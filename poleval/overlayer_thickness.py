@@ -146,7 +146,7 @@ def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, ve
     bulk_signal_calculation = core_level_b.number_density * core_level_b.PI_cross_section * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
     return (adsorbate_signal_calculation / bulk_signal_calculation) - (signal_a / signal_b)
 
-def find_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = True, all_verbose=False):
+def find_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = True, all_verbose=False) -> float:
     estimate = simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = all_verbose)
     if verbose:
         print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (based on {core_level_b.element} signal): {estimate} Å')
