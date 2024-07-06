@@ -210,13 +210,15 @@ class ExperimentConfig:
             qms = self.load_qms(start, end)
             self.QMS_files[qms.qms_start] = qms
             return qms
-        except:
+        except Exception as E:
+            print(E)
             raise Exception("No fitting QMS found and not loadable")
     
     def load_qms(self, start, end) -> QMS:
         assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
         dir = self.datadir_qms
         files = list(os.walk(dir))[0][2] # files are orderd by name also in time
+        files = [file for file in files if file[:4] == 'TPD_']
         assert np.all([file[:4] == "TPD_" for file in files]), "Not all files in your RGA folder are TPD_ files."
         mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files] # list of last time written to file
         for i, t in enumerate(mtimes): # find the first file that stopped getting written after end

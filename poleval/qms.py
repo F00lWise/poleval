@@ -10,7 +10,7 @@ class QMS:
     def __init__(self, filename, tz) -> None:
         self.tz = tz
         header_offset = 5
-        df = pd.read_csv(filename, sep="\t", header=header_offset)
+        df = pd.read_csv(filename, sep="\t\t|\t", header=header_offset, engine='python')
         df.Timestamp = pd.to_datetime(df.Timestamp, format="%Y-%m-%d %H:%M:%S").astype('datetime64[s]')
         if "time_ms  " in df.columns:
             df.rename(columns={"time_ms  ": "time_ms"}) ## somebody had fun setting time_ms with two extra spaces... lets get rid of that
