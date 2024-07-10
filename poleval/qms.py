@@ -32,6 +32,7 @@ class MetaParameters:
     precision: int
     
     def __init__(self, meta, unit, precision) -> None:
+        # e.g. meta='T_sample', unit=C, precision='0'
         self.meta=meta
         self.unit = unit
         self.precision = precision
