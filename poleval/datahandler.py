@@ -61,7 +61,7 @@ class ExperimentConfig:
     normalize_by_dwell_time = None
     binding = None
     meta_param = None
-    component_colors = None
+    component_colors = [f'C{i}' for i in range(10)]
     # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
     fit_info = {} 
     
@@ -1043,6 +1043,8 @@ class Region(specqp.Region):
             plt.sca(axes)
             
         if component_colors is None:
+            if self.config.component_colors is None:
+                raise ValueError('Please provide component colors either in the config or directly as an argument!')
             component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
@@ -1736,6 +1738,19 @@ class Sequence:
         end = get_mtime(filename ,tz) # loads in UTC and converts to local time
 
         return start, end
+    
+    def rename_regions(self, current_name, new_name):
+        """
+        Renames the regions from current_name to new_name
+        """
+        assert current_name in self.region_names
+
+        reg = self.get_region(current_name)
+
+        reg._id = reg._id.split(' : ')[0]+' : '+ new_name
+        self.region_names[self.region_names.index(current_name)] = new_name
+        return self
+
 
 
 class SequenceAuger(Sequence):
