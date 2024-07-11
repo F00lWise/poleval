@@ -1613,7 +1613,7 @@ class Sequence:
                 sweeps_per_bin = sweeps//bins
                 
             # Define bin edges
-            binedges = list(np.arange(0,sweeps,sweeps_per_bin))
+            binedges = list(np.arange(0,sweeps+1,sweeps_per_bin))
             if binedges[-1]< sweeps-1:
                 if include_all_events:
                     binedges.append(sweeps - 1) # include last scan
