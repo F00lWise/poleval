@@ -3,7 +3,9 @@ setup.py
 poleval/__init__.py
 poleval/datahandler.py
 poleval/fitter.py
+poleval/overlayer_thickness.py
 poleval/processing.py
+poleval/qms.py
 poleval/utilities.py
 poleval.egg-info/PKG-INFO
 poleval.egg-info/SOURCES.txt
