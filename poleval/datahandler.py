@@ -1148,6 +1148,7 @@ class Sequence:
     region_names: list[str]
     core_levels: list[str]
     number_of_sweeps: int
+    sweep_times: pd.date_range
     start: pd.Timestamp
     end: pd.Timestamp
 
@@ -1240,7 +1241,8 @@ class Sequence:
         if not len(set(sweep_numbers)) == 1:
             warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
         self.number_of_sweeps = sweep_numbers[0]
-        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps)
+        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps+1, inclusive='left')
+        else: self.sweep_times = None
 
     def get_meta(self, df_index=None):
         if df_index is None:
@@ -1558,7 +1560,12 @@ class Sequence:
             
         if name is None:
             name = self.name + f'_sweeps{sweep_indices}'
-        return Sequence(self.config, new_region_list, name = name)
+        new_seq = Sequence(self.config, new_region_list, name = name)
+        new_seq.sweep_times = self.sweep_times[sweep_indices]
+        new_seq.start = self.sweep_times[0]
+        new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
+        return new_seq
+
     
     def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
@@ -1656,7 +1663,11 @@ class Sequence:
                             raise ValueError('Meta params are neither specified nor found in the config.')
                     assert isinstance(meta_param, MetaParameters)
                     qms = self.config.find_qms(self.start, self.end)
-                    t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    if i_stop < sweeps:
+                        t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    else:
+                        # The last sweep ends with the sequence
+                        t_start, t_stop = self.sweep_times[i_start],  self.end
                     val = qms.avg_time(col=meta_param.meta, seq_start=t_start, seq_end=t_stop)
                     newsname = f'{val:.{meta_param.precision}f}{meta_param.unit}'
                 else: 
