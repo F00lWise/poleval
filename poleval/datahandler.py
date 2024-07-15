@@ -498,7 +498,7 @@ def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
     return regions
 
 
-def load_specs_xy(filename: str):
+def load_specs_xy(filename: str, group_index=0):
     """Opens and parses provided SPECS file returning the data and info for recorded
     region as a list of Region objects in order to be consistent with the Scienta
     loading routine.
@@ -528,21 +528,27 @@ def load_specs_xy(filename: str):
             ADD_DIM = "yes" in lines[i+1]
         global_info.append(line)
 
+    global_lines = copy.deepcopy(lines)
+    group_lines = []
+    for i, line in enumerate(lines):
+        if "Group:" in line:
+            group_lines.append(i)
+    
+    group_start = group_lines[group_index]
+    group_end = group_lines[group_index + 1] if group_index<len(group_lines)-1 else None
+    lines = global_lines[group_start:group_end]
     region_starts = []
     for i, l in enumerate(lines):
         if "Region:" in l:
             region_starts.append(i)
-    region_starts
 
     regions = []
+    region_ids = []
     for i, region_start in enumerate(region_starts):
-        # if "8" not in lines[region_start + 1]:
-        #     continue
-        # print(lines[region_start + 1])
         if i < len(region_starts) - 1:
             region_end = region_starts[i+1] - 1
         else:
-            region_end = -1
+            region_end = None
         energy, counts = [], []
         info_lines = []
         info_lines.extend(global_info)
@@ -594,9 +600,14 @@ def load_specs_xy(filename: str):
                 int(info_lines["Number of Scans"])
         region_conditions = {"Comments": info_lines["Comment"]}
         region_id = f"{info_lines_revised[Region.info_entries[7]]} : {info_lines_revised[Region.info_entries[0]]}"
+        region_id_sequence = region_id
+        if region_id in region_ids:
+            n = region_ids.count(region_id)
+            region_id_sequence += f" {n}"
+        region_ids.append(region_id)
         final = counts[0] if len(counts) == 1 else counts.sum(axis=0)
         regions.append(
-            Region(energy=energy, counts=final, id_=region_id, add_dimension_flag=ADD_DIM, add_dimension_data=counts,
+            Region(energy=energy, counts=final, id_=region_id_sequence, add_dimension_flag=ADD_DIM, add_dimension_data=counts,
                 info=info_lines_revised, conditions=region_conditions, excitation_energy=info_lines['Excitation Energy']))
     return regions
 
@@ -1147,7 +1158,7 @@ class Sequence:
     start: pd.Timestamp
     end: pd.Timestamp
 
-    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True) -> None:
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, group_id=None) -> None:
         """
         Initializes a Sequence instance.
 
@@ -1160,15 +1171,21 @@ class Sequence:
         self.config = config
         start_end_defined = False
         loading_from_file = None
+        correct_pe = True
         # Load from data
         if type(to_load) in (str, int):
             loading_from_file = True
             filename = self._correct_filename(config.datadir, to_load, prefix=config.prefix)
-            load_method = load_scienta_txt if filename[-4:] == '.txt' else load_specs_xy
-            self.regions = load_method(filename=filename)
-            if load_method == load_scienta_txt:
+            if filename[-4:] == '.txt':
+                self.regions = load_scienta_txt(filename=filename)
                 self.start, self.end = self.start_end(filename)
                 start_end_defined = True
+            else:
+                assert group_id is not None, "Can only load XY files if you give me a group id. If there is only one group its safe to say 0 ;)"
+                update_rt = False # we do not have working time stuff yet
+                correct_pe = False # our specs beamtime has multiple excitation energies in one sequence..because SXPS reasons
+                self.regions = load_specs_xy(filename, group_id)
+                
             # If not given, generate a name for the sequence from the filename
             if name is None:
                 name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4])
@@ -1196,7 +1213,7 @@ class Sequence:
         if loading_from_file:
             for region in self.regions:
                 if self.config.binding:
-                    if region.is_binding():
+                    if region.is_binding() and correct_pe:
                         # Data saved as binding but refering to a different photon energy than in config
                         region.invert_to_kinetic()
                         region.set_excitation_energy(config.photon_energy)
@@ -1499,10 +1516,11 @@ class Sequence:
             
         return new_sequence
 
-        
-
-        
-        
+    def filter_regions(self, regions_to_keep: list):
+        assert isinstance(regions_to_keep, list), "Only lists allowed"
+        regions_to_drop = copy.deepcopy(self.region_names)
+        [regions_to_drop.remove(r) for r in regions_to_keep if r in self.region_names]
+        return self.drop_regions(regions_to_drop)
 
     def get_region_index(self, region_name: str) -> Region:
         if region_name in self.region_names:
@@ -1517,7 +1535,7 @@ class Sequence:
             raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
 
     def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
-        
+        allowed_norms = ['max', 'sum', 'integral']
         reference_region = self.region_name_lookup(reference_region)
         
         if not specqp.helpers.is_iterable(en_limits):
@@ -1530,7 +1548,8 @@ class Sequence:
             normto = self.get_region(reference_region).get_sum(en_limits=copy.copy(en_limits))
         elif norm_by == 'integral':
             normto = self.get_region(reference_region).get_integral(en_limits=copy.copy(en_limits))
-        
+        else:
+            raise KeyError(f"norm_by must be in {allowed_norms}")
         # Catch some weird cases
         if (normto==0) or (normto is None) or np.isnan(normto):
             raise ValueError(f'Normto came out as {normto}, which seems wrong. Occured while normalizing {reference_region} between limits {en_limits}.')
@@ -1736,13 +1755,25 @@ class Sequence:
         return start, end
 
 
-class SequenceAuger(poleval.datahandler.Sequence):
-    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, auger_names=["LMM"]) -> None:
-        super().__init__(config, to_load, name, update_rt)
+class SequenceAuger(Sequence):
+    ### Like a Sequence but leaves Regions with Auger transitions in Kinetic Energy
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, group_id=None, auger_names=["LMM"]) -> None:
+        super().__init__(config, to_load, name, update_rt, group_id)
         for i, region_name in enumerate(self.region_names):
             for auger_name in auger_names:
                 if auger_name in region_name:
                     self.regions[i].invert_to_kinetic()
+
+def load_specs_groups(filename, config, auger=True):
+    ## returns a dictionary of Sequences (or SequenceAuger) classes based off all the groups defined in a SPECS XY file
+    with open(filename) as f:
+        lines = f.read().splitlines()
+    cls = SequenceAuger if auger else Sequence
+    group_names = [line.split[":"][-1] for line in lines if "Group" in line]
+    d = dict()
+    for i, name in enumerate(group_names):
+        d[name] = cls(config, filename, name=name, group_id=i)
+    return d
 
 
 def get_mtime(file, tz) -> pd.Timestamp:
