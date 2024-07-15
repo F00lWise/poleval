@@ -4,10 +4,10 @@ poleval/__pycache__
 Example_Peaks_Pd/*
 Example_O1s/*
 notes/*
-#*.pyc
-#./*.pyc
+*.pyc
+./*.pyc
 draft_code/*
-#*.cpython-39.pyc
+*.cpython-39.pyc
 docs/*
 .vscode/*
 .DS_Store
