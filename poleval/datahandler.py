@@ -61,7 +61,7 @@ class ExperimentConfig:
     normalize_by_dwell_time = None
     binding = None
     meta_param = None
-    component_colors = None
+    component_colors = [f'C{i}' for i in range(10)]
     # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
     fit_info = {} 
     
@@ -210,13 +210,15 @@ class ExperimentConfig:
             qms = self.load_qms(start, end)
             self.QMS_files[qms.qms_start] = qms
             return qms
-        except:
+        except Exception as E:
+            print(E)
             raise Exception("No fitting QMS found and not loadable")
     
     def load_qms(self, start, end) -> QMS:
         assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
         dir = self.datadir_qms
         files = list(os.walk(dir))[0][2] # files are orderd by name also in time
+        files = [file for file in files if file[:4] == 'TPD_']
         assert np.all([file[:4] == "TPD_" for file in files]), "Not all files in your RGA folder are TPD_ files."
         mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files] # list of last time written to file
         for i, t in enumerate(mtimes): # find the first file that stopped getting written after end
@@ -1052,6 +1054,8 @@ class Region(specqp.Region):
             plt.sca(axes)
             
         if component_colors is None:
+            if self.config.component_colors is None:
+                raise ValueError('Please provide component colors either in the config or directly as an argument!')
             component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
@@ -1155,6 +1159,7 @@ class Sequence:
     region_names: list[str]
     core_levels: list[str]
     number_of_sweeps: int
+    sweep_times: pd.date_range
     start: pd.Timestamp
     end: pd.Timestamp
 
@@ -1253,7 +1258,8 @@ class Sequence:
         if not len(set(sweep_numbers)) == 1:
             warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
         self.number_of_sweeps = sweep_numbers[0]
-        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps)
+        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps+1, inclusive='left')
+        else: self.sweep_times = None
 
     def get_meta(self, df_index=None):
         if df_index is None:
@@ -1573,7 +1579,12 @@ class Sequence:
             
         if name is None:
             name = self.name + f'_sweeps{sweep_indices}'
-        return Sequence(self.config, new_region_list, name = name)
+        new_seq = Sequence(self.config, new_region_list, name = name)
+        new_seq.sweep_times = self.sweep_times[sweep_indices]
+        new_seq.start = self.sweep_times[0]
+        new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
+        return new_seq
+
     
     def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
@@ -1628,7 +1639,7 @@ class Sequence:
                 sweeps_per_bin = sweeps//bins
                 
             # Define bin edges
-            binedges = list(np.arange(0,sweeps,sweeps_per_bin))
+            binedges = list(np.arange(0,sweeps+1,sweeps_per_bin))
             if binedges[-1]< sweeps-1:
                 if include_all_events:
                     binedges.append(sweeps - 1) # include last scan
@@ -1671,7 +1682,11 @@ class Sequence:
                             raise ValueError('Meta params are neither specified nor found in the config.')
                     assert isinstance(meta_param, MetaParameters)
                     qms = self.config.find_qms(self.start, self.end)
-                    t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    if i_stop < sweeps:
+                        t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    else:
+                        # The last sweep ends with the sequence
+                        t_start, t_stop = self.sweep_times[i_start],  self.end
                     val = qms.avg_time(col=meta_param.meta, seq_start=t_start, seq_end=t_stop)
                     newsname = f'{val:.{meta_param.precision}f}{meta_param.unit}'
                 else: 
@@ -1753,6 +1768,18 @@ class Sequence:
         end = get_mtime(filename ,tz) # loads in UTC and converts to local time
 
         return start, end
+    
+    def rename_regions(self, current_name, new_name):
+        """
+        Renames the regions from current_name to new_name
+        """
+        assert current_name in self.region_names
+
+        reg = self.get_region(current_name)
+
+        reg._id = reg._id.split(' : ')[0]+' : '+ new_name
+        self.region_names[self.region_names.index(current_name)] = new_name
+        return self
 
 
 class SequenceAuger(Sequence):
@@ -2355,6 +2382,40 @@ class SequenceGroup:
         if components:
             plt.legend(loc='upper right')
 
+        return axes
+
+    def plot_map(self, axes=None, colormap=None, **kwargs):
+        """
+        Plot a 2d diagram for the given core level.
+
+        Returns:
+            matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+        """
+        n_core_levels = len(self.core_levels)
+        if axes is None:
+            fig, axes = plt.subplots(1, n_core_levels, figsize=(5*n_core_levels, 5), sharey=True)
+        else:
+             plt.sca(axes)
+
+        
+        N = len(self.sequences)
+        sweep_list = range(N)
+        for core_level,ax  in zip(self.core_levels, axes):
+            for i, seq in enumerate(self.sequences):
+                region = seq.get_region(core_level)
+                if i == 0:
+                     data = np.zeros((region.get_data('energy').shape[0], N))
+                data[:, i] = region.get_data('final')
+                ax.set_ylabel('Sweep number')
+                ax.set_xlabel('Energy (eV)')
+            ax.set_yticks(ticks=sweep_list, labels=self.sequence_names) 
+            
+            # Plot the sweeps
+            ax.pcolormesh(region.get_data('energy'), sweep_list, data.T, cmap=colormap, **kwargs)
+            plt.suptitle(f'Sweeps of {self.name}')
+        for ax in axes:
+            ax.invert_xaxis()
+        plt.tight_layout()
         return axes
         
 class Plotter:
