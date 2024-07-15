@@ -132,6 +132,7 @@ class ParameterResult:
         self.peak_names = []
         self.sequence_names = []
         self.sequence_group = sequence_group
+        self.backgrounds = {}
         
         # Initialize dictionaries for each parameter
         for parameter in self.parameter_names:
@@ -183,6 +184,14 @@ class ParameterResult:
                         self.asymmetries[peak_id][i] = peak.get_parameters('asymmetry')
                         self.asymmetries_err[peak_id][i] = peak.get_fitting_errors('asymmetry')
                         
+                # Extract BG data
+                fittet_bg_types = list(reg.fitter_object._Bg.keys())
+                if fittet_bg_types[0] in reg.fitter_object.bg_types:
+                    for bg_type in fittet_bg_types:
+                        if not bg_type in self.backgrounds.keys():
+                            self.backgrounds[bg_type] = [None]*len(sequence_group.sequences)
+                        
+                        self.backgrounds[bg_type][i] = reg.fitter_object._Bg[bg_type]
     def plot(self, **kwargs):
         self.config.plotter._plot_parameter_result(self, **kwargs)
                     

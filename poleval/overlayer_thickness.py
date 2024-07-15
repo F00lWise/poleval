@@ -35,7 +35,7 @@ class Material:
     
     @staticmethod
     def load_from_file(filename):
-        os.makedirs(os.path.dirname(filename), exist_ok=True)
+        #os.makedirs(os.path.dirname(filename), exist_ok=True)
         with open(filename, 'r') as file:
             lines = file.readlines()
             total_density = float(lines[0].split(': ')[1])
@@ -97,16 +97,17 @@ class CoreLevel:
     def load_from_file(filename):
         with open(filename, 'r') as file:
             lines = file.readlines()
-            element = lines[0].split(': ')[1]
-            level = lines[1].split(': ')[1]
-            spin = lines[2].split(': ')[1]
+            element = lines[0].split(': ')[1][:-1]
+            level = lines[1].split(': ')[1][:-1]
+            spin = lines[2].split(': ')[1][:-1]
             binding_energy = float(lines[3].split(': ')[1])
             photon_energy = float(lines[4].split(': ')[1])
             number_density = float(lines[5].split(': ')[1])
             # PI_cross_section = float(lines[6].split(': ')[1]) # This rather calculated again
             # imfp = float(lines[7].split(': ')[1]) # This is not loaded because it can be calculated from the material
-            material_filename = lines[8].split(': ')[1]
-            material = Material.load_from_file(material_filename)
+            material_filename = lines[8].split(': ')[1][:-1]+'.txt'
+            basepath = os.path.dirname(filename)
+            material = Material.load_from_file(os.path.join(basepath,material_filename))
             return CoreLevel(element=element, level=level, spin=spin, binding_energy=binding_energy, \
                              photon_energy=photon_energy, material=material, number_density=number_density)
 
@@ -146,7 +147,7 @@ def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, ve
     bulk_signal_calculation = core_level_b.number_density * core_level_b.PI_cross_section * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
     return (adsorbate_signal_calculation / bulk_signal_calculation) - (signal_a / signal_b)
 
-def find_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = True, all_verbose=False):
+def find_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = True, all_verbose=False) -> float:
     estimate = simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = all_verbose)
     if verbose:
         print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (based on {core_level_b.element} signal): {estimate} Å')

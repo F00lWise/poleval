@@ -7,7 +7,7 @@ import warnings
 import copy
 import ntpath
 import yaml
-import poleval
+#import poleval
 import poleval.fitter as polf
 from dataclasses import dataclass
 import warnings
@@ -916,13 +916,13 @@ class Region(specqp.Region):
         if en_limits[1] is None:
             en_limits[1]=np.max(enax)
             
-        en_limits = np.sort(en_limits) # Sort energy limits 
-        
+        en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
+
         if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
-            warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that isntead.')
+            warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
             en_limits[0]=np.min(enax)
         if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
-            warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that isntead.')
+            warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
             en_limits[1]=np.max(enax)
             
         # In order to make the integral independent of x-steps, I perform it via interpolation.
@@ -2188,7 +2188,7 @@ class SequenceGroup:
         df.to_csv(filename)
         print(f'Fit results exported to {filename}')
         
-    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks='all', return_err=False):
+    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks:str ='all', return_err=False):
         """
         Integrate a parameter from the fit results. Typically the area of all o peaks from one core level.
         Careful, the output might be sorted in a different way.
@@ -2201,9 +2201,12 @@ class SequenceGroup:
 
         Returns
         -------
-        _type_
-            _description_
+        tuple( NDArray[Any], NDArray[float], NDArray[float]), 
+            X-Data, Integrals and if requested, errors
         """
+        if type(peaks) is list:
+            raise ValueError('Integrating a list of peaks is currently not supported!')
+
         # get the fit results
         fitres = self._export_fit_result_single_CL(core_level).reset_index()
         X = np.sort(list(set(fitres.Sequence.values.flatten()))) # Extract the parameter varied over the Sequence Group (e.g. Tempreature)
