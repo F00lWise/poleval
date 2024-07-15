@@ -1,5 +1,0 @@
-sexy = True
-if sexy:
-    print("I am a sexy burrito")
-else:
-    print("Society does not define myself. Therefore, I am a sexy burrito!")
