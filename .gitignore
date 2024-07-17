@@ -13,3 +13,7 @@ docs/*
 .DS_Store
 */.DS_Store
 */*/.DS_Store
+.sync_f48d219fc8c9.db
+.sync_f48d219fc8c9.db-wal
+specqp
+.idea/*
