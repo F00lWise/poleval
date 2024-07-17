@@ -1,0 +1,1 @@
+cmd /k E:\miniforge\condabin\activate.bat py39

@@ -1,0 +1,38 @@
+{
+    "peakname": "Gas",
+    "fittype": "Pseudo Voigt",
+    "parameters": {
+        "amplitude": {
+            "value": 1500,
+            "fix": false,
+            "min": 0,
+            "max": null,
+            "dependencetype": "Independent",
+            "dependencebase": null
+        },
+        "center": {
+            "value": 25.3,
+            "fix": false,
+            "min": 25.7,
+            "max": 24.9,
+            "dependencetype": "Independent",
+            "dependencebase": null
+        },
+        "g_fwhm": {
+            "value": 0.45,
+            "fix": false,
+            "min": 0.01,
+            "max": 2,
+            "dependencetype": "Common",
+            "dependencebase": null
+        },
+        "l_fwhm": {
+            "value": 0.0,
+            "fix": false,
+            "min": 0.01,
+            "max": null,
+            "dependencetype": "Common",
+            "dependencebase": null
+        }
+    }
+}
