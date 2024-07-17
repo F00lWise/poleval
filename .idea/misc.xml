@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="Black">
-    <option name="executionMode" value="BINARY" />
-    <option name="pathToExecutable" value="$USER_HOME$/anaconda3/bin/black" />
-    <option name="sdkUUID" value="2f83e684-697a-4777-aa3b-02d014b592b4" />
-  </component>
-  <component name="ProjectRootManager" version="2" project-jdk-name="POLARIS-Py39" project-jdk-type="Python SDK" />
-</project>
