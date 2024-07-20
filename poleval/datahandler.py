@@ -1623,6 +1623,10 @@ class Sequence:
         else:
             raise TypeError(f'Cannot make sense of the bins argument: {bins}')
 
+        if sweeps == 1:
+            warnings.warn('You tried to binn a sequence with only one sweep. Returning the sequence unmodified in a new SG.')
+            return SequenceGroup(self.config, [self,])
+
         if names is not None:
             assert len(names) == len(binedges)-1
         for i,i_start in enumerate(binedges[:-1]):  
@@ -1736,7 +1740,7 @@ class Sequence:
         return start, end
 
 
-class SequenceAuger(poleval.datahandler.Sequence):
+class SequenceAuger(Sequence):
     def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, auger_names=["LMM"]) -> None:
         super().__init__(config, to_load, name, update_rt)
         for i, region_name in enumerate(self.region_names):
@@ -1891,11 +1895,17 @@ class SequenceGroup:
         -------
         new SequenceGroup
         """
-        assert other.isinstance(SequenceGroup), 'Other must be a SequenceGroup'
+        assert isinstance(other, SequenceGroup), 'Other must be a SequenceGroup'
         if name is None:
             name = self.name + '+' + other.name
-        return SequenceGroup(self.Config, [*self.sequences, *other.sequences])
+        return SequenceGroup(self.config, [*self.sequences, *other.sequences])
     
+    def __add__(self, other):
+        """
+            Merge with another SG.
+        """
+        return self.merge_groups(other)
+                        
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
@@ -2325,6 +2335,41 @@ class SequenceGroup:
             plt.legend(loc='upper right')
 
         return axes
+    
+    def plot_map(self, axes=None, colormap=None, **kwargs):
+        """
+        Plot a 2d diagram for the given core level.
+
+        Returns:
+            matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+        """
+        n_core_levels = len(self.core_levels)
+        if axes is None:
+            fig, axes = plt.subplots(1, n_core_levels, figsize=(5*n_core_levels, 5), sharey=True)
+        else:
+             plt.sca(axes)
+
+        
+        N = len(self.sequences)
+        sweep_list = range(N)
+        for core_level,ax  in zip(self.core_levels, axes):
+            for i, seq in enumerate(self.sequences):
+                region = seq.get_region(core_level)
+                if i == 0:
+                     data = np.zeros((region.get_data('energy').shape[0], N))
+                data[:, i] = region.get_data('final')
+                ax.set_ylabel('Sweep number')
+                ax.set_xlabel('Energy (eV)')
+            ax.set_yticks(ticks=sweep_list, labels=self.sequence_names) 
+            
+            # Plot the sweeps
+            ax.pcolormesh(region.get_data('energy'), sweep_list, data.T, cmap=colormap, **kwargs)
+            plt.suptitle(f'Sweeps of {self.name}')
+        for ax in axes:
+            ax.invert_xaxis()
+        plt.tight_layout()
+        return axes
+
         
 class Plotter:
     """
