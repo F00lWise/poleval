@@ -1653,6 +1653,10 @@ class Sequence:
         else:
             raise TypeError(f'Cannot make sense of the bins argument: {bins}')
 
+        if sweeps == 1:
+            warnings.warn('You tried to binn a sequence with only one sweep. Returning the sequence unmodified in a new SG.')
+            return SequenceGroup(self.config, [self,])
+
         if names is not None:
             assert len(names) == len(binedges)-1
         for i,i_start in enumerate(binedges[:-1]):  
@@ -1949,11 +1953,17 @@ class SequenceGroup:
         -------
         new SequenceGroup
         """
-        assert other.isinstance(SequenceGroup), 'Other must be a SequenceGroup'
+        assert isinstance(other, SequenceGroup), 'Other must be a SequenceGroup'
         if name is None:
             name = self.name + '+' + other.name
-        return SequenceGroup(self.Config, [*self.sequences, *other.sequences])
+        return SequenceGroup(self.config, [*self.sequences, *other.sequences])
     
+    def __add__(self, other):
+        """
+            Merge with another SG.
+        """
+        return self.merge_groups(other)
+                        
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
                         ignore_rel_weight=False) -> Sequence:
         """
@@ -2383,7 +2393,7 @@ class SequenceGroup:
             plt.legend(loc='upper right')
 
         return axes
-
+    
     def plot_map(self, axes=None, colormap=None, **kwargs):
         """
         Plot a 2d diagram for the given core level.
@@ -2417,6 +2427,7 @@ class SequenceGroup:
             ax.invert_xaxis()
         plt.tight_layout()
         return axes
+
         
 class Plotter:
     """
