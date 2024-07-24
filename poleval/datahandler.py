@@ -61,7 +61,7 @@ class ExperimentConfig:
     normalize_by_dwell_time = None
     binding = None
     meta_param = None
-    component_colors = None
+    component_colors = [f'C{i}' for i in range(10)]
     # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
     fit_info = {} 
     
