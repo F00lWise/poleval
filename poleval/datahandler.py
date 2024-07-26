@@ -7,7 +7,7 @@ import warnings
 import copy
 import ntpath
 import yaml
-#import poleval
+import poleval
 import poleval.fitter as polf
 from dataclasses import dataclass
 import warnings
