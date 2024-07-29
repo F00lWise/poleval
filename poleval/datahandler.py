@@ -625,21 +625,21 @@ def load_specs_xy(filename: str, group_index=0):
 
 
 class Region(specqp.Region):
-    _relative_weight = 1  # Float, arbitrary factor that is used in averaging
-    #plotter = None # Should be accessed via the config object
-    config = None
-    fitter_object = None
+
     
-    # def __init__(self,energy, counts,
-    #              add_dimension_flag=False, add_dimension_data=None,
-    #              info=None, conditions=None, excitation_energy=None,
-    #              id_=None, fermi_flag=False, flags=None):
-    #     # TODO: This could at some point receive a customized Plotter object to be used for plotting.
-    #     super().__init__(energy, counts,
-    #              add_dimension_flag, add_dimension_data,
-    #              info, conditions, excitation_energy,
-    #              id, fermi_flag, flags)
-    #
+    def __init__(self,energy, counts,
+                 add_dimension_flag=False, add_dimension_data=None,
+                 info=None, conditions=None, excitation_energy=None,
+                 id_=None, fermi_flag=False, flags=None):
+        self.config = None
+        self.fitter_object = None
+        self._relative_weight = 1  # Float, arbitrary factor that is used in averaging
+
+        # TODO: This could at some point receive a customized Plotter object to be used for plotting.
+        super().__init__(energy, counts,
+                 add_dimension_flag, add_dimension_data,
+                 info, conditions, excitation_energy,
+                 id_, fermi_flag, flags)
 
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
