@@ -2271,10 +2271,13 @@ class SequenceGroup:
         error = np.zeros(len(X))
         # Filter peaks
         if not (peaks == 'all'):
-            fields = [(val[0] in peaks) for val in fitres.Peak.values]
-            if np.sum(fields)==0:
-                warnings.warn(f'No peaks found when looking for {peaks} among {fitres.Peak.values}')
-            fitres = fitres[fields]
+            #fields = [(val[0] in peaks) for val in fitres.Peak.values]
+            if peaks in fitres.Peak.values:
+                fitres = fitres.loc[fitres.Peak.values==peaks]
+            else:
+                raise ValueError(f'No peaks found when looking for {peaks} among {fitres.Peak.values}')
+
+            #
         
         # Integrate
         for i,seq in enumerate(X):
