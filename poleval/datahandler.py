@@ -1361,9 +1361,6 @@ class Sequence:
                 elif combine_by == 'average':
                     combine_function = self.regions[self_index].average
                 elif combine_by == 'auto':
-                    if ignore_rel_weight:
-                        raise NotImplementedError(
-                            'Please specify how to combine spectra (add or average) if ignoring relative weights.')
                     combine_function = self.regions[self_index].__add__
 
                 # If the region exists in other, merge the regions from both sequences
@@ -2252,7 +2249,20 @@ class SequenceGroup:
             X-Data, Integrals and if requested, errors
         """
         if type(peaks) is list:
-            raise ValueError('Integrating a list of peaks is currently not supported!')
+            # if many regions are specified, I recursively collect them
+            individual_results = []
+            for peak in peaks:
+                individual_results.append(
+                            self.integrate_fitted_parameter(core_level,parameter, peak, return_err)
+                            )
+            X = individual_results[0][0] # They should be all the same, so just take the first one
+            integrals = np.sum([res[1] for res in individual_results],0)
+            if not return_err:
+                return X, integrals
+            else:
+                # Error propagation of the sum is a sum of the variances. Possible correlations are neglected!
+                errors = np.sqrt(np.sum([res[2]**2 for res in individual_results], axis = 0))
+                return X, integrals, errors
 
         # get the fit results
         fitres = self._export_fit_result_single_CL(core_level).reset_index()
