@@ -13,3 +13,10 @@ docs/*
 .DS_Store
 */.DS_Store
 */*/.DS_Store
+.sync_f48d219fc8c9.db
+.sync_f48d219fc8c9.db-shm
+.sync_f48d219fc8c9.db-wal
+poleval.egg-info/dependency_links.txt
+poleval.egg-info/requires.txt
+poleval.egg-info/SOURCES.txt
+poleval.egg-info/top_level.txt

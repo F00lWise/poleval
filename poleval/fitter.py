@@ -57,7 +57,7 @@ class PeakDefinition:
     peakname:str
     fittype:str
     parameters:dict
-    load_order:int
+    load_order_index:int
 
     default_parameters = {
                 'amplitude':    Parameter(value=0, fix=False, min=0, max=None, dependencetype='Independent', dependencebase=None),
@@ -67,7 +67,7 @@ class PeakDefinition:
                 'asymmetry':    Parameter(value=0, fix=False, min=0, max=2, dependencetype='Independent', dependencebase=None)
                 }
     
-    def __init__(self, peakname, fittype, parameters = None, load_order=None):
+    def __init__(self, peakname, fittype, parameters = None, load_order_index=None):
         
         peak_types = {
             "Gauss": ["amplitude", "center", "fwhm"],
@@ -97,7 +97,7 @@ class PeakDefinition:
         self.peakname=peakname
         self.fittype=fittype
         self.parameters=parameters
-        self.load_order=load_order
+        self.load_order_index=load_order_index
 
     def to_dict(self):
         return asdict(self)
@@ -185,13 +185,14 @@ class ParameterResult:
                         self.asymmetries_err[peak_id][i] = peak.get_fitting_errors('asymmetry')
                         
                 # Extract BG data
-                fittet_bg_types = list(reg.fitter_object._Bg.keys())
-                if fittet_bg_types[0] in reg.fitter_object.bg_types:
-                    for bg_type in fittet_bg_types:
-                        if not bg_type in self.backgrounds.keys():
-                            self.backgrounds[bg_type] = [None]*len(sequence_group.sequences)
-                        
-                        self.backgrounds[bg_type][i] = reg.fitter_object._Bg[bg_type]
+                if reg.fitter_object._Bg is not None:
+                    fittet_bg_types = list(reg.fitter_object._Bg.keys())
+                    if fittet_bg_types[0] in reg.fitter_object.bg_types:
+                        for bg_type in fittet_bg_types:
+                            if not bg_type in self.backgrounds.keys():
+                                self.backgrounds[bg_type] = [None]*len(sequence_group.sequences)
+                            
+                            self.backgrounds[bg_type][i] = reg.fitter_object._Bg[bg_type]
     def plot(self, **kwargs):
         self.config.plotter._plot_parameter_result(self, **kwargs)
                     
@@ -245,7 +246,8 @@ def save_to_directory(peak_list, directory, backgrounds = None, crop = None, ove
             continue
         with open(filename, 'w') as json_file:
             peak_dict = peak.to_dict()
-            peak_dict['load_order'] = i # It is relevant to preserve the order upon loading because dependent parameters can fail to initialize if their dependencies have not yet been loaded.
+            if peak_dict['load_order_index'] is None:
+                peak_dict['load_order_index'] = i # It is relevant to preserve the order upon loading because dependent parameters can fail to initialize if their dependencies have not yet been loaded.
             json.dump(peak_dict, json_file, indent=4)
         print(f"Saved '{peak.peakname}' to '{filename}'")
         
@@ -279,7 +281,7 @@ def load_from_directory(directory):
         bg_list (optional): List of background parameters. Only returned if background files are found.
     """
     peak_list = []
-    load_order = []
+    load_order_index = []
     bg_dict = {}
     all_files = os.listdir(directory)
     cropfile = 'crop.json'
@@ -291,13 +293,13 @@ def load_from_directory(directory):
             full_path = os.path.join(directory, filename)
             peak = PeakDefinition.load_from_json(full_path)
             peak_list.append(peak)
-            load_order.append(peak.load_order)
+            load_order_index.append(peak.load_order_index)
             print('Loaded', filename)
     
     # Somehow this only works reliably with an array
     peak_list_ordered = np.array(peak_list, dtype = PeakDefinition)
     for peak in peak_list:
-        peak_list_ordered[peak.load_order] = peak
+        peak_list_ordered[peak.load_order_index] = peak
     peak_list_ordered = list(peak_list_ordered) # but for consistency i go back to list
     
     for filename in bg_files:

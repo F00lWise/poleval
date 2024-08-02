@@ -7,9 +7,10 @@ import warnings
 import copy
 import ntpath
 import yaml
-#import poleval
+import poleval
 import poleval.fitter as polf
-from dataclasses import dataclass
+from dataclasses import dataclass, field, asdict
+from typing import List, Any
 import warnings
 import pandas as pd
 import scipy as sc
@@ -46,92 +47,52 @@ class ExperimentConfig:
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
     (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
     """
-    # attributes
-    additional_params = list[str]
-    basic_params = list[str]
-    T_calib_fit = None
-    QMS_files = dict[pd.Timestamp, QMS]
-    datadir_qms = None
-
-    # basic params - required to specify at creation:
-    datadir = None
-    prefix = None
-    photon_energy = None
-    normalize_by_sweeps = None
-    normalize_by_dwell_time = None
-    binding = None
-    meta_param = None
-    component_colors = None
-    # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
-    fit_info = {} 
-    
-
-    # Plotting related stuff
-    plotter = None
-    figure_width = None
-
-    # Timezone, set to fit P22 in Hamburg, Germany
-    timezone = "Europe/Berlin"
-
-    # run table stuff
-    rt_config = None
-    rt_config_base = {"Regions": "{:}", "Start": "{:}", "End": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
-    run_table: pd.DataFrame
-
-    def __eq__(self, other):
-        matching = True
-        for attr_name in self.basic_params:
-            matching = matching and self.__getattribute__(attr_name) == other.__getattribute__(attr_name)
-
-        for attr_name in self.additional_params:
-            matching = matching and self.__getattribute__(attr_name) == other.__getattribute__(attr_name)
-        return matching
-
-    # methods:
-    def add_fit_info(self, core_level_name, peaks, backgrounds = {}, crop=[None,None]):
-        assert type(peaks) is list
-        assert type(backgrounds) is dict
-        if core_level_name in self.fit_info.keys():
-            warnings.warn(f'Core level {core_level_name} is already listed - overwriting.')
-        info = RegionFitInfo(core_level_name, peaks=peaks, backgroudns=backgrounds, crop=crop)
-        self.fit_info[core_level_name]=info
-    
-
-    def _make_fit_set_to_surface(self, T_set, T_offs: float) -> float:
-        T_is = np.array(T_set) - np.array(T_offs)
-        return np.poly1d(np.polyfit(np.array(T_set), T_is, 3))
-    def _make_fit_surface_to_set(self, T_set, T_offs: float) -> float:
-        T_is = np.array(T_set) - np.array(T_offs)
-        return np.poly1d(np.polyfit(T_is, np.array(T_set), 3))
-    
-    def get_T_surface(self, T_set: float)-> float:
-        """Returns the surface temperature for a given setpoint temperature.
-        Uses the calibration data T_calib_setpoints and T_calib_measured_offsets to fit a polynomial.
-        Args:
-            T_set (_type_): Thermocouple setpoint temperature
-        Returns:
-            T_surface (_type_): Sample surface temperature
-        """
-        return self._fit_set_to_surface(T_set)
-    def get_T_set(self, T_surface):
-        """Returns the setpoint temperature for a given surface temperature.
-        Args:
-            T_surface (_type_): Sample surface temperature
-        Returns:
-            T_set (_type_): Thermocouple setpoint temperature
-        """
-        return self._fit_surface_to_set(T_surface)
 
     def __init__(self, config_dict, plotter = None) -> None:
+
+        ## Pre-initialize everything
+        
+        # attributes
+        self.additional_params = list[str]
+        self.basic_params = list[str]
+        self.T_calib_fit = None
+        self.QMS_files = dict[pd.Timestamp, QMS]
+        self.datadir_qms = None
+
+        # basic params - required to specify at creation:
+        self.datadir = None
+        self.prefix = None
+        self.photon_energy = None
+        self.normalize_by_sweeps = None
+        self.normalize_by_dwell_time = None
+        self.binding = None
+        self.meta_param = None
+        self.component_colors = [f'C{i}' for i in range(10)]
+        # This dictionary maps region ids to lmfit models, which ideally include parameter hints.
+        self.fit_info = {} 
+        
+
+        # Plotting related stuff
+        self.plotter = None
+        self.figure_width = None
+
+        # Timezone, set to fit P22 in Hamburg, Germany
+        self.timezone = "Europe/Berlin"
+
         self.basic_params = ['datadir',
-                             'prefix',
-                             'photon_energy',
-                             'normalize_by_sweeps',
-                             'normalize_by_dwell_time',
-                             'binding']
+                        'prefix',
+                        'photon_energy',
+                        'normalize_by_sweeps',
+                        'normalize_by_dwell_time',
+                        'binding']
+        
 
+        # run table stuff
+        self.rt_config = None
+        self.rt_config_base = {"Regions": "{:}", "Start": "{:}", "End": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
+        self.run_table: pd.DataFrame
 
-
+        
         # Load from config file option
         if type(config_dict) is str:
             with open(config_dict,'r') as config_file:
@@ -172,6 +133,51 @@ class ExperimentConfig:
         if self.rt_config is None:
             self.rt_config = self.rt_config_base
 
+    def __eq__(self, other):
+        matching = True
+        for attr_name in self.basic_params:
+            matching = matching and self.__getattribute__(attr_name) == other.__getattribute__(attr_name)
+
+        for attr_name in self.additional_params:
+            matching = matching and self.__getattribute__(attr_name) == other.__getattribute__(attr_name)
+        return matching
+
+    # methods:
+    def add_fit_info(self, core_level_name, peaks, backgrounds = {}, crop=[None,None]):
+        assert type(peaks) is list
+        assert type(backgrounds) is dict
+        if core_level_name in self.fit_info.keys():
+            warnings.warn(f'Core level {core_level_name} is already listed - overwriting.')
+        info = RegionFitInfo(core_level_name, peaks=peaks, backgrounds=backgrounds, crop=crop)
+        self.fit_info[core_level_name]=info
+    
+
+    def _make_fit_set_to_surface(self, T_set, T_offs: float) -> float:
+        T_is = np.array(T_set) - np.array(T_offs)
+        return np.poly1d(np.polyfit(np.array(T_set), T_is, 3))
+    def _make_fit_surface_to_set(self, T_set, T_offs: float) -> float:
+        T_is = np.array(T_set) - np.array(T_offs)
+        return np.poly1d(np.polyfit(T_is, np.array(T_set), 3))
+    
+    def get_T_surface(self, T_set: float)-> float:
+        """Returns the surface temperature for a given setpoint temperature.
+        Uses the calibration data T_calib_setpoints and T_calib_measured_offsets to fit a polynomial.
+        Args:
+            T_set (_type_): Thermocouple setpoint temperature
+        Returns:
+            T_surface (_type_): Sample surface temperature
+        """
+        return self._fit_set_to_surface(T_set)
+    def get_T_set(self, T_surface):
+        """Returns the setpoint temperature for a given surface temperature.
+        Args:
+            T_surface (_type_): Sample surface temperature
+        Returns:
+            T_set (_type_): Thermocouple setpoint temperature
+        """
+        return self._fit_surface_to_set(T_surface)
+
+
     def save_config_to_file(self,filename:str)-> None:
         """ Saves the basic and additional params defined in the config to a yaml file.
         Does not save any fitting information.
@@ -210,13 +216,15 @@ class ExperimentConfig:
             qms = self.load_qms(start, end)
             self.QMS_files[qms.qms_start] = qms
             return qms
-        except:
+        except Exception as E:
+            print(E)
             raise Exception("No fitting QMS found and not loadable")
     
     def load_qms(self, start, end) -> QMS:
         assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
         dir = self.datadir_qms
         files = list(os.walk(dir))[0][2] # files are orderd by name also in time
+        files = [file for file in files if file[:4] == 'TPD_']
         assert np.all([file[:4] == "TPD_" for file in files]), "Not all files in your RGA folder are TPD_ files."
         mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files] # list of last time written to file
         for i, t in enumerate(mtimes): # find the first file that stopped getting written after end
@@ -273,18 +281,22 @@ class ExperimentConfig:
 class RegionFitInfo:
     """ A simple dataclass to store fitting information for a region.
     """
-    name: str # Name of the core level and must be part of the regions _id
-    peaks: list # list of poleval.fitter.PeakDefinition    
-    backgroudns: list # list of backgrounds (as dictonaries)
-    crop: list # upper and lower bounds to crop to
-    result = None
+    name: str  # Name of the core level and must be part of the regions _id
+    peaks: List[Any]  # List of poleval.fitter.PeakDefinition
+    backgrounds: List[dict]  # List of backgrounds (as dictionaries)
+    crop: List[float]  # Upper and lower bounds to crop to
+    result: Any = field(default=None)  # Initialize with default value None
     
     def get_peaks(self):
         peakdicts = [peak.to_dict() for peak in self.peaks]
         return peakdicts
-    def get_bkgs(self):
-        return self.backgroudns
     
+    def get_bkgs(self):
+        return self.backgrounds
+
+    def to_dict(self):
+        return asdict(self)
+
 
 # This is an exact copy from specqp, but initiates the modified poleval.Region rather than the specqp.datahandler.Region
 def load_scienta_txt(filename, regions_number_line=1, first_region_number=1):
@@ -613,21 +625,21 @@ def load_specs_xy(filename: str, group_index=0):
 
 
 class Region(specqp.Region):
-    _relative_weight = 1  # Float, arbitrary factor that is used in averaging
-    #plotter = None # Should be accessed via the config object
-    config = None
-    fitter_object = None
+
     
-    # def __init__(self,energy, counts,
-    #              add_dimension_flag=False, add_dimension_data=None,
-    #              info=None, conditions=None, excitation_energy=None,
-    #              id_=None, fermi_flag=False, flags=None):
-    #     # TODO: This could at some point receive a customized Plotter object to be used for plotting.
-    #     super().__init__(energy, counts,
-    #              add_dimension_flag, add_dimension_data,
-    #              info, conditions, excitation_energy,
-    #              id, fermi_flag, flags)
-    #
+    def __init__(self,energy, counts,
+                 add_dimension_flag=False, add_dimension_data=None,
+                 info=None, conditions=None, excitation_energy=None,
+                 id_=None, fermi_flag=False, flags=None):
+        self.config = None
+        self.fitter_object = None
+        self._relative_weight = 1  # Float, arbitrary factor that is used in averaging
+
+        # TODO: This could at some point receive a customized Plotter object to be used for plotting.
+        super().__init__(energy, counts,
+                 add_dimension_flag, add_dimension_data,
+                 info, conditions, excitation_energy,
+                 id_, fermi_flag, flags)
 
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
@@ -640,7 +652,7 @@ class Region(specqp.Region):
 
     def plot_sweeps(self, *args, **kwargs):
         return self.config.plotter._plot_region_sweeps(self, *args, **kwargs)
-    def __add__(self, other):
+    def __add__(self, other, ignore_rel_weight=True):
         """
         Calls addition or averaging, depending on if the regions are normalized or not.
         :param other:
@@ -650,16 +662,16 @@ class Region(specqp.Region):
             raise Exception("The regions are incompatible (Acquisition conditions are different)")
 
         if self.get_flags('sweeps_normalized') and self.get_flags('dwell_time_normalized'):
-            result = self.average(other, ignore_rel_weight=False)
+            result = self.average(other, ignore_rel_weight=ignore_rel_weight)
         # Case only one is normalized
         elif self.get_flags('sweeps_normalized') ^ self.get_flags('dwell_time_normalized'):
-            result = self.addition(other, ignore_rel_weight=False)
+            result = self.addition(other, ignore_rel_weight=ignore_rel_weight)
         # Case neither normalized
         elif not (self.get_flags('sweeps_normalized') or self.get_flags('dwell_time_normalized')):
-            result = self.addition(other, ignore_rel_weight=False) 
+            result = self.addition(other, ignore_rel_weight=ignore_rel_weight) 
         return result
 
-    def addition(self, other, ignore_rel_weight=False):
+    def addition(self, other, ignore_rel_weight=True):
         """
         Implements a naive additon of the two final columns. Figure out normalization yourself!
         :param other:
@@ -668,7 +680,7 @@ class Region(specqp.Region):
         """
         return Region.do_math(self, other, math='addition', y_data='final', ignore_rel_weight=ignore_rel_weight)
 
-    def average(self, other, ignore_rel_weight=False):
+    def average(self, other, ignore_rel_weight=True):
         """
         implements an averaging between two regions. This makes sense for data that are normalized to counts-per-second.
         :param other:
@@ -677,7 +689,7 @@ class Region(specqp.Region):
         """
         return Region.do_math(self, other, math='average', y_data='final', ignore_rel_weight=ignore_rel_weight)
 
-    def do_math(first, second, math, y_data='final', truncate='True', ignore_rel_weight=False):
+    def do_math(first, second, math, y_data='final', truncate='True', ignore_rel_weight=True):
         """
         Takes two regions and combines them in a single region adding up or subtracting sweeps and results.
         The method checks for regions' energy spans and truncates to the overlapping interval if truncate=True. Skips
@@ -687,7 +699,7 @@ class Region(specqp.Region):
         :param y_data: Which column of the region dataframe to use for doing math
         :param truncate: if regions of different length are combined and truncate == True, the method
         is applied only in the overlapping region and returns truncated regions as the result
-        :param ignore_rel_weight: If set to true, the relative weight of both regions is considered equal.
+        :param ignore_rel_weight: If set to true, the relative weight of both regions is considered equal. This can be used to account for a known difference in count rate,
         :return:
         """
 
@@ -1052,6 +1064,8 @@ class Region(specqp.Region):
             plt.sca(axes)
             
         if component_colors is None:
+            if self.config.component_colors is None:
+                raise ValueError('Please provide component colors either in the config or directly as an argument!')
             component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
@@ -1133,7 +1147,7 @@ class Sequence:
         Initializes a Sequence instance.
     - _correct_filename(datadir, file_to_load, prefix: str) -> str:
         Allows to give the filename either as integer, or as a string with or without .txt in the end.
-    - __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
+    - __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True):
         Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
     - plot(self, *args, **kwargs):
         Plots the sequence using the plotter defined in the configuration.
@@ -1155,6 +1169,7 @@ class Sequence:
     region_names: list[str]
     core_levels: list[str]
     number_of_sweeps: int
+    sweep_times: pd.date_range
     start: pd.Timestamp
     end: pd.Timestamp
 
@@ -1253,7 +1268,8 @@ class Sequence:
         if not len(set(sweep_numbers)) == 1:
             warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
         self.number_of_sweeps = sweep_numbers[0]
-        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps)
+        if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps+1, inclusive='left')
+        else: self.sweep_times = None
 
     def get_meta(self, df_index=None):
         if df_index is None:
@@ -1303,7 +1319,7 @@ class Sequence:
             raise ValueError(
                 f'Cannot generate a valid filename from given s{type(file_to_load)} value ' + str(file_to_load))
 
-    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=False):
+    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True):
         """
         Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
 
@@ -1573,7 +1589,12 @@ class Sequence:
             
         if name is None:
             name = self.name + f'_sweeps{sweep_indices}'
-        return Sequence(self.config, new_region_list, name = name)
+        new_seq = Sequence(self.config, new_region_list, name = name)
+        new_seq.sweep_times = self.sweep_times[sweep_indices]
+        new_seq.start = self.sweep_times[0]
+        new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
+        return new_seq
+
     
     def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
@@ -1628,7 +1649,7 @@ class Sequence:
                 sweeps_per_bin = sweeps//bins
                 
             # Define bin edges
-            binedges = list(np.arange(0,sweeps,sweeps_per_bin))
+            binedges = list(np.arange(0,sweeps+1,sweeps_per_bin))
             if binedges[-1]< sweeps-1:
                 if include_all_events:
                     binedges.append(sweeps - 1) # include last scan
@@ -1641,6 +1662,10 @@ class Sequence:
             assert binedges[-1] < sweeps, f'There are only f{sweeps} sweeps in this sequence. You tried accessing sweep #{binedges[-1]}.'
         else:
             raise TypeError(f'Cannot make sense of the bins argument: {bins}')
+
+        if sweeps == 1:
+            warnings.warn('You tried to binn a sequence with only one sweep. Returning the sequence unmodified in a new SG.')
+            return SequenceGroup(self.config, [self,])
 
         if names is not None:
             assert len(names) == len(binedges)-1
@@ -1671,7 +1696,11 @@ class Sequence:
                             raise ValueError('Meta params are neither specified nor found in the config.')
                     assert isinstance(meta_param, MetaParameters)
                     qms = self.config.find_qms(self.start, self.end)
-                    t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    if i_stop < sweeps:
+                        t_start, t_stop = self.sweep_times[i_start],  self.sweep_times[i_stop]
+                    else:
+                        # The last sweep ends with the sequence
+                        t_start, t_stop = self.sweep_times[i_start],  self.end
                     val = qms.avg_time(col=meta_param.meta, seq_start=t_start, seq_end=t_stop)
                     newsname = f'{val:.{meta_param.precision}f}{meta_param.unit}'
                 else: 
@@ -1753,6 +1782,18 @@ class Sequence:
         end = get_mtime(filename ,tz) # loads in UTC and converts to local time
 
         return start, end
+    
+    def rename_regions(self, current_name, new_name):
+        """
+        Renames the regions from current_name to new_name
+        """
+        assert current_name in self.region_names
+
+        reg = self.get_region(current_name)
+
+        reg._id = reg._id.split(' : ')[0]+' : '+ new_name
+        self.region_names[self.region_names.index(current_name)] = new_name
+        return self
 
 
 class SequenceAuger(Sequence):
@@ -1922,13 +1963,19 @@ class SequenceGroup:
         -------
         new SequenceGroup
         """
-        assert other.isinstance(SequenceGroup), 'Other must be a SequenceGroup'
+        assert isinstance(other, SequenceGroup), 'Other must be a SequenceGroup'
         if name is None:
             name = self.name + '+' + other.name
-        return SequenceGroup(self.Config, [*self.sequences, *other.sequences])
+        return SequenceGroup(self.config, [*self.sequences, *other.sequences])
     
+    def __add__(self, other):
+        """
+            Merge with another SG.
+        """
+        return self.merge_groups(other)
+                        
     def combine_regions(self, name=None, enforce_correspondence=True, combine_by='auto',
-                        ignore_rel_weight=False) -> Sequence:
+                        ignore_rel_weight=True) -> Sequence:
         """
         Adds all sequences in the group together.
         This only works if all the Regions correspond.
@@ -2356,6 +2403,41 @@ class SequenceGroup:
             plt.legend(loc='upper right')
 
         return axes
+    
+    def plot_map(self, axes=None, colormap=None, **kwargs):
+        """
+        Plot a 2d diagram for the given core level.
+
+        Returns:
+            matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+        """
+        n_core_levels = len(self.core_levels)
+        if axes is None:
+            fig, axes = plt.subplots(1, n_core_levels, figsize=(5*n_core_levels, 5), sharey=True)
+        else:
+             plt.sca(axes)
+
+        
+        N = len(self.sequences)
+        sweep_list = range(N)
+        for core_level,ax  in zip(self.core_levels, axes):
+            for i, seq in enumerate(self.sequences):
+                region = seq.get_region(core_level)
+                if i == 0:
+                     data = np.zeros((region.get_data('energy').shape[0], N))
+                data[:, i] = region.get_data('final')
+                ax.set_ylabel('Sweep number')
+                ax.set_xlabel('Energy (eV)')
+            ax.set_yticks(ticks=sweep_list, labels=self.sequence_names) 
+            
+            # Plot the sweeps
+            ax.pcolormesh(region.get_data('energy'), sweep_list, data.T, cmap=colormap, **kwargs)
+            plt.suptitle(f'Sweeps of {self.name}')
+        for ax in axes:
+            ax.invert_xaxis()
+        plt.tight_layout()
+        return axes
+
         
 class Plotter:
     """

@@ -55,6 +55,7 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 
 ## Known Issues
 - [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
+- [ ] region.get_area normalizes by dwell time which can be unexpected behavior!
 
 # Authors and acknowledgment
 The underlying specqp package was written by Mikhail Shipilin and further maintained and developed by Patrick Lömker.
