@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from line_profiler import profile
+# from line_profiler import profile
 class QMS:
     df: pd.DataFrame
     tz: str
@@ -20,7 +20,7 @@ class QMS:
         self.qms_start = self.df.index[0]
         self.qms_end = self.df.index[-1]
 
-    @profile
+    # @profile
     def avg_time(self, col, seq_start, seq_end) -> np.ndarray:
         assert col in self.df.columns, "You're requesting a column that does not exist"
         assert seq_start >= self.qms_start and seq_end <= self.qms_end, "Assert time window not in qms file." 
