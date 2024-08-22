@@ -2177,18 +2177,18 @@ class SequenceGroup:
                 if peak.get_peak_type() == 'Doniach-Sunjic2':
                     asymmetry, asymmetry_err = peak.get_parameters('asymmetry'), peak.get_fitting_errors('asymmetry')
 
-                df.loc[cpeak_name, sequence_name]['areas'] = area
-                df.loc[cpeak_name, sequence_name]['areas_err'] = area_err
-                df.loc[cpeak_name, sequence_name]['amplitudes'] = amplitude
-                df.loc[cpeak_name, sequence_name]['amplitudes_err'] = amplitude_err
-                df.loc[cpeak_name, sequence_name]['centers'] = center
-                df.loc[cpeak_name, sequence_name]['centers_err'] = center_err
-                df.loc[cpeak_name, sequence_name]['g_fwhms'] = g_fwhm
-                df.loc[cpeak_name, sequence_name]['g_fwhms_err'] = g_fwhm_err
-                df.loc[cpeak_name, sequence_name]['l_fwhms'] = l_fwhm
-                df.loc[cpeak_name, sequence_name]['l_fwhms_err'] = l_fwhm_err
-                df.loc[cpeak_name, sequence_name]['asymmetries'] = asymmetry
-                df.loc[cpeak_name, sequence_name]['asymmetries_err'] = asymmetry_err
+                df.loc[(cpeak_name, sequence_name),'areas'] = area
+                df.loc[(cpeak_name, sequence_name),'areas_err'] = area_err
+                df.loc[(cpeak_name, sequence_name),'amplitudes'] = amplitude
+                df.loc[(cpeak_name, sequence_name),'amplitudes_err'] = amplitude_err
+                df.loc[(cpeak_name, sequence_name),'centers'] = center
+                df.loc[(cpeak_name, sequence_name),'centers_err'] = center_err
+                df.loc[(cpeak_name, sequence_name),'g_fwhms'] = g_fwhm
+                df.loc[(cpeak_name, sequence_name),'g_fwhms_err'] = g_fwhm_err
+                df.loc[(cpeak_name, sequence_name),'l_fwhms'] = l_fwhm
+                df.loc[(cpeak_name, sequence_name),'l_fwhms_err'] = l_fwhm_err
+                df.loc[(cpeak_name, sequence_name),'asymmetries'] = asymmetry
+                df.loc[(cpeak_name, sequence_name),'asymmetries_err'] = asymmetry_err
                 
             return df
         
