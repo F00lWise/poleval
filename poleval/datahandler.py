@@ -9,6 +9,7 @@ import ntpath
 import yaml
 import poleval
 import poleval.fitter as polf
+import poleval.overlayer_thickness as polover
 from dataclasses import dataclass, field, asdict
 from typing import List, Any
 import warnings
@@ -2180,18 +2181,18 @@ class SequenceGroup:
                 if peak.get_peak_type() == 'Doniach-Sunjic2':
                     asymmetry, asymmetry_err = peak.get_parameters('asymmetry'), peak.get_fitting_errors('asymmetry')
 
-                df.loc[cpeak_name, sequence_name]['areas'] = area
-                df.loc[cpeak_name, sequence_name]['areas_err'] = area_err
-                df.loc[cpeak_name, sequence_name]['amplitudes'] = amplitude
-                df.loc[cpeak_name, sequence_name]['amplitudes_err'] = amplitude_err
-                df.loc[cpeak_name, sequence_name]['centers'] = center
-                df.loc[cpeak_name, sequence_name]['centers_err'] = center_err
-                df.loc[cpeak_name, sequence_name]['g_fwhms'] = g_fwhm
-                df.loc[cpeak_name, sequence_name]['g_fwhms_err'] = g_fwhm_err
-                df.loc[cpeak_name, sequence_name]['l_fwhms'] = l_fwhm
-                df.loc[cpeak_name, sequence_name]['l_fwhms_err'] = l_fwhm_err
-                df.loc[cpeak_name, sequence_name]['asymmetries'] = asymmetry
-                df.loc[cpeak_name, sequence_name]['asymmetries_err'] = asymmetry_err
+                df.loc[(cpeak_name, sequence_name),'areas'] = area
+                df.loc[(cpeak_name, sequence_name),'areas_err'] = area_err
+                df.loc[(cpeak_name, sequence_name),'amplitudes'] = amplitude
+                df.loc[(cpeak_name, sequence_name),'amplitudes_err'] = amplitude_err
+                df.loc[(cpeak_name, sequence_name),'centers'] = center
+                df.loc[(cpeak_name, sequence_name),'centers_err'] = center_err
+                df.loc[(cpeak_name, sequence_name),'g_fwhms'] = g_fwhm
+                df.loc[(cpeak_name, sequence_name),'g_fwhms_err'] = g_fwhm_err
+                df.loc[(cpeak_name, sequence_name),'l_fwhms'] = l_fwhm
+                df.loc[(cpeak_name, sequence_name),'l_fwhms_err'] = l_fwhm_err
+                df.loc[(cpeak_name, sequence_name),'asymmetries'] = asymmetry
+                df.loc[(cpeak_name, sequence_name),'asymmetries_err'] = asymmetry_err
                 
             return df
         
@@ -2407,7 +2408,6 @@ class SequenceGroup:
         def add(x, y, offset):
             return y + offset
 
-
         N = len(self.sequences)
         for i, seq in enumerate(self.sequences):
             region = seq.get_region(core_level)
@@ -2429,7 +2429,19 @@ class SequenceGroup:
             plt.legend(loc='upper right')
 
         return axes
-    
+
+    def calc_overlayer_thickness(self, core_level_adsorbate : polover.CoreLevel, core_level_substrate: polover.CoreLevel, normalized, verbose = False):
+        total_adsorbate = self.integrate_fitted_parameter(core_level_adsorbate.element + core_level_adsorbate.level)
+        total_substrate = self.integrate_fitted_parameter(core_level_substrate.element + core_level_substrate.level)
+        assert np.all(total_adsorbate[0] == total_substrate[0]), 'Sequence names do not match'
+        sequence_names = total_adsorbate[0]
+        
+        thicknesses = np.zeros(len(total_adsorbate[0]))
+        for i, (ad, sub) in enumerate(zip(total_adsorbate[1], total_substrate[1])):
+            thicknesses[i] = polover.find_thickness(ad, core_level_adsorbate, sub, core_level_substrate, normalized=normalized)
+            if verbose: print(f'Thickness of adsorbate on {ad} is {thickness:.2f} Å')
+        return sequence_names, thicknesses
+
     def plot_map(self, axes=None, colormap=None, **kwargs):
         """
         Plot a 2d diagram for the given core level.

@@ -111,26 +111,66 @@ class CoreLevel:
             return CoreLevel(element=element, level=level, spin=spin, binding_energy=binding_energy, \
                              photon_energy=photon_energy, material=material, number_density=number_density)
 
-def simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose=False):
+def simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = False, verbose=False):
+    """
+    Calculates the thickness of an adsorbate layer on a substrate based on the signal of an adsorbate core level and a bulk core level.
+    Uses the simplified closed-form expression
+
+    Parameters
+    ----------
+    signal_a : float, Magnitude of adsorbate signal
+    core_level_a : CoreLevel, Core level Object of the adsorbate
+    signal_b : float, Magnitude of bulk signal
+    core_level_b : CoreLevel, Core level Object of the bulk
+    normalized : bool, Set to True if the data you are using is already normalized by the PI cross section
+    verbose : bool, Print intermediate results or not
+    
+    Returns
+    -------
+    float, Thickness of the adsorbate layer in Å
+    """
     probe_depth_a = core_level_a.material.get_probe_depth(core_level_a.imfp)
     probe_depth_b = core_level_b.material.get_probe_depth(core_level_b.imfp)
     if verbose:
         print(f'Effective probe depth through adsorbate {core_level_a.material._name_}: {probe_depth_a} Å')
         print(f'Effective probe depth through bulk {core_level_b.material._name_}: {probe_depth_b} Å')
-    ratio = (signal_a * probe_depth_b * core_level_b.number_density * core_level_b.PI_cross_section) /\
-            (signal_b * probe_depth_a * core_level_a.number_density * core_level_a.PI_cross_section)
+    cs_a = core_level_a.PI_cross_section if not normalized else 1
+    cs_b = core_level_b.PI_cross_section if not normalized else 1
+    ratio = (signal_a * probe_depth_b * core_level_b.number_density * cs_b) /\
+            (signal_b * probe_depth_a * core_level_a.number_density * cs_a)
     return probe_depth_a * np.log(ratio + 1)
 
-def simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c):
+
+def simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized = False):
+    """
+    Similar to simplified_adsorbate_thickness, but for two bulk core levels.
+    
+    Parameters
+    ----------
+    signal_a : float, Magnitude of adsorbate signal
+    core_level_a : CoreLevel, Core level Object of the adsorbate
+    signal_b : float, Magnitude of bulk signal
+    core_level_b : CoreLevel, Core level Object of the first bulk
+    signal_c : float, Magnitude of bulk signal
+    core_level_c : CoreLevel, Core level Object of the second bulk
+    normalized : bool, Set to True if the data you are using is already normalized by the PI cross section
+    """
     probe_depth_a = core_level_a.material.get_probe_depth(core_level_a.imfp)
     probe_depth_b = core_level_b.material.get_probe_depth(core_level_b.imfp)
     probe_depth_c = core_level_c.material.get_probe_depth(core_level_c.imfp)
-    ratio = (signal_a / (signal_b + signal_c)) * ((probe_depth_b * core_level_b.number_density * core_level_b.PI_cross_section) + \
-                                                  (probe_depth_c * core_level_c.number_density * core_level_c.PI_cross_section)) / \
-                                                  (probe_depth_a * core_level_a.number_density * core_level_a.PI_cross_section)
+    cs_a = core_level_a.PI_cross_section if not normalized else 1
+    cs_b = core_level_b.PI_cross_section if not normalized else 1
+    cs_c = core_level_c.PI_cross_section if not normalized else 1
+    ratio = (signal_a / (signal_b + signal_c)) * ((probe_depth_b * core_level_b.number_density * cs_b) + \
+                                                  (probe_depth_c * core_level_c.number_density * cs_c)) / \
+                                                  (probe_depth_a * core_level_a.number_density * cs_a)
     return probe_depth_a * np.log(ratio + 1)
 
-def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, verbose=False):
+def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, normalized=False, verbose=False):
+    """
+    Equation to solve for the thickness of an adsorbate layer on a substrate.
+    This is the equation that is solved by the find_thickness function when not using the simplified closed expression
+    """
     lambda_a_A = core_level_a.material.get_probe_depth(core_level_a.imfp)
     lambda_b_B = core_level_b.material.get_probe_depth(core_level_b.imfp)
     outgoing_imfp = core_level_a.material.get_imfp(kinetic_energy=core_level_b.kinetic_energy)
@@ -140,38 +180,63 @@ def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, ve
         print(f'Effective probe depth of {core_level_b._name_} through {core_level_b.material._name_}: {lambda_b_B}' )
         print(f'Effective probe depth of {core_level_b._name_} through {core_level_a.material._name_}: {lambda_a_B}' )
 
+    cs_a = core_level_a.PI_cross_section if not normalized else 1
+    cs_b = core_level_b.PI_cross_section if not normalized else 1
+    
     adsorbate_signal_calculation =  core_level_a.number_density *\
-                                    core_level_a.PI_cross_section * \
+                                    cs_a * \
                                     lambda_a_A *\
                                     (1 - np.exp((-1) * thickness / lambda_a_A))
-    bulk_signal_calculation = core_level_b.number_density * core_level_b.PI_cross_section * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
+    bulk_signal_calculation = core_level_b.number_density * cs_b * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
     return (adsorbate_signal_calculation / bulk_signal_calculation) - (signal_a / signal_b)
 
-def find_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = True, all_verbose=False) -> float:
-    estimate = simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, verbose = all_verbose)
+def find_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = False, verbose = False, all_verbose=False) -> float:
+    """
+    Calculates the thickness of an adsorbate layer on a substrate based on the signal of an adsorbate core level and a bulk core level.
+    Uses the ratio_equation to solve for the thickness.
+    
+    Parameters
+    ----------
+    signal_a : float, Magnitude of adsorbate signal
+    core_level_a : CoreLevel, Core level Object of the adsorbate
+    signal_b : float, Magnitude of bulk signal
+    core_level_b : CoreLevel, Core level Object of the bulk
+    normalized : bool, Set to True if the data you are using is already normalized by the PI cross section
+    verbose : bool, Print intermediate results or not
+    all_verbose : bool, Print intermediate results even more
+
+    Returns
+    -------
+    float, Thickness of the adsorbate
+    """
+    estimate = simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized, verbose = all_verbose)
     if verbose:
         print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (based on {core_level_b.element} signal): {estimate} Å')
-    thickness = sc.optimize.fsolve(ratio_equation, estimate, args=(signal_a, core_level_a, signal_b, core_level_b))[0]
+    thickness = sc.optimize.fsolve(ratio_equation, estimate, args=(signal_a, core_level_a, signal_b, core_level_b, normalized, all_verbose))[0]
     return thickness
 
-def ratio_equation_double_substrate(thickness, signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c):
+def ratio_equation_double_substrate(thickness, signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized=False):
     lambda_a_A = core_level_a.material.get_probe_depth(core_level_a.imfp)
     lambda_b_B = core_level_b.material.get_probe_depth(core_level_b.imfp)
     lambda_c_C = core_level_c.material.get_probe_depth(core_level_c.imfp)
     lambda_a_B = core_level_c.material.get_probe_depth(core_level_a.material.get_imfp(kinetic_energy=core_level_b.kinetic_energy), core_level_a.material.xray_penetration_depth)
     lambda_a_C = core_level_a.material.get_probe_depth(core_level_a.material.get_imfp(kinetic_energy=core_level_c.kinetic_energy), core_level_a.material.xray_penetration_depth)
+    cs_a = core_level_a.PI_cross_section if not normalized else 1
+    cs_b = core_level_b.PI_cross_section if not normalized else 1
+    cs_c = core_level_c.PI_cross_section if not normalized else 1
+    
     adsorbate_signal_calculation =  core_level_a.number_density *\
-                                    core_level_a.PI_cross_section * \
+                                    cs_a * \
                                     lambda_a_A*\
                                     (1-np.exp((-1)*thickness/ lambda_a_A))
                                     
-    bulk_signal_calculation = core_level_b.number_density * core_level_b.PI_cross_section * lambda_b_B * np.exp((-1)*thickness/ lambda_a_B) +\
-                             core_level_c.number_density * core_level_c.PI_cross_section * lambda_c_C * np.exp((-1)*thickness/ lambda_a_C)
+    bulk_signal_calculation = core_level_b.number_density * cs_b * lambda_b_B * np.exp((-1)*thickness/ lambda_a_B) +\
+                             core_level_c.number_density * cs_c * lambda_c_C * np.exp((-1)*thickness/ lambda_a_C)
     return (adsorbate_signal_calculation/bulk_signal_calculation) - (signal_a/(signal_b+signal_c))
 
-def find_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, verbose = True):
-    estimate = simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c)
+def find_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized=False, verbose = True):
+    estimate = simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized=normalized)
     if verbose:
         print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (Based on two signals): {estimate} Å')
-    thickness = sc.optimize.fsolve(ratio_equation_double_substrate, estimate, args=(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c))[0]
+    thickness = sc.optimize.fsolve(ratio_equation_double_substrate, estimate, args=(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized))[0]
     return thickness
