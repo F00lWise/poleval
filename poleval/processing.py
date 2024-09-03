@@ -83,11 +83,11 @@ def normalize_by_max(x,y):
 @mod_region
 def subtract_min(x,y, average_over=5):
     """Subtract the average of the <endpoint_widths> minimum values of the data from the data."""
-    average_of_lowest = np.mean(np.partition(y,average_over))
+    average_of_lowest = np.mean(np.sort(y)[:average_over])
     return y - average_of_lowest
 
 @mod_region
-def subtract_tail(x,y, average_over=5):
+def subtract_foot(x,y, average_over=5):
     """Subtract the average of the last <endpoint_widths>  values from the spectrum."""
     return y - np.mean(y[-average_over:])
 
