@@ -190,7 +190,7 @@ def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, no
     bulk_signal_calculation = core_level_b.number_density * cs_b * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
     return (adsorbate_signal_calculation / bulk_signal_calculation) - (signal_a / signal_b)
 
-def find_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = False, verbose = True, all_verbose=False) -> float:
+def find_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = False, verbose = False, all_verbose=False) -> float:
     """
     Calculates the thickness of an adsorbate layer on a substrate based on the signal of an adsorbate core level and a bulk core level.
     Uses the ratio_equation to solve for the thickness.
