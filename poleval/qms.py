@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import warnings
 # from line_profiler import profile
 class QMS:
     df: pd.DataFrame
@@ -11,9 +12,12 @@ class QMS:
         self.tz = tz
         header_offset = 5
         df = pd.read_csv(filename, sep="\t\t|\t", header=header_offset, engine='python')
-        df.Timestamp = pd.to_datetime(df.Timestamp, format="%Y-%m-%d %H:%M:%S").astype('datetime64[s]')
+        df.Timestamp = pd.to_datetime(df.Timestamp, format="%Y-%m-%d %H:%M:%S").astype('datetime64[ms]')
         if "time_ms  " in df.columns:
-            df.rename(columns={"time_ms  ": "time_ms"}) ## somebody had fun setting time_ms with two extra spaces... lets get rid of that
+            df = df.rename(columns={"time_ms  ": "time_ms"}) ## somebody had fun setting time_ms with two extra spaces... lets get rid of that
+        if len(df) > len(set(df.Timestamp)):
+            warnings.warn("QMS Time stamps not unique, interpolating")
+            df.Timestamp = pd.date_range(df.Timestamp.iloc[0], df.Timestamp.iloc[-1], periods=len(df), unit="ms")
         df = df.set_index(pd.to_datetime(df.Timestamp))
         df = df.tz_localize(tz)
         self.df = df
