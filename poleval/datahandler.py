@@ -1574,7 +1574,10 @@ class Sequence:
     
     def subtract_minimum(self, average_over=None):
         '''subtracts  the minimum from all regions in the sequence, averaging over a number of points'''
-        self.apply_to_all(poleval.processing.subtract_min, average_over)
+        if average_over is None:
+            self.apply_to_all(poleval.processing.subtract_min)
+        else:
+            self.apply_to_all(poleval.processing.subtract_min, average_over)
         return self
         
     def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
