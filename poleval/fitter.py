@@ -168,7 +168,7 @@ class ParameterResult:
                     self.centers_err[peak_id][i] = peak.get_fitting_errors('center')
                     self.areas[peak_id][i] = peak.get_peak_area()
                     
-                    self.areas_err[peak_id][i] = None if (peak.get_fitting_errors('amplitude') is None) else peak.get_peak_area()*peak.get_fitting_errors('amplitude')/peak.get_parameters('amplitude')
+                    self.areas_err[peak_id][i] = None if (peak.get_fitting_errors('amplitude') is None) else peak.get_peak_area()*peak.get_fitting_errors('amplitude')/peak.get_parameters('amplitude') # TODO errror propagation of width?
                     if peak.get_peak_type() == 'Gauss':
                         self.g_fwhms[peak_id][i] = peak.get_parameters('fwhm')
                         self.g_fwhms_err[peak_id][i] = peak.get_fitting_errors('fwhm')

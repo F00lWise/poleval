@@ -48,7 +48,7 @@ class ExperimentConfig:
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
     (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
     """
-
+    datadir_unset_warned = False
     def __init__(self, config_dict, plotter = None) -> None:
 
         ## Pre-initialize everything
@@ -222,7 +222,12 @@ class ExperimentConfig:
             raise Exception("No fitting QMS found and not loadable")
     
     def load_qms(self, start, end) -> QMS:
-        assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
+        if self.datadir_unset_warned == False:
+            if self.datadir_qms is None: self.datadir_unset_warned = True
+            assert self.datadir_qms is not None, "datadir_qms is unset, cannot load QMS files"
+        else:
+            return Exception("There is no fitting QMS file")
+
         dir = self.datadir_qms
         files = list(os.walk(dir))[0][2] # files are orderd by name also in time
         files = [file for file in files if file[:4] == 'TPD_']
@@ -1252,7 +1257,7 @@ class Sequence:
                     region.normalize_by_dwell_time()
                     region.make_final_column("dwellNormalized", overwrite=True)
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
-            if update_rt:
+            if update_rt and self.config.datadir_unset_warned == False:
                 rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
                 try:
                     self.config.update_run_table(rt_name, self)
@@ -2015,7 +2020,7 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
-    def subtract_minimum(self, average_over=None):
+    def subtract_minimum(self, average_over=5):
         '''invokes subtract_minimum over all sequences'''
         for seq in self.sequences:
             seq.subtract_minimum(average_over)
@@ -2362,7 +2367,82 @@ class SequenceGroup:
                 plt.plot(x, results[i].best_fit+i*offset, 'r-', label='fit')
         
         return np.array(centers), results
+
+    def get_fermilevel(self, core_level, en_limits = None, plot= False, ax=None):
+        """
+        Fit a Fermi-Dirac Step function to the Fermi-Leveland return the fitted parameters for each sequence.
+        Warning: Same X scales of all Sequences is required for this to work.
+
+        Parameters
+        ----------
+        core_level : str
+            Specify the name of the fermi-level 'core level'
+        en_limits : list or array_like
+            The energy limits [start, end] between which to fit the Peak.
+        plot : bool, optional
+            If True, plots the data and the fitted curves for each sequence. Default is False.
+        ax: axes object from matplotlib, otherwise, plots into plt.gca()
+
+        Returns
+        -------
+        centers : np.array(float)
+            The centers (means) of the step function for each sequence.
+        widths : np.array(float)
+            The fwhm (widths) of the step function for each sequence.
+        results : list of lmfit.model.ModelResult
+            The results of the fit for each sequence, which include the best-fit parameters and statistics.
+
+        Raises
+        ------
+        ValueError
+            If less than 3 data points are found within the specified energy limits.
+
+        Example
+        -------
+        >>> centers, sigmas, results = MySequenceGroup.get_fermilevel('Ef', [2, -2], plot=True
+        """
+        def fermi(x, Ef, width, top, bottom):
+            '''fermi function centered at Ef, with fwhm width and top to bottom extent'''
+            arg = (x - Ef) * np.sqrt(2) / width
+            res = 0.5 * sc.special.erf(arg) + 0.5
+            res *= top - bottom
+            res += bottom
+            return res
         
+        # Extract x and y values for all regions of the core-level in the sequence group
+        x = self.sequences[0].get_region(core_level).get_data('energy')
+        en_limits = np.sort(en_limits)
+        indices = (x>en_limits[0])&(x<en_limits[1])
+        if np.sum(indices)<3:
+            raise ValueError(f'Less than 3 points in energy do not make a fit: f{x[indices]}')
+        x=x[indices]
+        y = [seq.get_region(core_level).get_data('final')[indices] for seq in self.sequences]
+        
+        model = lmfit.model.Model(fermi)
+        
+        params = lmfit.Parameters()
+        params.add(name="top", value=np.max(y[0]))
+        params.add(name="Ef", value=np.mean(en_limits))
+        params.add(name="offset", value=np.max(y[0])-np.min(y[0]), min=0)
+        params.add(name="bottom", expr="top-offset")
+        params.add(name="width", value=0.3)
+
+        results = [model.fit(y[i], params, x=x) for i in range(len(self.sequences))]
+        Efs = [result.params['Ef'].value for result in results]
+        widths = [result.params['width'].value for result in results]
+
+        if plot:
+            if ax is None: 
+                ax = plt.gca() 
+            else:
+                ax = ax
+            offset = 0.5 *np.max(y[0])
+            for i in range(len(self.sequences)):
+                ax.plot(x,y[i]+i*offset,'.')
+                ax.plot(x, results[i].best_fit+i*offset, 'r-', label='fit')
+        
+        return np.array(Efs), np.array(widths), results
+
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, 
                        textlabel_shift=0.3, textlabel_offset = 0, show_textlabel = True,
@@ -2667,8 +2747,8 @@ class Plotter:
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
                                           legend_features=legend_features, color=color,
                                           **kwargs)
-        for ax in axes:
-            ax.legend(fontsize=legend_fontsize)
+        for i in range(L):
+            axes[i].legend(fontsize=legend_fontsize)
         return axes
 
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 

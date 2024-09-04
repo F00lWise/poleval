@@ -11,7 +11,15 @@ class QMS:
     def __init__(self, filename, tz) -> None:
         self.tz = tz
         header_offset = 5
-        df = pd.read_csv(filename, sep="\t\t|\t", header=header_offset, engine='python')
+        # some files have massN\t\t structure, read them with the slow python routine, all others only have single tab delimiters and can be read easily
+        with open(filename) as f:
+            [f.readline() for i in range(5)] # read 5 lines
+            DOUBLE_TAB = False
+            if "\t\t" in f.readline(): DOUBLE_TAB = True # double tabs would be only in line 6
+        if DOUBLE_TAB:
+            df = pd.read_csv(filename, sep="\t\t|\t", header=header_offset, engine='python')
+        else:
+            df = pd.read_csv(filename, sep="\t", header=header_offset)
         df.Timestamp = pd.to_datetime(df.Timestamp, format="%Y-%m-%d %H:%M:%S").astype('datetime64[ms]')
         if "time_ms  " in df.columns:
             df = df.rename(columns={"time_ms  ": "time_ms"}) ## somebody had fun setting time_ms with two extra spaces... lets get rid of that
