@@ -1573,12 +1573,9 @@ class Sequence:
         self.apply_to_all(poleval.processing.normalize_by_constant,normto)
         return self
     
-    def subtract_minimum(self, average_over=None):
+    def subtract_minimum(self, average_over=5):
         '''subtracts  the minimum from all regions in the sequence, averaging over a number of points'''
-        if average_over is None:
-            self.apply_to_all(poleval.processing.subtract_min)
-        else:
-            self.apply_to_all(poleval.processing.subtract_min, average_over)
+        self.apply_to_all(poleval.processing.subtract_min, average_over)
         return self
         
     def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
@@ -2022,7 +2019,6 @@ class SequenceGroup:
         '''invokes subtract_minimum over all sequences'''
         for seq in self.sequences:
             seq.subtract_minimum(average_over)
-        return self
 
     def get_lineout_trend(self, core_level, center_energies, delta_E = 0.5):
         """Returns an integral of the spectrum over center_energies +- delta_E/2
