@@ -1450,10 +1450,20 @@ class Sequence:
         :param fun:
         :param args:
         :param kwargs:
+        kwargs can contain except_for which will remove a (partial) region name from the list of regions and then apply to the rest
         :return:
         """
-        for region in self.regions:
-            fun(region, *args, **kwargs)
+        if "except_for" in kwargs:
+            except_for = kwargs["except_for"]
+            assert specqp.helpers.is_iterable(except_for), "You need to submit a list of (partial) names"
+            exceptions = []
+            for partial_name in except_for:
+                exceptions.append(self.region_name_lookup(partial_name))
+            
+            
+        for region_name in self.region_names:
+            if region_name not in exceptions:
+                fun(self.get_region(region_name), *args, **kwargs)
 
     def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
         """
@@ -2005,6 +2015,7 @@ class SequenceGroup:
         return new_seq
 
     def apply_to_all(self, fun, *args, **kwargs):
+        """kwargs can contain except_for which will remove a (partial) region name from the list of regions and then apply to the rest"""
         for seq in self.sequences:
             seq.apply_to_all(fun, *args, **kwargs)
 
