@@ -2368,7 +2368,7 @@ class SequenceGroup:
         
         return np.array(centers), results
 
-    def get_fermilevel(self, core_level, en_limits = None, plot= False, ax=None):
+    def get_fermilevel(self, core_level, en_limits=None, plot=False, ax=None, legend=True):
         """
         Fit a Fermi-Dirac Step function to the Fermi-Leveland return the fitted parameters for each sequence.
         Warning: Same X scales of all Sequences is required for this to work.
@@ -2409,9 +2409,15 @@ class SequenceGroup:
             res += bottom
             return res
         
+        if ax is not None:
+            plot = True
+
         # Extract x and y values for all regions of the core-level in the sequence group
         x = self.sequences[0].get_region(core_level).get_data('energy')
-        en_limits = np.sort(en_limits)
+        if en_limits:
+            en_limits = np.sort(en_limits)
+        else:
+            en_limits = [np.min(x), np.max(x)]
         indices = (x>en_limits[0])&(x<en_limits[1])
         if np.sum(indices)<3:
             raise ValueError(f'Less than 3 points in energy do not make a fit: f{x[indices]}')
@@ -2438,8 +2444,11 @@ class SequenceGroup:
                 ax = ax
             offset = 0.5 *np.max(y[0])
             for i in range(len(self.sequences)):
+                label = f'{Efs[i]: .3f}+/-{widths[i]/2:.3f}eV' if legend else 'fit'
                 ax.plot(x,y[i]+i*offset,'.')
-                ax.plot(x, results[i].best_fit+i*offset, 'r-', label='fit')
+                ax.plot(x, results[i].best_fit+i*offset, 'r-', label=label)
+            if legend: 
+                ax.legend()
         
         return np.array(Efs), np.array(widths), results
 
@@ -2747,7 +2756,7 @@ class Plotter:
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
                                           legend_features=legend_features, color=color,
                                           **kwargs)
-        for i in range(L):
+        for i in range(len(sequence_group.region_names)):
             axes[i].legend(fontsize=legend_fontsize)
         return axes
 
