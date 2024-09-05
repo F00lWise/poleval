@@ -251,7 +251,7 @@ class ExperimentConfig:
             for entry in it:
                 name = entry.name
                 run = name[:-4]
-                if name.endswith('.txt') and entry.is_file():
+                if self.prefix in name and name.endswith('.txt') and entry.is_file():
                     try:
                         s = Sequence(self, name, update_rt=False)
                         self.update_run_table(run, s)
@@ -1453,10 +1453,10 @@ class Sequence:
         kwargs can contain except_for which will remove a (partial) region name from the list of regions and then apply to the rest
         :return:
         """
+        exceptions = []
         if "except_for" in kwargs:
             except_for = kwargs["except_for"]
             assert specqp.helpers.is_iterable(except_for), "You need to submit a list of (partial) names"
-            exceptions = []
             for partial_name in except_for:
                 exceptions.append(self.region_name_lookup(partial_name))
             

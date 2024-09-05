@@ -5,16 +5,42 @@ import haxquantpy as hx
 import scipy as sc
 import scipy.optimize
 import os
+import warnings
+
 
 class Material:
-    def __init__(self, total_density, molecular_mass, valence_electrons, bandgap, xray_penetration_depth, name):
+    def __init__(self, total_density, molecular_mass, valence_electrons, bandgap, name, xray_penetration_depth=None):
         self.total_density = total_density # Total density in g/cm3
         self.molecular_mass = molecular_mass
         self.valence_electrons = valence_electrons
         self.bandgap = bandgap  
-        self.xray_penetration_depth = xray_penetration_depth
         self._name_ = name
-    
+        self.xray_penetration_depth = xray_penetration_depth
+        if xray_penetration_depth is None:
+            warnings.warn("Initialization incomplete: X-Ray penetration depth requires set_angle() to be run")
+
+    def set_angle(self, compound, angle, photon_energy):
+        ''' compound needs to be a chemical formula (Ni3Ga5) or a valid NIST Compound. angle as ° and photon energy as eV'''
+        
+        # first calculate refractive index params
+        density = self.total_density
+        lam = 12398 / photon_energy # angstrom
+        try:
+            re = xl.Refractive_Index_Re(compound=compound, E=float(photon_energy) / 1000., density=density)
+            im = xl.Refractive_Index_Im(compound=compound, E=float(photon_energy) / 1000., density=density)
+            delta, beta = 1 - re, im
+
+            # use Parrats formular to calculate penetration depth
+            angle = np.radians(angle)
+            self.xray_penetration_depth = np.sqrt(2) * lam / (4 * np.pi * np.sqrt(np.sqrt((angle ** 2 - 2 * delta) ** 2 + 4 * beta ** 2) - angle ** 2 + 2 * delta))
+        except ValueError as error:
+            print(error)
+            if "NIST compound database" in str(error):
+                print("Select a Nist Compound or enter valid chemical Formular like Ni3Ga5")
+                print("NIST Compounds: https://physics.nist.gov/cgi-bin/Star/compos.pl")
+            if "Spline extrapolation" in str(error):
+                print("Energy should be enetered as eV")
+
     def get_imfp(self, kinetic_energy):
         return surfsci.scatter.imfp_TPP2M(kinetic_energy, self.total_density, self.molecular_mass, self.valence_electrons, self.bandgap, 'Angstroms')
 
