@@ -232,11 +232,15 @@ class ExperimentConfig:
         files = list(os.walk(dir))[0][2] # files are orderd by name also in time
         files = [file for file in files if file[:4] == 'TPD_']
         assert np.all([file[:4] == "TPD_" for file in files]), "Not all files in your RGA folder are TPD_ files."
-        mtimes = [get_mtime(os.path.join(dir, file), self.timezone) for file in files] # list of last time written to file
-        for i, t in enumerate(mtimes): # find the first file that stopped getting written after end
-            if t >= end:
-                break
-        qms = QMS(os.path.join(dir, files[i]), self.timezone)
+        mtimes = pd.Series([get_mtime(os.path.join(dir, file), self.timezone) for file in files]) # list of last time written to file
+        # This procedure is a problem because the timestamps are not necessarily in order!
+        # for i, t in enumerate(mtimes): # find the first file that stopped getting written after end
+        #     if t >= end:
+        #         break
+        
+        # Get the file where mtime is closest after start of file
+        file_index = mtimes[mtimes >= start].idxmin()
+        qms = QMS(os.path.join(dir, files[file_index]), self.timezone)
         if (qms.qms_start < start) and (qms.qms_end > end):
             return qms
         else:
