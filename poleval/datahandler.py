@@ -116,6 +116,11 @@ class ExperimentConfig:
             else:
                 self.__setattr__(k, config_dict[k])
 
+        # Set default meta parameters if not given
+        if self.meta_param is None:
+            self.meta_param =  MetaParameters(meta='T_sample', unit="°C", precision=0)
+
+
         # Define thermocouple to surface calibration functions
         if ('T_calib_setpoints' in self.additional_params) and ('T_calib_measured_offsets' in self.additional_params):
             # calculate the temperature calibration
@@ -913,7 +918,7 @@ class Region(specqp.Region):
         return self.filter_sweeps(new_sweep_indices, rename=rename)
         
 
-    def get_integral(self, en_limits = [None,None], y_data = 'final', average = False):
+    def get_integral(self, en_limits = [None,None], y_data = 'final', average = False, limit_warning = False):
         """Returns the region intergal
 
         Parameters
@@ -941,10 +946,10 @@ class Region(specqp.Region):
         en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
 
         if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
-            warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
+            if limit_warning: warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
             en_limits[0]=np.min(enax)
         if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
-            warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
+            if limit_warning: warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
             en_limits[1]=np.max(enax)
             
         # In order to make the integral independent of x-steps, I perform it via interpolation.
@@ -1276,7 +1281,8 @@ class Sequence:
         # Check each region for number of sweeps, assert that they are all the same and save it as an attribute
         sweep_numbers = [region._add_dimension_scans_number for region in self.regions]
         if not len(set(sweep_numbers)) == 1:
-            warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
+            if not (self.config.normalize_by_sweeps and self.config.normalize_by_dwell_time):
+                warnings.warn(f'Not all regions have the same number of sweeps - normalizations might be incorrect! Sweeps: {set(sweep_numbers)}')
         self.number_of_sweeps = sweep_numbers[0]
         if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps+1, inclusive='left')
         else: self.sweep_times = None
@@ -1419,7 +1425,6 @@ class Sequence:
             self, axes=axes,  y_data= y_data, colormap = colormap,
             sweep_list=sweep_list, **kwargs)
         
-
     def plot_sweeps_map(self, y_data='final', **kwargs):
         """
         Plots the sweeps of the sequence as colormaps. This is primarily intended to identify faulty sweeps that can then be dropped using filter_sweeps or drop_sweeps.
@@ -1468,6 +1473,7 @@ class Sequence:
         for region_name in self.region_names:
             if region_name not in exceptions:
                 fun(self.get_region(region_name), *args, **kwargs)
+        return self
 
     def apply_by_region_name(self, fun, region_names: list[str], *args, **kwargs):
         """
@@ -1488,7 +1494,7 @@ class Sequence:
                 rname_full = self.region_name_lookup(rname)
                 region = self.get_region(rname_full)
                 fun(region,*args,**kwargs)
-        
+        return self
         
     def region_name_lookup(self, lookup_name):
         """
@@ -1615,7 +1621,6 @@ class Sequence:
         new_seq.start = self.sweep_times[0]
         new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
         return new_seq
-
     
     def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
         """
@@ -1815,6 +1820,36 @@ class Sequence:
         reg._id = reg._id.split(' : ')[0]+' : '+ new_name
         self.region_names[self.region_names.index(current_name)] = new_name
         return self
+
+    def get_region_integral(self, region_name, en_limits=[None, None], col='final', average=False) -> float:
+        """
+        Returns the integral of a single region or a list of regions.
+
+        Args:
+            region_name (str or list): The name of the region(s) to calculate the integral for.
+            en_limits (list, optional): Energy limits [min, max] for the integral calculation. Defaults to [None, None].
+            col (str, optional): The column to use for the integral calculation. Defaults to 'final'.
+            average (bool, optional): Whether to calculate the average integral. Defaults to False.
+
+        Returns:
+            float or list: The integral value(s) for the specified region(s).
+
+        Raises:
+            ValueError: If en_limits is not in the format [float, float].
+
+        """
+        if not specqp.helpers.is_iterable(en_limits):
+            raise ValueError('Make sure en_limits has the format [float, float]!')
+        if type(region_name) in [list, tuple]:
+            integrals = []
+            for regname in region_name:
+                region_name_correct = self.region_name_lookup(regname)
+                integral = self.get_region(region_name_correct).get_integral(en_limits, col, average=average)
+                integrals.append(integral)
+            return integrals
+        else:
+            region_name_correct = self.region_name_lookup(region_name)
+            return self.get_region(region_name_correct).get_integral(en_limits, col, average=average)
 
 
 class SequenceAuger(Sequence):
@@ -2120,6 +2155,7 @@ class SequenceGroup:
             return res
         
     def get_fit_result(self, core_levels, **kwargs):
+        
         """Gets the fit result without re-computing it if it was already computed.
         kwargs are forwarded to fit method.
         Parameters
@@ -2146,7 +2182,26 @@ class SequenceGroup:
             return res
         except:
             return self.fit(core_levels_to_fit=core_levels,**kwargs)
+    def get_region_integrals(self, core_levels, en_limits=[None,None], col='final', average=False):
+        """
+        Similar to Sequence.get_region_integral, but for all sequences in the group.
+        Returns a dictionary with the integral or integrals for each sequence.
+
+        Parameters:
+        - core_levels (list): List of core levels to consider.
+        - en_limits (list, optional): Energy limits for integration. Defaults to [None, None].
+        - col (str, optional): Column name to use for integration. Defaults to 'final'.
+        - average (bool, optional): Whether to calculate the average of the integrals. Defaults to False.
+
+        Returns:
+        - dict: A dictionary with the integral or integrals for each sequence.
+        """
+        integrals = {}
+        for seq in self.sequences:
+            integrals[seq.name] = seq.get_region_integral(core_levels, en_limits=en_limits, col=col, average=average)
+        return integrals
         
+                
     def _export_fit_result_single_CL(self, core_level):
             """
             Export the fit results for a single core level.
@@ -2262,7 +2317,7 @@ class SequenceGroup:
         df.to_csv(filename)
         print(f'Fit results exported to {filename}')
         
-    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks:str ='all', return_err=False):
+    def integrate_fitted_parameter(self, core_level, parameter='areas', peaks:str ='all', return_err=False, return_type='list'):
         """
         Integrate a parameter from the fit results. Typically the area of all o peaks from one core level.
         Careful, the output might be sorted in a different way.
@@ -2272,6 +2327,8 @@ class SequenceGroup:
         core_level : str, the core level to integrate peaks from
         parameter : str, the fitting parameter to integrate, by default 'areas'
         peaks : str, integrate all peaks or just a subset, by default 'all'
+        return_err : bool, return the errors as well, by default False
+        return_type : str, return a list or a dict, by default 'list'
 
         Returns
         -------
@@ -2293,7 +2350,7 @@ class SequenceGroup:
                 # Error propagation of the sum is a sum of the variances. Possible correlations are neglected!
                 errors = np.sqrt(np.sum([res[2]**2 for res in individual_results], axis = 0))
                 return X, integrals, errors
-
+        assert return_type in ['list', 'dict'], 'return_type must be either list or dict'
         # get the fit results
         fitres = self._export_fit_result_single_CL(core_level).reset_index()
         X = np.sort(list(set(fitres.Sequence.values.flatten()))) # Extract the parameter varied over the Sequence Group (e.g. Tempreature)
@@ -2316,9 +2373,15 @@ class SequenceGroup:
                 error[i] = fitres.loc[fitres.Sequence.values==seq][parameter+'_err'].sum().values[0]
 
         if return_err:
-            return X, integrals, error
+            if return_type == 'list':
+                return X, integrals, error
+            else:
+                return {X[i]:[integrals[i], error[i]] for i in range(len(X))}
         else:
-            return X, integrals
+            if return_type == 'list':
+                return X, integrals
+            else:
+                return {X[i]:integrals[i] for i in range(len(X))}
         
     def get_workfunction(self, core_level, en_limits = None, plot= False):
         """
@@ -2462,6 +2525,9 @@ class SequenceGroup:
                 label = f'{Efs[i]: .3f}+/-{widths[i]/2:.3f}eV' if legend else 'fit'
                 ax.plot(x,y[i]+i*offset,'.')
                 ax.plot(x, results[i].best_fit+i*offset, 'r-', label=label)
+                
+            plt.xlabel('Energy (eV)')
+            
             if legend: 
                 ax.legend()
         
@@ -2525,7 +2591,7 @@ class SequenceGroup:
                 plt.text(np.max(region.get_data('energy'))+textlabel_shift, offset*i+textlabel_offset, seq.name, rotation=20, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
-        if components:
+        if show_fit and components:
             plt.legend(loc='upper right')
 
         return axes
@@ -2552,13 +2618,14 @@ class SequenceGroup:
         n_core_levels = len(self.core_levels)
         if axes is None:
             fig, axes = plt.subplots(1, n_core_levels, figsize=(5*n_core_levels, 5), sharey=True)
-        else:
-             plt.sca(axes)
+        if not specqp.helpers.is_iterable(axes):
+            axes = [axes,]
+        plt.sca(axes[0])
 
-        
+            
         N = len(self.sequences)
         sweep_list = range(N)
-        for core_level,ax  in zip(self.core_levels, axes):
+        for core_level, ax  in zip(self.core_levels, axes):
             for i, seq in enumerate(self.sequences):
                 region = seq.get_region(core_level)
                 if i == 0:

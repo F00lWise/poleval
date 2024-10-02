@@ -222,7 +222,7 @@ class ParameterResult:
         df.to_csv(filename)
         print(f"Exported fit result to '{filename}'")
 
-def save_to_directory(peak_list, directory, backgrounds = None, crop = None, overwrite=True):
+def save_to_directory(peak_list, directory="./interdata/fit_model", backgrounds = None, crop = None, overwrite=True):
     """
     Save a list of PeakDefinition instances to separate JSON files in a directory.
 
@@ -269,7 +269,7 @@ def save_to_directory(peak_list, directory, backgrounds = None, crop = None, ove
             json.dump(crop, json_file, indent=4)
         print(f"Saved crop to '{filename}'")
             
-def load_from_directory(directory):
+def load_from_directory(directory="./interdata/fit_model"):
     """
     Load a list of PeakDefinition instances from JSON files in a directory.
 
@@ -322,3 +322,27 @@ def load_from_directory(directory):
         return peak_list_ordered
     else:
         return peak_list_ordered, bg_dict, crop
+    
+    
+def load_fitparams(config, core_levels, dir="./interdata/fit_model"):
+    """
+    Load fit parameters from a directory and add them to the configuration.
+    As opposed to load_from_directory, this directly writes all selected core_levels into the profided config object.
+
+    Parameters:
+    - config: The configuration object to add the fit parameters to.
+    - core_levels: A list of core levels to load fit parameters for.
+    - dir: The directory path where the fit parameters are stored. Default is "./interdata/fit_model".
+
+    Returns:
+    config: The configuration object with the fit parameters added. 
+            (This is not a copy - the object is always also modified in place.)
+    """
+    for core_level in core_levels:
+        fit_info = load_from_directory(f"{dir}/{core_level}")
+        if type(fit_info[0]) is PeakDefinition:
+            config.add_fit_info(core_level, fit_info)
+        else:
+            config.add_fit_info(core_level, fit_info[0], fit_info[1], fit_info[2])
+            
+    return config
