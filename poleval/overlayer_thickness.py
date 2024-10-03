@@ -106,6 +106,9 @@ class CoreLevel:
         #filename_only = os.path.basename(filename)
         os.makedirs(os.path.dirname(filename), exist_ok=True)
         
+        # save material, since it is also needed to load the core level
+        self.material.save_to_file(path+'/')
+        
         with open(filename, 'w') as file:
             file.write(f'Element: {self.element}\n')
             file.write(f'Level: {self.level}\n')
@@ -116,7 +119,7 @@ class CoreLevel:
             file.write(f'PI cross section: {self.PI_cross_section}\n')
             file.write(f'IMFP: {self.imfp}\n') # This is not saved because it can be calculated from the material
             file.write(f'Material: {self.material._name_}\n') # save only name of the material and then save it separately
-            self.material.save_to_file(path+'/')
+
         print(f'Core level {self._name_} saved to {filename}')
             
     @staticmethod

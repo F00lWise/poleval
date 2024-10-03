@@ -2317,6 +2317,31 @@ class SequenceGroup:
         df.to_csv(filename)
         print(f'Fit results exported to {filename}')
         
+    def save_to_csv(self, path='./'):
+        """
+        Save the data from a SequenceGroup object to CSV files.
+        Generates one csv file for each core level in the directory specified by path, defaulting to './'
+
+        Parameters:
+        - path (str): The path where the CSV files will be saved.
+
+        Returns:
+        None
+        """
+        for cl in self.core_levels:
+            x = self.sequences[0].get_region(cl).get_data('energy')
+            titles = ['energy',]
+            data = np.zeros((len(self.sequence_names)+1, len(x)))
+            data[0,:] = x
+            for i in np.arange(len(self.sequences)):
+                seq = self.sequences[i]
+                titles.append(seq.name)
+                data[i+1,:] = seq.get_region(cl).get_data('final')
+
+            df = pd.DataFrame(data= data.T, columns=titles)
+            df.to_csv(path+cl+'.csv', index=False)
+            print(f'Saved {cl} to {path+cl}')
+            
     def integrate_fitted_parameter(self, core_level, parameter='areas', peaks:str ='all', return_err=False, return_type='list'):
         """
         Integrate a parameter from the fit results. Typically the area of all o peaks from one core level.
