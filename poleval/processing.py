@@ -72,7 +72,7 @@ def multiply_by_factor(x,y,factor):
 
 @mod_region
 def normalize_by_constant(x,y,factor):
-    """multipy with a factor to normalize the data"""
+    """divide by a factor to normalize the data"""
     return y/factor
 
 @mod_region
