@@ -29,7 +29,7 @@ class Parameter:
     def __init__(self, value, fix=False, min=0., max=None, dependencetype='Independent', dependencebase=None):
         
         # WAS macht eigentlich Sinn
-        if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *']:
+        if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *', 'Same']:
             raise ValueError('Unknown dependency type.')
         
         assert value is not None, 'Come on, you gotta give me something to work with here! (initial value is None)'

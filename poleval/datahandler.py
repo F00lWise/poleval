@@ -1,11 +1,13 @@
 import specqp
 import specqp.globalfitter
+import specqp.globalfitter_short
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import warnings
 import copy
 import ntpath
+
 import yaml
 import poleval
 import poleval.fitter as polf
@@ -2110,7 +2112,7 @@ class SequenceGroup:
                 integrals[i,j] = region.get_integral(en_limits=[min, max])
         return integrals
             
-    def fit(self, core_levels_to_fit:list[str], ydata = 'final', **kwargs):
+    def fit(self, core_levels_to_fit:list[str], ydata = 'final', short_fit=False, guess_amplitude=False, **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
         Makes use of the specqp globalfitter.
@@ -2135,12 +2137,16 @@ class SequenceGroup:
                 reg.crop_region(*self.config.fit_info[cl_name].crop, changesource=True)
                 #reg.add_column('for_fit', reg.get_data('final'), overwrite=True)
                 regions.append(reg)
-
-            gf = specqp.globalfitter.GlobalFit(regions,
-                                            self.config.fit_info[cl_name].get_peaks(),
-                                            self.config.fit_info[cl_name].get_bkgs(),
-                                            y_data=ydata)
-            fitter_objects = gf.fit(**kwargs)
+            if short_fit:
+                gf_to_use = specqp.globalfitter_short.GlobalFit
+            else:
+                gf_to_use = specqp.globalfitter.GlobalFit
+                
+            gf = gf_to_use(regions,
+                        self.config.fit_info[cl_name].get_peaks(),
+                        self.config.fit_info[cl_name].get_bkgs(),
+                        y_data=ydata)
+            fitter_objects = gf.fit(guess_amplitude=guess_amplitude, **kwargs) if short_fit else gf.fit(**kwargs)
             
             # Write results
             self.fit_results[cl_name] = gf.result
@@ -2667,6 +2673,18 @@ class SequenceGroup:
             ax.invert_xaxis()
         plt.tight_layout()
         return axes
+    
+    def drop_regions(self, regions_to_drop, new_names = None):
+        if new_names == None:
+            new_names = [None] * len(self.sequences)
+        for i, seq in enumerate(self.sequences):
+            self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i])
+            if new_names[i]:
+                self.sequence_names[i] = new_names
+        for region in regions_to_drop:
+            if region in self.region_names:
+                self.region_names.remove(region)
+        return self
 
         
 class Plotter:
