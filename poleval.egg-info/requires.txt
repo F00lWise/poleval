@@ -6,3 +6,6 @@ xraylib
 scipy
 matplotlib
 haxquantpy
+surfsci
+pyyaml
+numba
