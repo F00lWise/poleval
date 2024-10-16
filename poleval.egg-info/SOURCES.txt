@@ -12,7 +12,6 @@ Makefile
 Mini-Example.ipynb
 Pd3d_fit_params.json.json
 README.md
-Sexy burrito file
 example_config.yaml
 make.bat
 setup.py
@@ -26,7 +25,6 @@ setup.py
 .idea/inspectionProfiles/profiles_settings.xml
 .ipynb_checkpoints/Development 3 classes-checkpoint.ipynb
 .vscode/launch.json
-__pycache__/setup.cpython-39.pyc
 data/timestamps_RGA.txt
 data/timestamps_xps.txt
 data/RGA/TPD_0936.dat
@@ -198,11 +196,6 @@ poleval.egg-info/SOURCES.txt
 poleval.egg-info/dependency_links.txt
 poleval.egg-info/requires.txt
 poleval.egg-info/top_level.txt
-poleval/__pycache__/__init__.cpython-39.pyc
-poleval/__pycache__/datahandler.cpython-39.pyc
-poleval/__pycache__/fitter.cpython-39.pyc
-poleval/__pycache__/processing.cpython-39.pyc
-poleval/__pycache__/utilities.cpython-39.pyc
 public/.buildinfo
 public/genindex.html
 public/index.html
