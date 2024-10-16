@@ -18,5 +18,8 @@ setup(
         "scipy",
         "matplotlib",
         "haxquantpy",
+        "surfsci",
+        "pyyaml",
+        "numba"
     ],
 )
