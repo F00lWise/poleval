@@ -4,3 +4,4 @@
 [submodule "specqp"]
 	path = specqp
 	url = https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp
+	branch = poleval_dev

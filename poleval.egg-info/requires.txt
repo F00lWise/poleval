@@ -2,6 +2,10 @@ specqp
 lmfit
 numpy
 pandas
+xraylib
 scipy
 matplotlib
 haxquantpy
+surfsci
+pyyaml
+numba
