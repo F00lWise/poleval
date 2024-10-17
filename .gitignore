@@ -21,6 +21,7 @@ poleval.egg-info/requires.txt
 poleval.egg-info/SOURCES.txt
 poleval.egg-info/top_level.txt
 data/meta/
-build/
+build
 poleval-0.1/
-dist/
+dist
+test_load*
