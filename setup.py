@@ -18,5 +18,6 @@ setup(
         "scipy",
         "matplotlib",
         "haxquantpy",
+        "surfsci"
     ],
 )
