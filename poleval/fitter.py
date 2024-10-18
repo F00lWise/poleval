@@ -26,7 +26,7 @@ class Parameter:
     dependencetype: str # 'Independent' or 'Common'
     dependencebase: None
     
-    def __init__(self, value, fix=False, min=0., max=None, dependencetype='Independent', dependencebase=None):
+    def __init__(self, value, fix=False, min=0., max=None, dependencetype='Independent', dependencebase=None): # we choose min=0 and max=None because so far its physical and makes sense. Other things depend on this :) Go figure ;)
         
         # WAS macht eigentlich Sinn
         if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *', 'Same']:
@@ -64,7 +64,7 @@ class PeakDefinition:
                 'center':       Parameter(value=500, fix=False, min=None, max=None, dependencetype='Independent', dependencebase=None),
                 'g_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
                 'l_fwhm':       Parameter(value=0.3, fix=False, min=0, max=2, dependencetype='Common', dependencebase=None),
-                'asymmetry':    Parameter(value=0, fix=False, min=0, max=2, dependencetype='Independent', dependencebase=None)
+                'asymmetry':    Parameter(value=0, fix=False, min=0, max=1, dependencetype='Independent', dependencebase=None)
                 }
     
     def __init__(self, peakname, fittype, parameters = None, load_order_index=None):
@@ -122,7 +122,9 @@ class ParameterResult:
     peak_names: list = None
     sequence_names = None
     parameter_names = ['centers',    'areas',     'g_fwhms',     'l_fwhms',     'asymmetries',     'amplitudes', 
-                       'centers_err','areas_err', 'g_fwhms_err', 'l_fwhms_err', 'asymmetries_err', 'amplitudes_err']
+                       'centers_err','areas_err', 'g_fwhms_err', 'l_fwhms_err', 'asymmetries_err', 'amplitudes_err',
+                       'centers_min'            , 'g_fwhms_min', 'l_fwhms_min', 'asymmetries_min', 'amplitudes_min',
+                       'centers_max'            , 'g_fwhms_max', 'l_fwhms_max', 'asymmetries_max', 'amplitudes_max']
     core_level: str = ""
     
 
@@ -164,25 +166,38 @@ class ParameterResult:
                     # Assign parameters
                     self.amplitudes[peak_id][i] = peak.get_parameters('amplitude')
                     self.amplitudes_err[peak_id][i] = peak.get_fitting_errors('amplitude')
+                    self.amplitudes_min[peak_id][i] = peak.get_fitting_min('amplitude')
+                    self.amplitudes_max[peak_id][i] = peak.get_fitting_max('amplitude')
                     self.centers[peak_id][i] = peak.get_parameters('center')
                     self.centers_err[peak_id][i] = peak.get_fitting_errors('center')
+                    self.centers_min[peak_id][i] = peak.get_fitting_min('center')
+                    self.centers_max[peak_id][i] = peak.get_fitting_max('center')
                     self.areas[peak_id][i] = peak.get_peak_area()
-                    
                     self.areas_err[peak_id][i] = None if (peak.get_fitting_errors('amplitude') is None) else peak.get_peak_area()*peak.get_fitting_errors('amplitude')/peak.get_parameters('amplitude') # TODO errror propagation of width?
                     if peak.get_peak_type() == 'Gauss':
                         self.g_fwhms[peak_id][i] = peak.get_parameters('fwhm')
                         self.g_fwhms_err[peak_id][i] = peak.get_fitting_errors('fwhm')
+                        self.g_fwhms_min[peak_id][i] = peak.get_fitting_min('fwhm')
+                        self.g_fwhms_max[peak_id][i] = peak.get_fitting_max('fwhm')
                     if peak.get_peak_type() in ['Pseudo Voigt', 'Doniach-Sunjic', 'Doniach-Sunjic2']:
                         self.g_fwhms[peak_id][i] = peak.get_parameters('g_fwhm')
                         self.g_fwhms_err[peak_id][i] = peak.get_fitting_errors('g_fwhm')
+                        self.g_fwhms_min[peak_id][i] = peak.get_fitting_min('g_fwhm')
+                        self.g_fwhms_max[peak_id][i] = peak.get_fitting_max('g_fwhm')
                         self.l_fwhms[peak_id][i] = peak.get_parameters('l_fwhm')
                         self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('l_fwhm')
+                        self.l_fwhms_min[peak_id][i] = peak.get_fitting_min('l_fwhm')
+                        self.l_fwhms_max[peak_id][i] = peak.get_fitting_max('l_fwhm')
                     if peak.get_peak_type() == 'Lorentz':
                         self.l_fwhms[peak_id][i] = peak.get_parameters('fwhm')
                         self.l_fwhms_err[peak_id][i] = peak.get_fitting_errors('fwhm')
+                        self.l_fwhms_min[peak_id][i] = peak.get_fitting_min('fwhm')
+                        self.l_fwhms_max[peak_id][i] = peak.get_fitting_max('fwhm')
                     if peak.get_peak_type() == 'Doniach-Sunjic2':
                         self.asymmetries[peak_id][i] = peak.get_parameters('asymmetry')
                         self.asymmetries_err[peak_id][i] = peak.get_fitting_errors('asymmetry')
+                        self.asymmetries_min[peak_id][i] = peak.get_fitting_min('asymmetry')
+                        self.asymmetries_max[peak_id][i] = peak.get_fitting_max('asymmetry')
                         
                 # Extract BG data
                 if reg.fitter_object._Bg is not None:
@@ -194,7 +209,7 @@ class ParameterResult:
                             
                             self.backgrounds[bg_type][i] = reg.fitter_object._Bg[bg_type]
     def plot(self, **kwargs):
-        self.config.plotter._plot_parameter_result(self, **kwargs)
+        return self.config.plotter._plot_parameter_result(self, **kwargs)
                     
     def plot_area(self, errorbar=False, axes=None, colors=None, **kwargs):
         self.config.plotter._plot_peak_area(self, errorbar, axes, colors, **kwargs)
