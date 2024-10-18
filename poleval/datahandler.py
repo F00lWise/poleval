@@ -2636,7 +2636,7 @@ class SequenceGroup:
         thicknesses = np.zeros(len(total_adsorbate[0]))
         for i, (ad, sub) in enumerate(zip(total_adsorbate[1], total_substrate[1])):
             thicknesses[i] = polover.find_thickness(ad, core_level_adsorbate, sub, core_level_substrate, normalized=normalized)
-            if verbose: print(f'Thickness of adsorbate on {ad} is {thickness:.2f} Å')
+            if verbose: print(f'Thickness of adsorbate on {ad} is {thicknesses[i]:.2f} Å')
         return sequence_names, thicknesses
 
     def plot_map(self, axes=None, colormap=None, **kwargs):
@@ -2976,18 +2976,30 @@ class Plotter:
         fig, axes = plt.subplots(3,2, figsize=(self.config.figure_width, self.config.figure_width))
         plt.suptitle(par_res.core_level)
         axes = axes.flatten()
+        ahs_alpha = kwargs.get('ahs_alpha', .1)
+        big = np.finfo(float).max / 1e12
+
+
+        if 'ahs_alpha' in kwargs:
+            del kwargs['ahs_alpha']
 
         plt.sca(axes[0])
         plt.title('Centers')
         for pname in par_res.peak_names:
-            plt.errorbar(par_res.sequence_names,par_res.centers[pname], par_res.centers_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            ebc = plt.errorbar(par_res.sequence_names,par_res.centers[pname], par_res.centers_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
             plt.ylabel('Position (eV)')
+            color = ebc.lines[0].get_color()
+            value = par_res.centers_max[pname][0]
+            plt.axhspan(par_res.centers_min[pname][0], value if value != np.inf else big, alpha=ahs_alpha, color=color)
 
         plt.sca(axes[1])
         plt.title('Amplitudes')
         for pname in par_res.peak_names:
-            plt.errorbar(par_res.sequence_names,par_res.amplitudes[pname], par_res.amplitudes_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            ebc = plt.errorbar(par_res.sequence_names,par_res.amplitudes[pname], par_res.amplitudes_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
             plt.ylabel('Intensity (arb. u.)')
+            color = ebc.lines[0].get_color()
+            value = par_res.amplitudes_max[pname][0]
+            plt.axhspan(par_res.amplitudes_min[pname][0], value if value != np.inf else big, alpha=ahs_alpha, color=color)
 
         plt.sca(axes[2])
         plt.title('Areas')
@@ -2998,25 +3010,56 @@ class Plotter:
         plt.sca(axes[3])
         plt.title('Gauss Widths')
         for pname in par_res.peak_names:
-            plt.errorbar(par_res.sequence_names,par_res.g_fwhms[pname], par_res.g_fwhms_err[pname], label = pname,  linestyle=':',marker='.',**kwargs)
+            ebc = plt.errorbar(par_res.sequence_names,par_res.g_fwhms[pname], par_res.g_fwhms_err[pname], label = pname,  linestyle=':',marker='.',**kwargs)
             plt.ylabel('Width (eV)')
+            color = ebc.lines[0].get_color()
+            value = par_res.g_fwhms_max[pname][0]
+            plt.axhspan(par_res.g_fwhms_min[pname][0], value if value != np.inf else big, alpha=ahs_alpha, color=color)
 
         plt.sca(axes[4])
         plt.title('Lorentz Widths')
         for pname in par_res.peak_names:
-            plt.errorbar(par_res.sequence_names,par_res.l_fwhms[pname], par_res.l_fwhms_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            ebc = plt.errorbar(par_res.sequence_names,par_res.l_fwhms[pname], par_res.l_fwhms_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
             plt.ylabel('Width (eV)')
+            color = ebc.lines[0].get_color()
+            value = par_res.l_fwhms_max[pname][0]
+            plt.axhspan(par_res.l_fwhms_min[pname][0], value if value != np.inf else big, alpha=ahs_alpha, color=color)
 
         plt.sca(axes[5])
         plt.title('Asymmetries')
         for pname in par_res.peak_names:
-            plt.errorbar(par_res.sequence_names,par_res.asymmetries[pname], par_res.asymmetries_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
+            ebc = plt.errorbar(par_res.sequence_names,par_res.asymmetries[pname], par_res.asymmetries_err[pname], label = pname, linestyle=':',marker='.', **kwargs)
             plt.ylabel('Asymmetry factor')
+            color = ebc.lines[0].get_color()
+            value = par_res.asymmetries_max[pname][0]
+            plt.axhspan(par_res.asymmetries_min[pname][0], value if value != np.inf else big, alpha=0.05, color=color)
 
         for ax in axes:
             plt.sca(ax)
             plt.xticks(rotation=75, fontsize= 7)
             plt.legend()
+            # set axlims to max+10% min-10%
+            data_valid = False
+            min = None
+            max = None
+            for i in range(len(ax.lines)): # find max of all lines
+                data = ax.lines[i].get_data()[1]
+                if np.isnan(data).sum():
+                    continue
+                if min is None:
+                    min = np.min(data)
+                    max = np.max(data)
+                    data_valid = True
+                else:
+                    new_min = np.min(data)
+                    new_max = np.max(data)
+                    min = new_min if new_min<min else min
+                    max = new_max  if new_max > max else max
+            delta = max - min
+            min -= 0.05 * delta
+            max += 0.05 * delta
+            if data_valid:
+                plt.ylim(min, max)
 
         plt.tight_layout()
         return axes
