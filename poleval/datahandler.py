@@ -44,6 +44,7 @@ class ExperimentConfig:
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
     'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file
+    'qms_duplicate_strategy': can be reduce or interpolate and selects, if given how the QMS routine acts if it encounters duplicate Timestamps.
 
     'Timezone': All times need to be given with correct timezones applied. 
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
@@ -246,7 +247,10 @@ class ExperimentConfig:
         
         # Get the file where mtime is closest after start of file
         file_index = mtimes[mtimes >= start].idxmin()
-        qms = QMS(os.path.join(dir, files[file_index]), self.timezone)
+        if self.qms_duplicate_strategy:
+            qms = QMS(os.path.join(dir, files[file_index]), self.timezone, duplicates_strategy=self.qms_duplicate_strategy)
+        else:
+            qms = QMS(os.path.join(dir, files[file_index]), self.timezone)
         if (qms.qms_start < start) and (qms.qms_end > end):
             return qms
         else:
