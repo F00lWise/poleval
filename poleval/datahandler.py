@@ -1458,6 +1458,19 @@ class Sequence:
             plt.tight_layout()
         return axes
 
+    def plot_qms(self, axes=None):
+        qms = self.config.find_qms(self.start, self.end)
+        start, end = qms.get_time_index(self.start, self.end)
+        if axes is None:
+            fig, axs = plt.subplots(3,3, sharex=True) # experience: we only need 9 graphs
+            axs = axs.flatten()
+        df = qms.df.iloc[start:end]
+        for ax, col in zip(axs, list(self.config.rt_config.keys())[3:]): # dirty trick: we assume that our first rt_config_keys exist and that only 4...end is relevant
+            ax.plot(df.Timestamp, df.__getattr__(col)) 
+            ax.set_title(col)
+        plt.tight_layout()
+        return axes
+    
     def apply_to_all(self, fun, *args, **kwargs):
         """
         Applies a function to all regions in the sequence.
