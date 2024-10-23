@@ -32,7 +32,7 @@ class Parameter:
         if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *', 'Same']:
             raise ValueError('Unknown dependency type.')
         
-        assert value is not None, 'Come on, you gotta give me something to work with here! (initial value is None)'
+        #assert value is not None, 'Come on, you gotta give me something to work with here! (initial value is None)'
     
         if (min is not None) and (max is not None):
             assert min <= value, f'Bad Parameter. Value ({value}) < Min ({min})'
@@ -77,7 +77,7 @@ class PeakDefinition:
             "Doniach-Sunjic2": ["amplitude", "center", "g_fwhm", "l_fwhm", 'asymmetry']
             }
         
-        
+   
         # Assert Valid peak type
         if not fittype in peak_types.keys():
             raise ValueError(f'Unknown Peak Type: {fittype}. Valid are only: {peak_types.keys()}')
@@ -90,6 +90,9 @@ class PeakDefinition:
                 parameters[parname] = copy.copy(self.default_parameters[parname])
         else:
             for parname in parname_list:
+                if (parname!='amplitude') and (parameters[parname] is None):
+                    raise ValueError(f'I can only guess amplitudes, and that only if all are None. Here you gave me {parname}={parameters[parname]}')
+                     
                 if not parname in parameters.keys():
                     parameters[parname] = copy.copy(self.default_parameters[parname])
                     warnings.warn(f'Failed to find required parameter {parname} in the given values. Using default.')

@@ -1,5 +1,4 @@
 import specqp
-import specqp.globalfitter
 import specqp.globalfitter_short
 import numpy as np
 import matplotlib as mpl
@@ -1073,7 +1072,7 @@ class Region(specqp.Region):
             label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
-        fx, bg_y = self.fitter_object.get_virtual_bg(num=10, multiply=True)
+        fx, bg_y = self.fitter_object.get_virtual_bg()#num=10, multiply=True
 
         if axes is None:
             axes = plt.gca()
@@ -2112,7 +2111,7 @@ class SequenceGroup:
                 integrals[i,j] = region.get_integral(en_limits=[min, max])
         return integrals
             
-    def fit(self, core_levels_to_fit:list[str], ydata = 'final', short_fit=False, guess_amplitude=False, **kwargs):
+    def fit(self, core_levels_to_fit:list[str], ydata = 'final', guess_amplitude=False, **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
         Makes use of the specqp globalfitter.
@@ -2127,6 +2126,7 @@ class SequenceGroup:
         if core_levels_to_fit=='all':
             core_levels_to_fit = self.core_levels
             
+        
         # assemble lists of regions to fit
         for cl_name in core_levels_to_fit:
             c_name = self.sequences[0].region_name_lookup(cl_name) # Ensure partial lookup
@@ -2137,16 +2137,25 @@ class SequenceGroup:
                 reg.crop_region(*self.config.fit_info[cl_name].crop, changesource=True)
                 #reg.add_column('for_fit', reg.get_data('final'), overwrite=True)
                 regions.append(reg)
-            if short_fit:
-                gf_to_use = specqp.globalfitter_short.GlobalFit
-            else:
-                gf_to_use = specqp.globalfitter.GlobalFit
+            
+            # Assert amplitudes are all initialized or all None
+            if guess_amplitude is False:
+                pars_are_none = [peak['parameters']['amplitude']['value']  is None for peak in self.config.fit_info[cl_name].get_peaks()]
+                if np.any(pars_are_none):
+                    if np.all(pars_are_none):
+                        guess_amplitude = True
+                        print('All amplites were set to None, so I guess the initial parameters.')
+                    else:
+                        raise ValueError('Some, but not all parameters have an intial amplitde of None. If all are None or guess_amplitude=True, I will guess. Otherwise, please specify all.')
+            # Which fitter to use
+            gf_to_use = specqp.globalfitter_short.GlobalFit
+    
                 
             gf = gf_to_use(regions,
                         self.config.fit_info[cl_name].get_peaks(),
                         self.config.fit_info[cl_name].get_bkgs(),
                         y_data=ydata)
-            fitter_objects = gf.fit(guess_amplitude=guess_amplitude, **kwargs) if short_fit else gf.fit(**kwargs)
+            fitter_objects = gf.fit(guess_amplitude=guess_amplitude, **kwargs)
             
             # Write results
             self.fit_results[cl_name] = gf.result
@@ -3055,12 +3064,12 @@ class Plotter:
                     new_max = np.max(data)
                     min = new_min if new_min<min else min
                     max = new_max  if new_max > max else max
-            delta = max - min
-            min -= 0.05 * delta
-            max += 0.05 * delta
             if data_valid:
+                delta = max - min
+                min -= 0.05 * delta
+                max += 0.05 * delta
                 plt.ylim(min, max)
-
+                
         plt.tight_layout()
         return axes
 
