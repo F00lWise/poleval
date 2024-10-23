@@ -1294,6 +1294,7 @@ class Sequence:
         regions = ', '.join(self.region_names)
         df = pd.DataFrame(columns=self.config.rt_config, index=[df_index])
         qms = self.config.find_qms(self.start, self.end)
+        time_index = qms.get_time_index(self.start, self.end)
         for meta in self.config.rt_config:
             if "Regions" == meta:
                 df.loc[df_index, "Regions"] = regions
@@ -1303,7 +1304,7 @@ class Sequence:
                 df.loc[df_index, "End"] = self.end
             else: # always write regions and start and end. If things go bad below this - well we tired!
                 try:
-                    val = qms.avg_time(meta, self.start, self.end)
+                    val = qms.avg_time(meta, time_index)
                     df.loc[df_index, meta] = val
                 except Exception as e:
                     warnings.warn(f'QMS data lookup not successfull for run {df_index} / sequence {self.name}. The error was: {e}')
@@ -1663,7 +1664,6 @@ class Sequence:
             bin_edges (optional): The bin edges if return_binedges is True.
         """
            
-
         # Take the minimum number of sweeps that are in all regions
         sweeps = np.min([reg._add_dimension_scans_number for reg in self.regions])
 
@@ -1728,7 +1728,8 @@ class Sequence:
                     else:
                         # The last sweep ends with the sequence
                         t_start, t_stop = self.sweep_times[i_start],  self.end
-                    val = qms.avg_time(col=meta_param.meta, seq_start=t_start, seq_end=t_stop)
+                    time_index = qms.get_time_index(t_start, t_stop)
+                    val = qms.avg_time(meta_param.meta, time_index)
                     newsname = f'{val:.{meta_param.precision}f}{meta_param.unit}'
                 else: 
                     raise ArithmeticError('Logic has failed - abandon all hope - the Wyrm now rules!')
