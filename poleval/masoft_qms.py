@@ -54,3 +54,4 @@ class MasoftQMS():
             ax.plot(self.df.Time, self.df[gas])
             ax.set_title(gas)
         plt.tight_layout()
+        return axs

@@ -1341,13 +1341,14 @@ class Sequence:
             raise ValueError(
                 f'Cannot generate a valid filename from given s{type(file_to_load)} value ' + str(file_to_load))
 
-    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True):
+    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True, new_name=None):
         """
         Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
 
         :param other:
         :param enforce_correspondence:
         :param combine_by: EITHER 'auto', 'addition' or 'average'
+        :param new_name: If defined the new name is this otherwise it is "self.name + other.name"
         :return:
         """
         # Ensure that the sequences have the same configuration
@@ -1405,10 +1406,27 @@ class Sequence:
                     merged_region_names.append(name)
 
         # Create a new Sequence instance with the merged regions
-        summed_sequence = Sequence(self.config, new_regions, name=self.name + '+' + other.name)
+        summed_sequence = Sequence(self.config, new_regions, name=new_name if new_name else self.name + '+' + other.name)
         summed_sequence.region_names = merged_region_names
 
         return summed_sequence
+    
+    def __sub__(self, other: 'Sequence', enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True):
+        """
+        Allows for subtracting two Sequence objects together by *-1 on each region and using  sequence.__add__
+        Hint: If you want to do this for dichroism use combine_by='addition'.
+        :param other:
+        :param enforce_correspondence:
+        :param combine_by: EITHER 'auto', 'addition' or 'average'
+        :return:
+        """
+        # Ensure that the sequences have the same configuration
+        assert self.config == other.config, 'Can only add sequences with the same config'
+
+        negated_other = copy.deepcopy(other)
+        negated_other.apply_to_all(poleval.processing.multiply_by_factor, -1)
+
+        return self.__add__(negated_other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True, new_name=self.name + '-' + other.name)
 
     def plot(self, *args, **kwargs):
         """
