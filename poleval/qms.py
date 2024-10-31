@@ -44,7 +44,7 @@ class QMS:
 
     # @profile
     def get_time_index(self, seq_start, seq_end) -> np.ndarray:
-        assert seq_start >= self.qms_start and seq_end <= self.qms_end, "Assert time window not in qms file." 
+        assert seq_start >= self.qms_start and seq_end <= self.qms_end, "Assert time window in qms file." 
         return self.df.index.get_indexer([seq_start, seq_end], method='nearest')
     
     def avg_time(self, col, idx) -> np.ndarray:

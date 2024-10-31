@@ -45,7 +45,7 @@ class ExperimentConfig:
     'figure_width': width of plotter figures. Default= 10
     'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file
     'qms_duplicate_strategy': can be reduce or interpolate and selects, if given how the QMS routine acts if it encounters duplicate Timestamps.
-
+    'auto_load_run_table' : Can be set to check if the Sequence constructor should update the run table by default
     'Timezone': All times need to be given with correct timezones applied. 
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
     (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
@@ -94,7 +94,7 @@ class ExperimentConfig:
         self.rt_config = None
         self.rt_config_base = {"Regions": "{:}", "Start": "{:}", "End": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
         self.run_table: pd.DataFrame
-
+        self.auto_load_run_table = True
         
         # Load from config file option
         if type(config_dict) is str:
@@ -1030,6 +1030,7 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
+    
     def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, residuals=False,offset=0, label_components = False, show_bg=None, **kwargs):
         """
         Plot the regions fit results
@@ -1193,7 +1194,7 @@ class Sequence:
     start: pd.Timestamp
     end: pd.Timestamp
 
-    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, group_id=None) -> None:
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=None, group_id=None) -> None:
         """
         Initializes a Sequence instance.
 
@@ -1271,6 +1272,8 @@ class Sequence:
                     region.normalize_by_dwell_time()
                     region.make_final_column("dwellNormalized", overwrite=True)
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
+            if update_rt is None: 
+                update_rt = self.config.auto_load_run_table
             if update_rt and self.config.datadir_unset_warned == False:
                 rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
                 try:
@@ -1293,6 +1296,7 @@ class Sequence:
         else: self.sweep_times = None
 
     def get_meta(self, df_index=None):
+        assert hasattr(self, "start") and hasattr(self, "start"), "start and end are not defined...."
         if df_index is None:
             df_index = self.name
         regions = ', '.join(self.region_names)
@@ -1426,7 +1430,7 @@ class Sequence:
         negated_other = copy.deepcopy(other)
         negated_other.apply_to_all(poleval.processing.multiply_by_factor, -1)
 
-        return self.__add__(negated_other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True, new_name=self.name + '-' + other.name)
+        return self.__add__(negated_other, enforce_correspondence=True, combine_by='addition', ignore_rel_weight=True, new_name=self.name + '-' + other.name)
 
     def plot(self, *args, **kwargs):
         """
@@ -1987,7 +1991,7 @@ class SequenceGroup:
             else:
                 # if this is an additional sequence
                 assert all([regName in self.region_names for regName in
-                            new_sequence.region_names]), f"The new sequence contains at least one region that is not yet in this sequence"
+                            new_sequence.region_names]), f"The new sequence contains at least one region that is not yet in this sequence \n region_names    : {self.region_names} \n new_region_names: {new_sequence.region_names}"
                 # TODO: allow for explicit exceptions
 
             # finally
