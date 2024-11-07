@@ -11,6 +11,7 @@ import yaml
 import poleval
 import poleval.fitter as polf
 import poleval.overlayer_thickness as polover
+import poleval.utilities
 from dataclasses import dataclass, field, asdict
 from typing import List, Any
 import warnings
@@ -659,6 +660,13 @@ class Region(specqp.Region):
 
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
+
+    def binn_enaxis(self, N):
+        assert N%1==0, 'Can only use integer bin size'
+        d = self._data
+        self._data = pd.DataFrame([pd.Series(poleval.utilities.binn_x(d[col],N), name = col) for col in d.columns]).T
+        self._info['Energy Step'] = str(float(self._info['Energy Step'])*N)
+        self._info['Dwell Time'] = str(float(self._info['Dwell Time'])*N)
 
     def get_relative_weight(self):
         return self._relative_weight
@@ -1406,6 +1414,28 @@ class Sequence:
         summed_sequence.region_names = merged_region_names
 
         return summed_sequence
+    
+    def binn_enaxis(self, N, regions='all'):
+            """
+            Bins the energy axis of the regions.
+
+            Parameters:
+            - N (int): The number of bins to divide the energy axis into.
+            - regions (str or list, optional): The regions to bin. Defaults to 'all'.
+                If 'all', bins all regions.
+                If a list of region names is provided, bins only the specified regions.
+
+            Returns:
+            None
+            """
+            
+            if regions == 'all':
+                regions = self.regions
+            elif type(regions) is list:
+                regions = [self.get_region(reg) for reg in regions]
+            for reg in regions:
+                reg.binn_enaxis(N)
+        
 
     def plot(self, *args, **kwargs):
         """
@@ -1992,6 +2022,25 @@ class SequenceGroup:
 
         for nname, seq in zip(new_names, self.sequences):
             seq.name = nname
+            
+    def binn_enaxis(self, N, regions='all', inplace=False):
+            """
+            Bins the data along the energy axis.
+
+            Args:
+                N (int): Number of bins.
+                regions (str, optional): Regions to bin. Defaults to 'all'.
+                inplace (bool, optional): Whether to modify the data in-place. Defaults to False.
+            
+            Returns:
+                The sequence group (a copy if not inplace)
+            """
+            obj = self if inplace else copy.deepcopy(self)
+            
+            for seq in obj.sequences:
+                seq.binn_enaxis(N, regions=regions)
+                
+            return obj
 
     def region_name_lookup(self, lookup_name):
         """

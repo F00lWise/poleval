@@ -125,3 +125,28 @@ def subtract_linear_bg(x, y, endpoint_widths=1):
     bg = np.linspace(left_val, right_val, Npoints)
 
     return y - bg
+
+
+def binn_x(x, N):
+    """
+    Bins the an axis into bins of size N and returns the binned x values.
+
+    Parameters:
+    - x (array-like): The x values to be binned.
+    - N (int): The size of bins to create.
+
+    Returns:
+    - new_x (ndarray): The binned x values.
+    """
+    newlen = len(x) // N
+    if len(x) % N != 0:
+        newlen += 1
+    new_x = np.zeros(newlen)
+
+    for i in range(len(x) // N):
+        new_x[i] = np.mean(x[i * N: (i + 1) * N])
+        
+    # Deal with the leftover binn
+    if len(x) % N != 0:
+        new_x[-1] = np.mean(x[i * N: -1])
+    return new_x
