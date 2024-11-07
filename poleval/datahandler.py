@@ -668,6 +668,7 @@ class Region(specqp.Region):
 
     def plot_sweeps(self, *args, **kwargs):
         return self.config.plotter._plot_region_sweeps(self, *args, **kwargs)
+    
     def __add__(self, other, ignore_rel_weight=True):
         """
         Calls addition or averaging, depending on if the regions are normalized or not.

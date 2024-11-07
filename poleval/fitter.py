@@ -53,6 +53,7 @@ class Parameter:
 class PeakDefinition:
     """
     Simply a dataclass to contain all parameters for one peak, setting defaults where not specified.
+    Dependency tepes can be 'Independent', 'Common', 'Dependent +','Dependent *', 'Same'
     """
     peakname:str
     fittype:str
