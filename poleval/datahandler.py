@@ -45,7 +45,8 @@ class ExperimentConfig:
     'energy_shift': float by which every spectrum will be shifted upon loading from file
     'figure_width': width of plotter figures. Default= 10
     'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file
-
+    'qms_duplicate_strategy': can be reduce or interpolate and selects, if given how the QMS routine acts if it encounters duplicate Timestamps.
+    'auto_load_run_table' : Can be set to check if the Sequence constructor should update the run table by default
     'Timezone': All times need to be given with correct timezones applied. 
     We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
     (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
@@ -94,7 +95,7 @@ class ExperimentConfig:
         self.rt_config = None
         self.rt_config_base = {"Regions": "{:}", "Start": "{:}", "End": "{:}", "T_sample": "{:.0f}", "DP1AbsPress": "{:.3g}", "AbsSamplePos_x(mm)": "{:.3f}", "Gas_01_Flow(L/min)": "{:.2f}", "Gas_02_Flow(L/min)": "{:.2f}", "Gas_03_Flow(L/min)": "{:.2f}", "Gas_04_Flow(L/min)": "{:.2f}", "Gas_05_Flow(L/min)": "{:.2f}"}
         self.run_table: pd.DataFrame
-
+        self.auto_load_run_table = True
         
         # Load from config file option
         if type(config_dict) is str:
@@ -247,7 +248,10 @@ class ExperimentConfig:
         
         # Get the file where mtime is closest after start of file
         file_index = mtimes[mtimes >= start].idxmin()
-        qms = QMS(os.path.join(dir, files[file_index]), self.timezone)
+        if self.qms_duplicate_strategy:
+            qms = QMS(os.path.join(dir, files[file_index]), self.timezone, duplicates_strategy=self.qms_duplicate_strategy)
+        else:
+            qms = QMS(os.path.join(dir, files[file_index]), self.timezone)
         if (qms.qms_start < start) and (qms.qms_end > end):
             return qms
         else:
@@ -1201,7 +1205,7 @@ class Sequence:
     start: pd.Timestamp
     end: pd.Timestamp
 
-    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, group_id=None) -> None:
+    def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=None, group_id=None) -> None:
         """
         Initializes a Sequence instance.
 
@@ -1279,6 +1283,8 @@ class Sequence:
                     region.normalize_by_dwell_time()
                     region.make_final_column("dwellNormalized", overwrite=True)
                     region.add_correction(f"Normalized by {region.get_info('Dwell Time')} dwell time")
+            if update_rt is None: 
+                update_rt = self.config.auto_load_run_table
             if update_rt and self.config.datadir_unset_warned == False:
                 rt_name = str(self._correct_filename(datadir='/', file_to_load=to_load, prefix=config.prefix)[1:-4]) # essentially run id
                 try:
@@ -1301,6 +1307,7 @@ class Sequence:
         else: self.sweep_times = None
 
     def get_meta(self, df_index=None):
+        assert hasattr(self, "start") and hasattr(self, "start"), "start and end are not defined...."
         if df_index is None:
             df_index = self.name
         regions = ', '.join(self.region_names)
@@ -1349,13 +1356,14 @@ class Sequence:
             raise ValueError(
                 f'Cannot generate a valid filename from given s{type(file_to_load)} value ' + str(file_to_load))
 
-    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True):
+    def __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True, new_name=None):
         """
         Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
 
         :param other:
         :param enforce_correspondence:
         :param combine_by: EITHER 'auto', 'addition' or 'average'
+        :param new_name: If defined the new name is this otherwise it is "self.name + other.name"
         :return:
         """
         # Ensure that the sequences have the same configuration
@@ -1413,7 +1421,7 @@ class Sequence:
                     merged_region_names.append(name)
 
         # Create a new Sequence instance with the merged regions
-        summed_sequence = Sequence(self.config, new_regions, name=self.name + '+' + other.name)
+        summed_sequence = Sequence(self.config, new_regions, name=new_name if new_name else self.name + '+' + other.name)
         summed_sequence.region_names = merged_region_names
 
         return summed_sequence
@@ -1439,6 +1447,23 @@ class Sequence:
             for reg in regions:
                 reg.binn_enaxis(N)
         
+    
+    def __sub__(self, other: 'Sequence', enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True):
+        """
+        Allows for subtracting two Sequence objects together by *-1 on each region and using  sequence.__add__
+        Hint: If you want to do this for dichroism use combine_by='addition'.
+        :param other:
+        :param enforce_correspondence:
+        :param combine_by: EITHER 'auto', 'addition' or 'average'
+        :return:
+        """
+        # Ensure that the sequences have the same configuration
+        assert self.config == other.config, 'Can only add sequences with the same config'
+
+        negated_other = copy.deepcopy(other)
+        negated_other.apply_to_all(poleval.processing.multiply_by_factor, -1)
+
+        return self.__add__(negated_other, enforce_correspondence=True, combine_by='addition', ignore_rel_weight=True, new_name=self.name + '-' + other.name)
 
     def plot(self, *args, **kwargs):
         """
@@ -1488,6 +1513,19 @@ class Sequence:
             plt.tight_layout()
         return axes
 
+    def plot_qms(self, axes=None):
+        qms = self.config.find_qms(self.start, self.end)
+        start, end = qms.get_time_index(self.start, self.end)
+        if axes is None:
+            fig, axs = plt.subplots(3,3, sharex=True) # experience: we only need 9 graphs
+            axs = axs.flatten()
+        df = qms.df.iloc[start:end]
+        for ax, col in zip(axs, list(self.config.rt_config.keys())[3:]): # dirty trick: we assume that our first rt_config_keys exist and that only 4...end is relevant
+            ax.plot(df.Timestamp, df.__getattr__(col)) 
+            ax.set_title(col)
+        plt.tight_layout()
+        return axes
+    
     def apply_to_all(self, fun, *args, **kwargs):
         """
         Applies a function to all regions in the sequence.
@@ -1986,7 +2024,7 @@ class SequenceGroup:
             else:
                 # if this is an additional sequence
                 assert all([regName in self.region_names for regName in
-                            new_sequence.region_names]), f"The new sequence contains at least one region that is not yet in this sequence"
+                            new_sequence.region_names]), f"The new sequence contains at least one region that is not yet in this sequence \n region_names    : {self.region_names} \n new_region_names: {new_sequence.region_names}"
                 # TODO: allow for explicit exceptions
 
             # finally
