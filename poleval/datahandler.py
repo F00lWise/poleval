@@ -1035,7 +1035,8 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, residuals=False,offset=0, label_components = False, show_bg=None, **kwargs):
+    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, residuals=False,
+                        offset=0, label_components = False, show_bg=None, multiply = False, **kwargs):
         """
         Plot the regions fit results
 
@@ -1049,7 +1050,7 @@ class Region(specqp.Region):
             show_bg (bool, optional): Show the background? Defaults to True if components = True
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
-        fx, fy = self.fitter_object.get_virtual_fitline(usebg=True)
+        fx, fy = self.fitter_object.get_virtual_fitline(num = multiply, multiply = bool(multiply), usebg=True)
         show_bg = components if show_bg is None else show_bg
         
         if axes is None:
@@ -1060,28 +1061,30 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
-            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, label_components=label_components, **kwargs)
+            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, label_components=label_components, multiply=multiply, **kwargs)
         
         if data:
             self.plot(marker='.', linestyle='', color = p[0].get_color())
         
         if show_bg:
-            bg_x, bg_y = self.fitter_object.get_virtual_bg(1, True)
+            bg_x, bg_y = self.fitter_object.get_virtual_bg(num = multiply, multiply = bool(multiply))
             plt.plot(bg_x, bg_y+offset, 'k', alpha=0.5, lw=0.5)
 
         if residuals:
             raise NotImplementedError('Do it yourself for now.')
 
-    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None,label_components=False, **kwargs):
+    def plot_fit_result_components(self, axes=None, offset=0,component_colors=None,label_components=False, multiply = False, **kwargs):
         """
         Plot the fit results of Peaks in this region
 
         Args:
-            axes (_type_, optional): axes to plot in. Defaults to current axis.
+            axes (_type_, optional): axes to plot in. Defaults to current axis. 
+            offset (float): an offset to add to y data. Default is 0
+            multiply (int): wether to multiply the fitted peak curves with a factor to make them appear smooth. multiply serves as both the boolean and the factor.
             label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
-        fx, bg_y = self.fitter_object.get_virtual_bg()#num=10, multiply=True
+        fx, bg_y = self.fitter_object.get_virtual_bg(num = multiply, multiply = bool(multiply))#num=10, multiply=True
 
         if axes is None:
             axes = plt.gca()
@@ -1094,7 +1097,7 @@ class Region(specqp.Region):
             component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
-            peak_y = peak.get_virtual_data()[1]
+            peak_y = peak.get_virtual_data(num = multiply, multiply = bool(multiply))[1]
             
 
             kwargs['color'] = component_colors[i]
@@ -2036,6 +2039,7 @@ class SequenceGroup:
                 The sequence group (a copy if not inplace)
             """
             obj = self if inplace else copy.deepcopy(self)
+            obj.config = self.config
             
             for seq in obj.sequences:
                 seq.binn_enaxis(N, regions=regions)
@@ -2627,7 +2631,7 @@ class SequenceGroup:
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, 
                        textlabel_shift=0.3, textlabel_offset = 0, show_textlabel = True,
-                       show_bg=True, **kwargs):
+                       show_bg=True, multiply = False, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
 
@@ -2677,7 +2681,8 @@ class SequenceGroup:
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
-                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors, color=colors[i],label_components=(i==0), show_bg=show_bg)
+                region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors,
+                                       color=colors[i],label_components=(i==0), show_bg=show_bg, multiply=multiply)
             if show_textlabel: 
                 plt.text(np.max(region.get_data('energy'))+textlabel_shift, offset*i+textlabel_offset, seq.name, rotation=20, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
