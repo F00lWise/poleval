@@ -1046,7 +1046,7 @@ class Region(specqp.Region):
 
         Args:
             axes (axes object, optional): axes to plot in. Defaults to current axes.
-            data (bool, optional): Plot the raw data? Defaults to True.
+            data (bool, optional): Plot the raw data? Defaults to True. Can also be a dict with keyword arguments to plot the data with.
             components (bool, optional): Plot individual components? Defaults to True.
             component_colors (list): colors for components; defaults are defined as a parameter of the plotter
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
@@ -1065,17 +1065,36 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
-            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, label_components=label_components, multiply=multiply, **kwargs)
+            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, 
+                                            label_components=label_components, multiply=multiply, **kwargs)
         
         if data:
-            self.plot(marker='.', linestyle='', color = p[0].get_color())
+            if type(data) is dict:
+                kws = data
+            else:
+                kws = dict(marker='.', linestyle='')
+                
+            if not (('color' in kws.keys()) or ('c' in kws.keys())):
+                kws['color'] = p[0].get_color()
+            self.plot(**kws)
         
         if show_bg:
+            if type(show_bg) is dict:
+                kws = show_bg
+            else:
+                kws = dict(color='k', alpha=0.5, lw=0.5)
             bg_x, bg_y = self.fitter_object.get_virtual_bg(num = multiply, multiply = bool(multiply))
-            plt.plot(bg_x, bg_y+offset, 'k', alpha=0.5, lw=0.5)
+            plt.plot(bg_x, bg_y+offset, **kws)
 
         if residuals:
-            raise NotImplementedError('Do it yourself for now.')
+            if type(residuals) is dict:
+                kws = residuals
+            else:
+                kws = dict(color='k', ls=':', lw=0.5)
+                
+            fx, fy = self.fitter_object.get_virtual_fitline(num = 1, multiply = False, usebg=True)
+            res = self.get_data('final')-fy
+            plt.plot(fx, res+offset, **kws)
 
     def plot_fit_result_components(self, axes=None, offset=0,component_colors=None,label_components=False, multiply = False, **kwargs):
         """
@@ -2668,8 +2687,8 @@ class SequenceGroup:
 
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
                        components=True, colormap=None, component_colors=None, 
-                       textlabel_shift=0.3, textlabel_offset = 0, show_textlabel = True,
-                       show_bg=True, multiply = False, **kwargs):
+                       textlabel_shift=0.3, textlabel_offset=0, show_textlabel=True,
+                       multiply=False, show_bg=True, show_residual=False, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
 
@@ -2683,7 +2702,8 @@ class SequenceGroup:
             colormap (str, optional): The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
             component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the default from the plotter is used.
             textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
-            show_bg (bool, optional: Draw the background of the fit. Default is False.
+            show_bg (bool or dict): Either a boolean or keyword arguments for the background plot. Defaults to None. Default is False.
+            show_residual (bool or dict): Either a boolean or keyword arguments for the residuals plot. Defaults to False.
             **kwargs: Additional keyword arguments to pass to the region.plot() function.
 
         Returns:
@@ -2707,7 +2727,6 @@ class SequenceGroup:
         def add(x, y, offset):
             return y + offset
 
-        N = len(self.sequences)
         for i, seq in enumerate(self.sequences):
             region = seq.get_region(core_level)
             if offset is None:
@@ -2720,7 +2739,7 @@ class SequenceGroup:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors,
-                                       color=colors[i],label_components=(i==0), show_bg=show_bg, multiply=multiply)
+                                       color=colors[i],label_components=(i==0), show_bg=show_bg, multiply=multiply, residuals=show_residual)
             if show_textlabel: 
                 plt.text(np.max(region.get_data('energy'))+textlabel_shift, offset*i+textlabel_offset, seq.name, rotation=20, ha='center', va='bottom', color = colors[i])
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
