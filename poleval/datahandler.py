@@ -2358,9 +2358,11 @@ class SequenceGroup:
 
             for cpeak_name, sequence_name in indices:
                 # get the data
-                peak_name = cpeak_name.split('_')[1]
+                peak_name = '_'.join(cpeak_name.split('_')[1:])
                 peak = self.get_sequence(sequence_name).get_region(core_level).fitter_object.get_peaks(peak_name)
 
+                if peak is None:
+                    raise ValueError(f'Peak {cpeak_name} in seq {sequence_name} is none - that should not happen!')
                 # Collect data
                 amplitude, amplitude_err = peak.get_parameters('amplitude'), peak.get_fitting_errors('amplitude')
                 center, center_err = peak.get_parameters('center'), peak.get_fitting_errors('center')
