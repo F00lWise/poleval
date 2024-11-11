@@ -1039,7 +1039,7 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
-    def plot_fit_result(self, axes=None, data=False, components=True,component_colors = None, residuals=False,
+    def plot_fit_result(self, axes=None, data=False, components=True, component_colors = None, residuals=False,
                         offset=0, label_components = False, show_bg=None, multiply = False, **kwargs):
         """
         Plot the regions fit results
@@ -2697,9 +2697,10 @@ class SequenceGroup:
             axes (matplotlib.axes.Axes, optional): The axes to plot the diagram on. If not provided, a new figure and axes will be created.
             offset (float, optional): The offset value for each sequence in the waterfall diagram. If not provided, it will be calculated based on the maximum value of the region.
             offset_factor (float, optional): The factor to multiply the maximum value of the region by to calculate the offset. Default is 0.2.
-            show_fit (bool, optional): Whether to show the fit result on the diagram. Default is True.
+            show_fit (bool or dict): Whether to show the fit result on the diagram. Default is True. Can also be a dict of kwargs.
             components (bool, optional): Whether to show the individual fit components on the diagram. Default is True.
-            colormap (str, optional): The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
+            colors: (iterable of colors, optional): colors for the data to plot in. If not given, the function looks to the colormap keyword.
+            colormap (str, optional): Only used if colors is not given. The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
             component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the default from the plotter is used.
             textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
             show_bg (bool or dict): Either a boolean or keyword arguments for the background plot. Defaults to None. Default is False.
@@ -2735,13 +2736,23 @@ class SequenceGroup:
             default_plot_kwargs = dict(label= '_', color=colors[i], ls=':', marker='.') # use these if nothing else is specified. 
             default_plot_kwargs.update(kwargs) #Custom kwargs overwrite and expand the defaults.
             region.plot(axes = axes, y_data='waterfall', **default_plot_kwargs) # Actual plot command
+            
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
+                
+                if type(show_fit) is dict:
+                    kwa = show_fit
+                elif type(show_fit) is bool:
+                    kwa = {'color': colors[i]}
+                if ('c' not in kwa.keys()) and ('color' not in kwa.keys()):
+                    kwa = {'color': colors[i]}
+
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors,
-                                       color=colors[i],label_components=(i==0), show_bg=show_bg, multiply=multiply, residuals=show_residual)
+                                       label_components=(i==0), show_bg=show_bg, multiply=multiply, residuals=show_residual, **kwa)
             if show_textlabel: 
                 plt.text(np.max(region.get_data('energy'))+textlabel_shift, offset*i+textlabel_offset, seq.name, rotation=20, ha='center', va='bottom', color = colors[i])
+            
             plt.xlim(np.max(region.get_data('energy'))+1, np.min(region.get_data('energy')-0.3))
             
         if show_fit and components:
