@@ -2689,10 +2689,10 @@ class SequenceGroup:
         
         return np.array(Efs), np.array(widths), results
 
-    def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, show_fit=True,
+    def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, 
                        components=True, colormap=None, component_colors=None, 
                        textlabel_shift=0.3, textlabel_offset=0, show_textlabel=True,
-                       multiply=False, show_bg=True, show_residual=False, **kwargs):
+                       multiply=False, show_fit=True, show_bg=True, show_residual=False, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
 
@@ -2701,12 +2701,12 @@ class SequenceGroup:
             axes (matplotlib.axes.Axes, optional): The axes to plot the diagram on. If not provided, a new figure and axes will be created.
             offset (float, optional): The offset value for each sequence in the waterfall diagram. If not provided, it will be calculated based on the maximum value of the region.
             offset_factor (float, optional): The factor to multiply the maximum value of the region by to calculate the offset. Default is 0.2.
-            show_fit (bool or dict): Whether to show the fit result on the diagram. Default is True. Can also be a dict of kwargs.
             components (bool, optional): Whether to show the individual fit components on the diagram. Default is True.
             colors: (iterable of colors, optional): colors for the data to plot in. If not given, the function looks to the colormap keyword.
             colormap (str, optional): Only used if colors is not given. The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
             component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the default from the plotter is used.
             textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
+            show_fit (bool or dict): Whether to show the fit result on the diagram. Default is True. Can also be a dict of kwargs.
             show_bg (bool or dict): Either a boolean or keyword arguments for the background plot. Defaults to None. Default is False.
             show_residual (bool or dict): Either a boolean or keyword arguments for the residuals plot. Defaults to False.
             **kwargs: Additional keyword arguments to pass to the region.plot() function.
@@ -2750,7 +2750,7 @@ class SequenceGroup:
                 elif type(show_fit) is bool:
                     kwa = {'color': colors[i]}
                 if ('c' not in kwa.keys()) and ('color' not in kwa.keys()):
-                    kwa = {'color': colors[i]}
+                    kwa['color'] = colors[i]
 
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors,
                                        label_components=(i==0), show_bg=show_bg, multiply=multiply, residuals=show_residual, **kwa)
