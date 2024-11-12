@@ -1459,10 +1459,12 @@ class Sequence:
             None
             """
             
+            if type(regions) is list:
+                regions = [self.get_region(reg) for reg in regions]
             if regions == 'all':
                 regions = self.regions
-            elif type(regions) is list:
-                regions = [self.get_region(reg) for reg in regions]
+            elif type(regions) is str:
+                regions = [regions,]
             for reg in regions:
                 reg.binn_enaxis(N)
         
