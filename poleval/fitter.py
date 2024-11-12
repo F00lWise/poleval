@@ -230,6 +230,7 @@ class ParameterResult:
 
         Returns:
         - np.array: An array of correlations between the two fit parameters for each sequence.
+        - np.array: An array of covariances between the two fit parameters for each sequence.
         """
         res = self.sequence_group.fit_results[self.core_level]
         # Extract the covariance matrix and parameter indices
@@ -238,6 +239,7 @@ class ParameterResult:
 
         N = len(self.sequence_group.sequence_names)
         correls = []
+        covars = []
         for i in range(N):
             idx_p1 = param_names.index(f'{p1}_{i}')
             idx_p2 = param_names.index(f'{p2}_{i}')
@@ -246,11 +248,12 @@ class ParameterResult:
             var_p1 = covar_matrix[idx_p1, idx_p1]
             var_p2 = covar_matrix[idx_p2, idx_p2]
             cov_p1_p2 = covar_matrix[idx_p1, idx_p2]
+            covars.append(cov_p1_p2)
             
             # Calculate correlation
             correlation_p1_p2 = cov_p1_p2 / np.sqrt(var_p1 * var_p2)
             correls.append(correlation_p1_p2)
-        return np.array(correls)
+        return np.array(correls), np.array(covars)
 
     def export_to_pandas(self):
             """Export the fit result for a single core level to a pandas DataFrame.
