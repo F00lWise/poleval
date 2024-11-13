@@ -1047,7 +1047,7 @@ class Region(specqp.Region):
         Args:
             axes (axes object, optional): axes to plot in. Defaults to current axes.
             data (bool, optional): Plot the raw data? Defaults to True. Can also be a dict with keyword arguments to plot the data with.
-            components (bool, optional): Plot individual components? Defaults to True.
+            components (bool, or kwargs optional): Plot individual components? Defaults to True.
             component_colors (list): colors for components; defaults are defined as a parameter of the plotter
             residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
             label_components (bool, optional): Label the components? Defaults to False.
@@ -1065,8 +1065,12 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
+            if type(components) is dict:
+                kwa = components
+            else:
+                kwa = {}
             self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, 
-                                            label_components=label_components, multiply=multiply, **kwargs)
+                                            label_components=label_components, multiply=multiply, **kwa)
         
         if data:
             if type(data) is dict:
@@ -1113,18 +1117,17 @@ class Region(specqp.Region):
             axes = plt.gca()
         else:
             plt.sca(axes)
-            
+                        
         if component_colors is None:
             if self.config.component_colors is None:
                 raise ValueError('Please provide component colors either in the config or directly as an argument!')
-            component_colors = self.config.component_colors
+            else:
+                component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
             peak_y = peak.get_virtual_data(num = multiply, multiply = bool(multiply))[1]
             
-
-            kwargs['color'] = component_colors[i]
-            axes.fill_between(fx, peak_y+offset+bg_y,y2=offset+bg_y,label = peak._id if label_components else None, **kwargs)
+            axes.fill_between(fx, peak_y+offset+bg_y,y2=offset+bg_y,label = peak._id if label_components else None, color = component_colors[i], **kwargs)
     
     def plot_sweeps_map(self, axes=None, y_data='final', **kwargs):
         """
@@ -2690,9 +2693,10 @@ class SequenceGroup:
         return np.array(Efs), np.array(widths), results
 
     def plot_waterfall(self, core_level, axes=None, offset=None, offset_factor=0.2, 
-                       components=True, colormap=None, component_colors=None, 
+                       colors=None, colormap=None, component_colors=None, 
                        textlabel_shift=0.3, textlabel_offset=0, show_textlabel=True,
-                       multiply=False, show_fit=True, show_bg=True, show_residual=False, **kwargs):
+                       multiply=False, 
+                       components=True, show_fit=True, show_bg=True, show_residual=False, show_data=True, **kwargs):
         """
         Plot a waterfall diagram for the given core level.
 
@@ -2701,33 +2705,57 @@ class SequenceGroup:
             axes (matplotlib.axes.Axes, optional): The axes to plot the diagram on. If not provided, a new figure and axes will be created.
             offset (float, optional): The offset value for each sequence in the waterfall diagram. If not provided, it will be calculated based on the maximum value of the region.
             offset_factor (float, optional): The factor to multiply the maximum value of the region by to calculate the offset. Default is 0.2.
-            components (bool, optional): Whether to show the individual fit components on the diagram. Default is True.
+            
             colors: (iterable of colors, optional): colors for the data to plot in. If not given, the function looks to the colormap keyword.
             colormap (str, optional): Only used if colors is not given. The name of the colormap to use for coloring the sequences. If not provided, the default colormap from the config will be used.
             component_colors (list of str, optional): The colors to use for the individual fit components. If not provided, the default from the plotter is used.
+            
             textlabel_shift (float, optional): The shift value for the text labels. Default is 0.3.
+            
+            components (bool, or dict optional): Whether to show the individual fit components on the diagram. Default is True.
             show_fit (bool or dict): Whether to show the fit result on the diagram. Default is True. Can also be a dict of kwargs.
             show_bg (bool or dict): Either a boolean or keyword arguments for the background plot. Defaults to None. Default is False.
             show_residual (bool or dict): Either a boolean or keyword arguments for the residuals plot. Defaults to False.
-            **kwargs: Additional keyword arguments to pass to the region.plot() function.
-
+            show_data (bool or dict): Either a boolean or keyword arguments for the data plot. Defaults to True.
         Returns:
             matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+            **kwargs: depreciated; goes into show_data
         """
-        
+        # while kwargs is active but depreciated:
+        # If kwargs are given, put them into show_data
+        if kwargs != {}:
+            warnings.warn('General keyword arguments for shw_data are depreciated and will be removed in the future. Use the "show_x" arguments instead!')
+            match show_data:
+                case False:
+                    raise ValueError('You dont want to show the data but give special arguments for its plot. Get consistent dude!')
+                case True:
+                    show_data = kwargs
+                case {**content} if not content:
+                    show_data = kwargs
+                case _:
+                    assert type(show_data) is dict
+                    show_data.update(kwargs)
+                    
         if axes is None:
             plt.figure(figsize=(5,8))
             axes = plt.gca()
         plt.sca(axes)
 
-        if 'colors' not in kwargs:
+        if colors is None:
             if colormap is None:
                 colormap = self.config.plotter.default_colormap
             n = len(self.sequences) # number of sequences
-            kwargs['colors'] = mpl.cm.get_cmap(colormap)(np.linspace(0,1,n))
-        colors = kwargs['colors']
-        del kwargs['colors']
-        
+            colors = mpl.colormaps[colormap](np.linspace(0,1,n))
+
+        if type(show_fit) is dict:
+            show_fit_kwa = show_fit
+            # If a specific color is given, it remains constant, otherwise it will later be iterated
+            constant_color = ('c' in show_fit_kwa.keys()) or ('color' in show_fit_kwa.keys()) 
+        else:
+            show_fit_kwa = {}
+            constant_color = False
+
+                            
         @poleval.processing.make_region_modifier(read_column='final', write_column='waterfall', overwrite=True)
         def add(x, y, offset):
             return y + offset
@@ -2737,23 +2765,22 @@ class SequenceGroup:
             if offset is None:
                 offset = region.get_max(en_limits=[None, None]) * offset_factor
             add(region, offset*i)
-            default_plot_kwargs = dict(label= '_', color=colors[i], ls=':', marker='.') # use these if nothing else is specified. 
-            default_plot_kwargs.update(kwargs) #Custom kwargs overwrite and expand the defaults.
-            region.plot(axes = axes, y_data='waterfall', **default_plot_kwargs) # Actual plot command
+            
+            data_plot_kwargs = dict(label= '_', color=colors[i], ls=':', marker='.') # use these if nothing else is specified. 
+            if show_data:
+                if type(show_data) is dict:
+                    data_plot_kwargs.update(show_data) #Custom kwargs overwrite and expand the defaults.
+                region.plot(axes = axes, y_data='waterfall', **data_plot_kwargs) # Actual plot command
             
             if show_fit:
                 if region.fitter_object is None:
                     raise ValueError(f'No fit result found for region {region._id}.')
                 
-                if type(show_fit) is dict:
-                    kwa = show_fit
-                elif type(show_fit) is bool:
-                    kwa = {'color': colors[i]}
-                if ('c' not in kwa.keys()) and ('color' not in kwa.keys()):
-                    kwa['color'] = colors[i]
+                if (type(show_fit) is bool) or not constant_color:
+                    show_fit_kwa['color'] = colors[i]               
 
                 region.plot_fit_result(data=False, offset=offset*i, components=components, component_colors=component_colors,
-                                       label_components=(i==0), show_bg=show_bg, multiply=multiply, residuals=show_residual, **kwa)
+                                       label_components=(i==0), show_bg=show_bg, multiply=multiply, residuals=show_residual, **show_fit_kwa)
             if show_textlabel: 
                 plt.text(np.max(region.get_data('energy'))+textlabel_shift, offset*i+textlabel_offset, seq.name, rotation=20, ha='center', va='bottom', color = colors[i])
             
