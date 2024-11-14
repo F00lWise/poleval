@@ -12,6 +12,8 @@ import poleval
 import poleval.fitter as polf
 import poleval.overlayer_thickness as polover
 import poleval.utilities
+from poleval.qms import QMS
+from poleval.qms import MetaParameters
 from dataclasses import dataclass, field, asdict
 from typing import List, Any
 import warnings
@@ -21,8 +23,7 @@ warnings.simplefilter("always", UserWarning) # This is to make sure that the use
 import os
 import matplotlib.colors as mcolors
 from pytz import all_timezones
-from .qms import QMS
-from .qms import MetaParameters
+
 import lmfit
 
 # noinspection PyUnresolvedReferences
@@ -200,6 +201,12 @@ class ExperimentConfig:
         config_dict = {}
         for parname in self.basic_params + self.additional_params:
             config_dict[parname] = self.__getattribute__(parname)
+            
+        # Yaml cannot handle saving the custom object, so this goes back to being a dictionary
+        if 'meta_param' in config_dict.keys():
+            config_dict['meta_param'] = dict(meta=config_dict['meta_param'].meta,
+                                                precision=config_dict['meta_param'].precision,
+                                                unit=config_dict['meta_param'].unit)
         with open(filename,'w') as config_file:
             yaml.dump(config_dict, config_file, default_flow_style=False)
 
@@ -295,7 +302,6 @@ class ExperimentConfig:
         df.Start = df.Start.apply(lambda x: x.replace(tzinfo=None))
         df.End = df.End.apply(lambda x: x.replace(tzinfo=None))
         df.to_excel(filename)
-
 
 
 @dataclass
