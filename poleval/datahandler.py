@@ -63,6 +63,7 @@ class ExperimentConfig:
         self.T_calib_fit = None
         self.QMS_files = dict[pd.Timestamp, QMS]
         self.datadir_qms = None
+        self.qms_duplicate_strategy = False
 
         # basic params - required to specify at creation:
         self.datadir = None
