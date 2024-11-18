@@ -92,6 +92,12 @@ def subtract_foot(x,y, average_over=5):
     return y - np.mean(y[-average_over:])
 
 
+@mod_region
+def divide_foot(x,y, average_over=5):
+    """Subtract the average of the last <endpoint_widths>  values from the spectrum."""
+    return y / np.mean(y[-average_over:])
+
+
 #    SeqGroup.apply_by_region_name(specqp.Region.crop_region, ['O1s'], 536, 528.3,True)
 def crop_region(region, start, end, overwrite=True):
     """
