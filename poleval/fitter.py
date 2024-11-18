@@ -53,6 +53,7 @@ class Parameter:
 class PeakDefinition:
     """
     Simply a dataclass to contain all parameters for one peak, setting defaults where not specified.
+    Dependency tepes can be 'Independent', 'Common', 'Dependent +','Dependent *', 'Same'
     """
     peakname:str
     fittype:str
@@ -217,6 +218,43 @@ class ParameterResult:
     def plot_area(self, errorbar=False, axes=None, colors=None, **kwargs):
         self.config.plotter._plot_peak_area(self, errorbar, axes, colors, **kwargs)
         
+    def get_fitparam_correlation(self, p1, p2):
+        """
+        Retrieve the correlation between two fit parameters for a given core level.
+        Parameter names should bz specified as <Peak_name>_<amplitude> etc. 
+        
+        Parameters:
+        - core_level (int): The core level index.
+        - p1 (str): The name of the first fit parameter.
+        - p2 (str): The name of the second fit parameter.
+
+        Returns:
+        - np.array: An array of correlations between the two fit parameters for each sequence.
+        - np.array: An array of covariances between the two fit parameters for each sequence.
+        """
+        res = self.sequence_group.fit_results[self.core_level]
+        # Extract the covariance matrix and parameter indices
+        covar_matrix = res.covar
+        param_names = list(res.params.keys())
+
+        N = len(self.sequence_group.sequence_names)
+        correls = []
+        covars = []
+        for i in range(N):
+            idx_p1 = param_names.index(f'{p1}_{i}')
+            idx_p2 = param_names.index(f'{p2}_{i}')
+
+            # Extract the variances and covariance for p1 and p2
+            var_p1 = covar_matrix[idx_p1, idx_p1]
+            var_p2 = covar_matrix[idx_p2, idx_p2]
+            cov_p1_p2 = covar_matrix[idx_p1, idx_p2]
+            covars.append(cov_p1_p2)
+            
+            # Calculate correlation
+            correlation_p1_p2 = cov_p1_p2 / np.sqrt(var_p1 * var_p2)
+            correls.append(correlation_p1_p2)
+        return np.array(correls), np.array(covars)
+
     def export_to_pandas(self):
             """Export the fit result for a single core level to a pandas DataFrame.
 
@@ -239,6 +277,7 @@ class ParameterResult:
         df = df.reset_index() if reset_index else df
         df.to_csv(filename)
         print(f"Exported fit result to '{filename}'")
+        
 
 def save_to_directory(peak_list, directory="./interdata/fit_model", backgrounds = None, crop = None, overwrite=True):
     """
