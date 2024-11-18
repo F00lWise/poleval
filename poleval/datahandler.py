@@ -247,7 +247,7 @@ class ExperimentConfig:
         
         # Get the file where mtime is closest after start of file
         file_index = mtimes[mtimes >= start].idxmin()
-        if self.qms_duplicate_strategy:
+        if hasattr(self, 'qms_duplicate_strategy'):
             qms = QMS(os.path.join(dir, files[file_index]), self.timezone, duplicates_strategy=self.qms_duplicate_strategy)
         else:
             qms = QMS(os.path.join(dir, files[file_index]), self.timezone)
@@ -2237,6 +2237,8 @@ class SequenceGroup:
             return res
         except:
             return self.fit(core_levels_to_fit=core_levels,**kwargs)
+
+
     def get_region_integrals(self, core_levels, en_limits=[None,None], col='final', average=False):
         """
         Similar to Sequence.get_region_integral, but for all sequences in the group.
@@ -2734,6 +2736,14 @@ class SequenceGroup:
             if region in self.region_names:
                 self.region_names.remove(region)
         return self
+    
+    def filter_regions(self, regions_to_keep, new_names=None):
+        # wrapper around drop regions to keep only specific ones.
+        region_names_to_keep = [self.sequences[0].region_name_lookup(reg) for reg in regions_to_keep]
+        region_names = copy.deepcopy(self.region_names)
+        for region_name in region_names_to_keep:
+            region_names.remove(region_name)
+        return self.drop_regions(region_names, new_names)
 
         
 class Plotter:

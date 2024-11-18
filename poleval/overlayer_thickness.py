@@ -11,16 +11,18 @@ import warnings
 class Material:
     def __init__(self, total_density, molecular_mass, valence_electrons, bandgap, name, xray_penetration_depth=None):
         self.total_density = total_density # Total density in g/cm3
-        self.molecular_mass = molecular_mass
+        self.molecular_mass = molecular_mass # u
         self.valence_electrons = valence_electrons
-        self.bandgap = bandgap  
+        self.bandgap = bandgap  # eV
         self._name_ = name
-        self.xray_penetration_depth = xray_penetration_depth
+        self.xray_penetration_depth = xray_penetration_depth # angstrom
         if xray_penetration_depth is None:
             warnings.warn("Initialization incomplete: X-Ray penetration depth requires set_angle() to be run")
 
     def set_angle(self, compound, angle, photon_energy):
         ''' compound needs to be a chemical formula (Ni3Ga5) or a valid NIST Compound. angle as ° and photon energy as eV'''
+        
+        assert angle>=0, "Nope, we do not illuminate the backside ;)"
         
         # first calculate refractive index params
         density = self.total_density
@@ -32,6 +34,8 @@ class Material:
 
             # use Parrats formular to calculate penetration depth
             angle = np.radians(angle)
+            if self.xray_penetration_depth is None:
+                print("initizalizing xray_penetrationdepth.")
             self.xray_penetration_depth = np.sqrt(2) * lam / (4 * np.pi * np.sqrt(np.sqrt((angle ** 2 - 2 * delta) ** 2 + 4 * beta ** 2) - angle ** 2 + 2 * delta))
         except ValueError as error:
             print(error)
@@ -74,7 +78,9 @@ class Material:
                             valence_electrons=valence_electrons, bandgap=bandgap, xray_penetration_depth=xray_penetration_depth, name=name)
 
 class CoreLevel:
-    def __init__(self, element, level, spin, binding_energy, photon_energy, material, number_density, angle=12):
+    material: Material
+
+    def __init__(self, element, level, spin, binding_energy, photon_energy, material, number_density, angle=12, verbose=False):
         """_summary_
 
         Parameters
@@ -98,7 +104,8 @@ class CoreLevel:
         self.PI_cross_section = hx.PIC(element=element, core_level=f'{level}_{spin}', energy=photon_energy).integrate_ds_do(theta=angle)
         self.imfp = material.get_imfp(self.kinetic_energy)
         self._name_ = f'{element}_{level}{spin}'
-        print(f'For {self._name_} with rho_n={number_density}, found cross-section {self.PI_cross_section} and IMFP in {self.material._name_}: {self.imfp}')
+        if verbose:
+            print(f'For {self._name_} with rho_n={number_density}, found cross-section {self.PI_cross_section} and IMFP in {self.material._name_}: {self.imfp}')
         
     def save_to_file(self, filename):
         #split path from filename
@@ -140,7 +147,7 @@ class CoreLevel:
             return CoreLevel(element=element, level=level, spin=spin, binding_energy=binding_energy, \
                              photon_energy=photon_energy, material=material, number_density=number_density)
 
-def simplified_adsorbate_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = False, verbose=False):
+def simplified_adsorbate_thickness(signal_a: float, core_level_a: CoreLevel, signal_b: float, core_level_b: CoreLevel, normalized = False, verbose=False):
     """
     Calculates the thickness of an adsorbate layer on a substrate based on the signal of an adsorbate core level and a bulk core level.
     Uses the simplified closed-form expression
