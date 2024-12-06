@@ -27,3 +27,8 @@ dist
 test_load*
 Example_save_O1s.csv
 .nextcloudsync.log
+build/*
+build/lib/poleval/datahandler.py
+poleval.egg-info/PKG-INFO
+poleval.egg-info/requires.txt
+poleval.egg-info/SOURCES.txt

@@ -1046,6 +1046,7 @@ class Region(specqp.Region):
             self.config.fit_info[cl_name].result = res
         
         return res
+    
     def plot_fit_result(self, axes=None, data=False, components=True, component_colors = None, residuals=False,
                         offset=0, label_components = False, show_bg=None, multiply = False, **kwargs):
         """
