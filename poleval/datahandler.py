@@ -939,7 +939,7 @@ class Region(specqp.Region):
         return self.filter_sweeps(new_sweep_indices, rename=rename)
         
 
-    def get_integral(self, en_limits = [None,None], y_data = 'final', average = False, limit_warning = False):
+    def get_integral(self, en_limits = [None,None], y_data = 'final', average = False, limit_warning = False, estimate_error=False):
         """Returns the region intergal
 
         Parameters
@@ -1072,11 +1072,11 @@ class Region(specqp.Region):
         p=plt.plot(fx,fy+offset, **kwargs)
         
         if components:
+            kwa = dict(alpha=0.5)
             if type(components) is dict:
-                kwa = components
-            else:
-                kwa = {}
-            self.plot_fit_result_components(axes=axes,alpha=0.5,offset=offset,component_colors=component_colors, 
+                kwa.update(components) # join default and given keyword arguments
+            
+            self.plot_fit_result_components(axes=axes,offset=offset,component_colors=component_colors, 
                                             label_components=label_components, multiply=multiply, **kwa)
         
         if data:
@@ -2200,9 +2200,31 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.subtract_minimum(average_over)
 
+    def get_lineout_trend_by_interval(self, core_level, intervals):
+        """Returns an integral of the spectrum over center_energies +- delta_E/2
+     
+        Parameters
+        ----------
+        core_level : str, Core level to look at (only one possible)
+        intervals : list(tuple): specify the energy intervals
+        """
+        minima = []
+        maxima = []
+        for min, max in intervals:
+            minima.append(min)
+            maxima.append(max)
+            
+        integrals = np.zeros(shape=(len(self.sequence_names),len(minima)))*np.nan
+        for i, seq in enumerate(self.sequences):
+            region = seq.get_region(core_level)
+            for j, min, max in zip(range(len(minima)), minima, maxima):
+                integrals[i,j] = region.get_integral(en_limits=[min, max])
+        return integrals
+            
     def get_lineout_trend(self, core_level, center_energies, delta_E = 0.5):
         """Returns an integral of the spectrum over center_energies +- delta_E/2
-
+        This function gets lineouts around center values.
+        If you raher specify intervals directly, use get_lineout_trend_by_interval, which is otherwise identical!
         Parameters
         ----------
         core_level : str, Core level to look at (only one possible)
@@ -2234,7 +2256,7 @@ class SequenceGroup:
             for j, min, max in zip(range(len(minima)), minima, maxima):
                 integrals[i,j] = region.get_integral(en_limits=[min, max])
         return integrals
-            
+    
     def fit(self, core_levels_to_fit:list[str], ydata = 'final', guess_amplitude=False, **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
