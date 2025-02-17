@@ -948,21 +948,6 @@ class Region(specqp.Region):
             
             Note on uncertainty calculation: I am not sure about the current calculation as it seems to produce suspiciously low errors...
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-        if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
-            if limit_warning: warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
-            en_limits[0]=np.min(enax)
-        if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
-            if limit_warning: warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
-            en_limits[1]=np.max(enax)
-
-        # we take the integral between the sampled points    
-        indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
-        trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
-=======
-=======
->>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
             Parameters
             ----------
             en_limits : list, optional
