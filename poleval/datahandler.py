@@ -990,11 +990,7 @@ class Region(specqp.Region):
                 en_limits[0]=np.min(enax)
             if en_limits[1] is None:
                 en_limits[1]=np.max(enax)
-<<<<<<< HEAD
->>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
-=======
->>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
-                
+            
             en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
 
             if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
@@ -1595,7 +1591,7 @@ class Sequence:
             plt.xlabel('Sweep index')
             plt.ylabel('Energy (eV)')
             plt.title(key)
-            plt.tight_layout()
+        plt.tight_layout()
         return axes
 
     def plot_qms(self, axes=None):
@@ -3058,7 +3054,7 @@ class Plotter:
 
     #@staticmethod
     def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None,
-                       y_data='final', by_index=False, show_fit=True, **kwargs):
+                       y_data='final', by_index=False, show_fit=True, delay_tight=False, **kwargs):
         """
         Plots a sequence of regions on subplots.
 
@@ -3130,8 +3126,7 @@ class Plotter:
                         
                     region.plot_fit_result(axes=ax, data=False, color = color, components = False)            
             ax.set_title(f'Region {sequence.region_names[i]}')
-
-        plt.tight_layout()
+        if not delay_tight: plt.tight_layout()
         return axes
 
     #@staticmethod
@@ -3155,10 +3150,11 @@ class Plotter:
         
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
-                                          legend_features=legend_features, color=color,
+                                          legend_features=legend_features, color=color, delay_tight=True,
                                           **kwargs)
         for i in range(len(sequence_group.region_names)):
             axes[i].legend(fontsize=legend_fontsize)
+        plt.tight_layout()
         return axes
 
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 
