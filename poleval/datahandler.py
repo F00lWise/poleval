@@ -949,6 +949,7 @@ class Region(specqp.Region):
             Note on uncertainty calculation: I am not sure about the current calculation as it seems to produce suspiciously low errors...
 
 <<<<<<< HEAD
+<<<<<<< HEAD
         if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
             if limit_warning: warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
             en_limits[0]=np.min(enax)
@@ -960,6 +961,8 @@ class Region(specqp.Region):
         indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
         trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
 =======
+=======
+>>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
             Parameters
             ----------
             en_limits : list, optional
@@ -987,6 +990,9 @@ class Region(specqp.Region):
                 en_limits[0]=np.min(enax)
             if en_limits[1] is None:
                 en_limits[1]=np.max(enax)
+<<<<<<< HEAD
+>>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
+=======
 >>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
                 
             en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
