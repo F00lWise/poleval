@@ -960,63 +960,63 @@ class Region(specqp.Region):
         indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
         trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
 =======
-        Parameters
-        ----------
-        en_limits : list, optional
-            The energy limits between which to integrate, by default [None,None], implying the entire region
-        y_data : str, optional
-            Which data field to draw from, by default 'final'
-        average : bool, optional
-            If set to true, returns the average value instead of the integral; by default False
+            Parameters
+            ----------
+            en_limits : list, optional
+                The energy limits between which to integrate, by default [None,None], implying the entire region
+            y_data : str, optional
+                Which data field to draw from, by default 'final'
+            average : bool, optional
+                If set to true, returns the average value instead of the integral; by default False
             limit_warning : bool, optional
                 If set to true, displays a warning message when the energy limits are outside the range of the x-axis values; by default False
             estimate_error : bool, optional
                 If set to true, estimates the uncertainty of the integral; by default False
 
-        Returns
-        -------
+            Returns
+            -------
             integral : float or numpy.ndarray
                 The calculated integral or average value.
             uncertainty : float or numpy.ndarray, optional
                 The estimated uncertainty of the integral, only returned if estimate_error is set to True.
-        """
-        enax = self.get_data('energy')
-        ydata = self.get_data(y_data)
+            """
+            enax = self.get_data('energy')
+            ydata = self.get_data(y_data)
 
-        if en_limits[0] is None:
-            en_limits[0]=np.min(enax)
-        if en_limits[1] is None:
-            en_limits[1]=np.max(enax)
+            if en_limits[0] is None:
+                en_limits[0]=np.min(enax)
+            if en_limits[1] is None:
+                en_limits[1]=np.max(enax)
 >>>>>>> 3660068da567bf35c831206c43228a8b8e62bb54
-            
-        en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
-
-        if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
-            if limit_warning: warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
-            en_limits[0]=np.min(enax)
-        if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
-            if limit_warning: warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
-            en_limits[1]=np.max(enax)
-
-            # In order to make the integral continuous over different choice of limits between axis indizes...
-        indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
-        trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
                 
-        integral_mid = sc.integrate.trapezoid(y= ydata[indizes], x= enax[indizes])
-        
-        # Make up for delta between x steps if it is appreciable
-        if np.sum(np.abs(np.array(trapz_limits)-np.array(en_limits))) > 1e-7:
+            en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
+
+            if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
+                if limit_warning: warnings.warn(f'Lower limit of en_limits ({en_limits}) was smaller than smallest x-axis value of {np.min(enax)}. Using that instead.')
+                en_limits[0]=np.min(enax)
+            if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
+                if limit_warning: warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
+                en_limits[1]=np.max(enax)
+                
+            # In order to make the integral continuous over different choice of limits between axis indizes...
+            indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
+            trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
+            
+            integral_mid = sc.integrate.trapezoid(y=ydata[indizes], x=enax[indizes])
+            
+            # Make up for delta between x steps if it is appreciable
+            if np.sum(np.abs(np.array(trapz_limits)-np.array(en_limits))) > 1e-7:
                 f = sc.interpolate.interp1d(x=enax, y=ydata, kind='slinear')
-            integral_left, _ = sc.integrate.quad(f, trapz_limits[0], en_limits[0])
-            integral_right, _ = sc.integrate.quad(f, trapz_limits[1], en_limits[1])
-        
-            integral = integral_left + integral_mid + integral_right
-        else:
-            integral = integral_mid
+                integral_left, _ = sc.integrate.quad(f, trapz_limits[0], en_limits[0])
+                integral_right, _ = sc.integrate.quad(f, trapz_limits[1], en_limits[1])
             
-        if average:
-            integral = integral / (en_limits[1] - en_limits[0])
-            
+                integral = integral_left + integral_mid + integral_right
+            else:
+                integral = integral_mid
+                
+            if average:
+                integral = integral / (en_limits[1] - en_limits[0])
+                
             if estimate_error:
                 uncertainty_area = np.std(ydata[indizes]* np.abs(enax[1] - enax[0]))/np.sqrt(len(enax[indizes])-1) # std of points (scaled with dE) reduced to bias-corrected std of mean
                 
@@ -1034,12 +1034,12 @@ class Region(specqp.Region):
                 if average:
                     uncertainty /= (en_limits[1] - en_limits[0]) # divide by DletaE to get the average value
                 
-        #If energy axis is inverted (binding energy), the integral will have come out negative
-        if (enax[1]<enax[0]):
-            integral = -integral
+            #If energy axis is inverted (binding energy), the integral will have come out negative
+            if (enax[1]<enax[0]):
+                integral = -integral
                 if estimate_error:
                     uncertainty = np.abs(uncertainty)
-        
+            
             if estimate_error:
                 return integral.flatten(), uncertainty.flatten()
             else:
@@ -2250,7 +2250,7 @@ class SequenceGroup:
 
     def get_lineout_trend_by_interval(self, core_level, intervals, estimate_error=False):
         """Returns an integral of the spectrum over center_energies +- delta_E/2
-
+     
         Parameters
         ----------
         core_level : str, Core level to look at (only one possible)
@@ -2321,7 +2321,7 @@ class SequenceGroup:
             return integrals.flatten(), uncertainties.flatten()
         else:
             return integrals.flatten()
-            
+    
     def fit(self, core_levels_to_fit:list[str], ydata = 'final', guess_amplitude=False, **kwargs):
         """
         Fits the core levels listed in core_levels_to_fit using the fitting parameters from the config.
