@@ -26,6 +26,10 @@ from pytz import all_timezones
 
 import lmfit
 
+
+class AdditionWarningPOLEVAL(Exception):
+    pass
+    
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
     """
@@ -830,12 +834,12 @@ class Region(specqp.Region):
             # Since correspondence was checked earlier, I only need to check the normalization of one
             # Case Both normalized:
             if first.get_flags('sweeps_normalized') and first.get_flags('dwell_time_normalized'):
-                warnings.warn(
+                AdditionWarningPOLEVAL(
                     'You are naively adding up two fully normalized regions.'
                     ' Are you sure that is what you intend?')
             # Case only one normalized (using the XOR operator ^):
             if first.get_flags('sweeps_normalized') ^ first.get_flags('dwell_time_normalized'):
-                warnings.warn('The regions are not fully normalized to counts per second! '
+                AdditionWarningPOLEVAL('The regions are not fully normalized to counts per second! '
                               'Consider the result of this simple addition at your own peril! ')
             # # Case neither normalized requires no warning
             # elif not (first.get_flags('sweeps_normalized') or first.get_flags('dwell_time_normalized')):
@@ -972,8 +976,8 @@ class Region(specqp.Region):
         if (en_limits[1]>np.max(enax)) or (en_limits[1]<np.min(enax)):
             if limit_warning: warnings.warn(f'Upper limit of en_limits ({en_limits}) was larger than largest x-axis value of {np.max(enax)}. Using that instead.')
             en_limits[1]=np.max(enax)
-            
-        # In order to make the integral independent of x-steps, I perform it via interpolation.
+
+        # we take the integral between the sampled points    
         indizes = (enax >= en_limits[0]) & (enax<=en_limits[1])
         trapz_limits = np.min(enax[indizes]), np.max(enax[indizes]) # these might be slightly narrower than what was demanded
                 
@@ -1118,6 +1122,7 @@ class Region(specqp.Region):
             label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
+        assert type(self.fitter_object) is specqp.Fitter
         fx, bg_y = self.fitter_object.get_virtual_bg(num = multiply, multiply = bool(multiply))#num=10, multiply=True
 
         if axes is None:
@@ -1628,7 +1633,7 @@ class Sequence:
         exact_region_name = self.region_name_lookup(region_name)
         return self.regions[self.region_names.index(exact_region_name)]
 
-    def drop_regions(self, regions_to_drop, new_name = None):
+    def drop_regions(self, regions_to_drop, new_name = None, verbose=True):
         """
         Drops one or more regions from the sequence.
         This function is intended to provide a shorthand to plot that one sequence with more regions into a plot with less regions.
@@ -1654,17 +1659,17 @@ class Sequence:
         if new_name is None:
             new_name = self.name
         new_sequence = Sequence(self.config, [self.get_region(regname) for regname in remaining_regions], name = new_name)
-
-        print(f'Returning shortened sequence.')
-        print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
+        if verbose:
+            print(f'Returning shortened sequence.')
+            print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
             
         return new_sequence
 
-    def filter_regions(self, regions_to_keep: list):
+    def filter_regions(self, regions_to_keep: list, verbose=True):
         assert isinstance(regions_to_keep, list), "Only lists allowed"
         regions_to_drop = copy.deepcopy(self.region_names)
         [regions_to_drop.remove(r) for r in regions_to_keep if r in self.region_names]
-        return self.drop_regions(regions_to_drop)
+        return self.drop_regions(regions_to_drop, verbose=verbose)
 
     def get_region_index(self, region_name: str) -> Region:
         if region_name in self.region_names:
@@ -1708,7 +1713,7 @@ class Sequence:
         self.apply_to_all(poleval.processing.subtract_min, average_over)
         return self
         
-    def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
+    def filter_sweeps(self, sweep_indices, name = None, rename_regions = False, verbose=True):
         """
          :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
          :param name: (Optional) Name for the new sequence. Defaults to old name+sweep_indices
@@ -1727,7 +1732,7 @@ class Sequence:
         new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
         return new_seq
     
-    def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
+    def drop_sweeps(self, sweep_indices, name = None, rename_regions = False, verbose=True):
         """
         Similar to filter_sweeps, but drops the given sweeps instead of keeping them.
 
@@ -2847,11 +2852,11 @@ class SequenceGroup:
         plt.tight_layout()
         return axes
     
-    def drop_regions(self, regions_to_drop, new_names = None):
+    def drop_regions(self, regions_to_drop, new_names = None, verbose=True):
         if new_names == None:
             new_names = [None] * len(self.sequences)
         for i, seq in enumerate(self.sequences):
-            self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i])
+            self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i], verbose=verbose)
             if new_names[i]:
                 self.sequence_names[i] = new_names
         for region in regions_to_drop:
@@ -2859,13 +2864,13 @@ class SequenceGroup:
                 self.region_names.remove(region)
         return self
     
-    def filter_regions(self, regions_to_keep, new_names=None):
+    def filter_regions(self, regions_to_keep, new_names=None, verbose=True):
         # wrapper around drop regions to keep only specific ones.
         region_names_to_keep = [self.sequences[0].region_name_lookup(reg) for reg in regions_to_keep]
         region_names = copy.deepcopy(self.region_names)
         for region_name in region_names_to_keep:
             region_names.remove(region_name)
-        return self.drop_regions(region_names, new_names)
+        return self.drop_regions(region_names, new_names,verbose=verbose)
 
         
 class Plotter:
@@ -2959,7 +2964,8 @@ class Plotter:
                 axes.invert_xaxis()
         else:
             axes.set_xlabel('Kinetic Energy (eV)')
-        axes.legend()
+        if label and label != '_':
+            axes.legend()
         return axes
 
     #@staticmethod
@@ -3050,11 +3056,12 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
+        L =len(sequence_group.sequences)
         if colormap is None:
             colormap = self.default_colormap
-        
-        L =len(sequence_group.sequences)
-        colors, kwargs = self.get_colors(L, colormap,  **kwargs)
+            colors = plt.get_cmap(colormap).colors
+        else:
+            colors, kwargs = self.get_colors(L, colormap,  **kwargs)
 
         legend_fontsize = 8 if L<10 else 6
         
