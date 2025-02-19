@@ -283,6 +283,8 @@ class ExperimentConfig:
                     try:
                         s = Sequence(self, name, update_rt=False)
                         self.update_run_table(run, s)
+                    except LookupError:
+                        print(f"skipping {name}, file too short")
                     except:
                         warnings.warn(f'No QMS data found for run {s.name}.')
         return self.run_table
