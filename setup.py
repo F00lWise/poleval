@@ -22,6 +22,7 @@ setup(
         "pyyaml",
         "numba",
         "notebook",
-        "ipympl"
+        "ipympl",
+        "openpyxl"
     ],
 )
