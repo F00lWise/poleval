@@ -105,6 +105,7 @@ class ExperimentConfig:
         
         # Load from config file option
         if type(config_dict) is str:
+            if config_dict[-4:] != ".json": config_dict += ".yaml"
             with open(config_dict,'r') as config_file:
                 config_dict = yaml.load(config_file, Loader = yaml.FullLoader)
         # Save basic fields
