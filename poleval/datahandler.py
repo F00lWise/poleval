@@ -2064,7 +2064,6 @@ class SequenceGroup:
 
         if sequence_names is not None:
             assert len(sequence_list) == len(sequence_names), 'Rename them all or none please ;-)'
-            assert len(sequence_list) == len(set(sequence_list)), "Make sure all sequence names are unique - else you will not be able to plot this!"
             
         for i, new_input in enumerate(sequence_list):
             if type(new_input) is Sequence:
@@ -2107,6 +2106,7 @@ class SequenceGroup:
             self.name = str(name)
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
         self.sequence_names = [seq.name for seq in self.sequences]
+        assert len(set(self.sequence_names)) == len(self.sequence_names), "Error, sequence names must be unique"
 
     def get_sequence(self, name):
         """Returns a specific sequence from the group by name.
