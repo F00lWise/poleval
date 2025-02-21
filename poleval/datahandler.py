@@ -686,7 +686,7 @@ class Region(specqp.Region):
             
             for key, value in all_members.items():
                 setattr(new_obj, key, copy.deepcopy(value, memo))
-
+            assert type(self.config) is ExperimentConfig, "Thats bad."
             new_obj.config = self.config
             return new_obj
     
@@ -1393,7 +1393,7 @@ class Sequence:
         
         for key, value in all_members.items():
             setattr(new_obj, key, copy.deepcopy(value, memo))
-
+        assert type(self.config) is ExperimentConfig, "Thats bad."
         new_obj.config = self.config
         return new_obj
 
@@ -2132,6 +2132,17 @@ class SequenceGroup:
         self.sequence_names = [seq.name for seq in self.sequences]
         assert len(set(self.sequence_names)) == len(self.sequence_names), "Error, sequence names must be unique"
 
+    def __deepcopy__(self, memo):
+        new_obj = object.__new__(type(self))
+        all_members = vars(self).copy()
+        del all_members['config']
+        
+        for key, value in all_members.items():
+            setattr(new_obj, key, copy.deepcopy(value, memo))
+        assert type(self.config) is ExperimentConfig, "Thats bad."
+        new_obj.config = self.config
+        return new_obj
+    
     def get_sequence(self, name):
         """Returns a specific sequence from the group by name.
 
