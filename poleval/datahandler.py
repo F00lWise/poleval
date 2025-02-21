@@ -298,7 +298,7 @@ class ExperimentConfig:
         if self.run_table is None: 
             self.run_table = df
         else:
-            self.run_table[df.index[0]] = df.iloc[0]
+            self.run_table.loc[df.index[0]] = df.iloc[0]
         self.run_table.sort_index(inplace=True)
     
     def print_run_table(self):
