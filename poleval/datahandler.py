@@ -2868,7 +2868,7 @@ class SequenceGroup:
             if colormap is None:
                 colormap = self.config.plotter.default_colormap
                 cycle = cycler(color=plt.get_cmap(colormap).colors)()
-                colors = [c['color'] for i,c in zip(range(L), cycle)]
+                colors = [c['color'] for i,c in zip(range(n), cycle)]
             else:
                 colors = mpl.colormaps[colormap](np.linspace(0,1,n))
 
