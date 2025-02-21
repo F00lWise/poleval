@@ -2864,10 +2864,13 @@ class SequenceGroup:
         plt.sca(axes)
 
         if colors is None:
+            n = len(self.sequences) # number of sequences
             if colormap is None:
                 colormap = self.config.plotter.default_colormap
-            n = len(self.sequences) # number of sequences
-            colors = mpl.colormaps[colormap](np.linspace(0,1,n))
+                cycle = cycler(color=plt.get_cmap(colormap).colors)()
+                colors = [c['color'] for i,c in zip(range(L), cycle)]
+            else:
+                colors = mpl.colormaps[colormap](np.linspace(0,1,n))
 
         if type(show_fit) is dict:
             show_fit_kwa = show_fit
