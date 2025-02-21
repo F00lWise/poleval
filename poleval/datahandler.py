@@ -295,8 +295,11 @@ class ExperimentConfig:
             self.run_table = self.run_table.drop(run)
 
         df = sequence.get_meta(df_index = run)
-
-        self.run_table = pd.concat([self.run_table, df]).sort_index()
+        if self.run_table is None: 
+            self.run_table = df
+        else:
+            self.run_table[df.index[0]] = df.iloc[0]
+        self.run_table.sort_index(inplace=True)
     
     def print_run_table(self):
         style = self.run_table.style
@@ -676,6 +679,17 @@ class Region(specqp.Region):
                  info, conditions, excitation_energy,
                  id_, fermi_flag, flags)
 
+    def __deepcopy__(self, memo):
+            new_obj = object.__new__(type(self))
+            all_members = vars(self).copy()
+            del all_members['config']
+            
+            for key, value in all_members.items():
+                setattr(new_obj, key, copy.deepcopy(value, memo))
+
+            new_obj.config = self.config
+            return new_obj
+    
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
 
@@ -891,10 +905,10 @@ class Region(specqp.Region):
         for col_type in col_type_names:
             col_addim_names.append([col_type + str(i) for i in sweep_indices])
 
-        relevant_sweeps = self.get_data().get(col_addim_names[col_type_names.index('counts')])
+        relevant_sweeps = self.get_data(col_addim_names[col_type_names.index('counts')]) # .get(col_addim_names[col_type_names.index('counts')])
         if relevant_sweeps is None:
             raise ValueError('No sweeps left after filtering!')
-        new_total_counts = relevant_sweeps.sum(axis=1).values
+        new_total_counts = relevant_sweeps.sum(axis=1) # .values
         
 
 
@@ -905,8 +919,7 @@ class Region(specqp.Region):
             
         # Make a new region from it
         new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
-                            add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else self.get_data().get(
-                col_addim_names[col_type_names.index('counts')]).values.T,
+                            add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else relevant_sweeps.T, # .values.T
                             info=self.get_info(), conditions=self.get_conditions(),
                             excitation_energy=self.get_excitation_energy(),
                             id_=new_name,
@@ -922,7 +935,7 @@ class Region(specqp.Region):
                 new_region.add_column(colname, self.get_data(col_addim_names[c]).sum(axis=1), overwrite=True)
 
         new_region._applied_corrections = copy.deepcopy(self._applied_corrections)
-        new_region._flags_backup = copy.deepcopy(self._flags_backup)
+        # new_region._flags_backup = copy.deepcopy(self._flags_backup)
         new_region.config = self.config
         return new_region
     
@@ -1372,6 +1385,17 @@ class Sequence:
         self.number_of_sweeps = sweep_numbers[0]
         if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps+1, inclusive='left')
         else: self.sweep_times = None
+    
+    def __deepcopy__(self, memo):
+        new_obj = object.__new__(type(self))
+        all_members = vars(self).copy()
+        del all_members['config']
+        
+        for key, value in all_members.items():
+            setattr(new_obj, key, copy.deepcopy(value, memo))
+
+        new_obj.config = self.config
+        return new_obj
 
     def get_meta(self, df_index=None):
         assert hasattr(self, "start") and hasattr(self, "start"), "start and end are not defined...."
