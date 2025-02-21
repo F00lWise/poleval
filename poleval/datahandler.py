@@ -3,6 +3,7 @@ import specqp.globalfitter_short
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from cycler import cycler
 import warnings
 import copy
 import ntpath
@@ -3165,7 +3166,8 @@ class Plotter:
         L =len(sequence_group.sequences)
         if colormap is None:
             colormap = self.default_colormap
-            colors = plt.get_cmap(colormap).colors
+            cycle = cycler(color=plt.get_cmap(colormap).colors)()
+            colors = [c['color'] for i,c in zip(range(L), cycle)]
         else:
             colors, kwargs = self.get_colors(L, colormap,  **kwargs)
 
