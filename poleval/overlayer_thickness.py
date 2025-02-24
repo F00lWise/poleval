@@ -59,7 +59,7 @@ class Material:
         Bases on the implementation of surfsci.
         """
         # NOTE gamma, betaM, U, C, D are fitting parameters as in ref.
-        Ek = kinetic_energy, rho = self.total_density, M = self.molecular_mass, Nv = self.valence_electrons, Eg = self.bandgap, units = 'Angstroms'
+        Ek = kinetic_energy; rho = self.total_density; M = self.molecular_mass; Nv = self.valence_electrons; Eg = self.bandgap;
         U = Nv*rho/M
         C = 1.97 - 0.91*U
         D = 53.4 - 20.8*U
