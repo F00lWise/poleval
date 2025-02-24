@@ -58,16 +58,15 @@ class Material:
         returns IMFP in Angstroms [AA, or 1E-10 m]
         Bases on the implementation of surfsci.
         """
-        # NOTE gamma, betaM, U, C, D are fitting parameters as in ref.
         Ek = kinetic_energy; rho = self.total_density; M = self.molecular_mass; Nv = self.valence_electrons; Eg = self.bandgap;
         U = Nv*rho/M
         C = 1.97 - 0.91*U
         D = 53.4 - 20.8*U
-        Eplasmon = _sqrt(829.4*U)
+        Eplasmon = np.sqrt(829.4*U)
         gamma = 0.191*rho**-0.50
-        betaM = -0.10 + 0.944/_sqrt(Eplasmon**2 + Eg**2) + 0.069*rho**0.1
+        betaM = -0.10 + 0.944/np.sqrt(Eplasmon**2 + Eg**2) + 0.069*rho**0.1
 
-        return Ek/(Eplasmon**2*(betaM*_log(gamma*Ek) - C/Ek+ D/Ek**2))
+        return Ek/(Eplasmon**2*(betaM*np.log(gamma*Ek) - C/Ek+ D/Ek**2))
         
     def get_probe_depth(self, electron_imfp, penetration_depth=None):
         if penetration_depth is None:
