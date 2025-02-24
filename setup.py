@@ -6,7 +6,7 @@ setup(
     description='A wrapper around specqp that enables convenient loading and plotting data within jupyter notebooks.',
     author='Robin Y. Engel',
     author_email='robin.engel@fysik.su.se',
-    python_requires='>3.9.0',
+    python_requires='>3.10.0',
     packages=find_packages(),
     url='https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval',
     install_requires=[
@@ -20,6 +20,9 @@ setup(
         "haxquantpy",
         "surfsci",
         "pyyaml",
-        "numba"
+        "numba",
+        "notebook",
+        "ipympl",
+        "openpyxl"
     ],
 )

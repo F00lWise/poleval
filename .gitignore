@@ -20,9 +20,11 @@ poleval.egg-info/dependency_links.txt
 poleval.egg-info/requires.txt
 poleval.egg-info/SOURCES.txt
 poleval.egg-info/top_level.txt
+poleval.egg*
 data/meta/
-build
+build/
 poleval-0.1/
 dist
 test_load*
 Example_save_O1s.csv
+build/lib/poleval/datahandler.py

@@ -3,6 +3,7 @@ import specqp.globalfitter_short
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from cycler import cycler
 import warnings
 import copy
 import ntpath
@@ -26,6 +27,10 @@ from pytz import all_timezones
 
 import lmfit
 
+
+class AdditionWarningPOLEVAL(Exception):
+    pass
+    
 # noinspection PyUnresolvedReferences
 class ExperimentConfig:
     """
@@ -101,6 +106,7 @@ class ExperimentConfig:
         
         # Load from config file option
         if type(config_dict) is str:
+            if config_dict[-5:] != ".json": config_dict += ".yaml"
             with open(config_dict,'r') as config_file:
                 config_dict = yaml.load(config_file, Loader = yaml.FullLoader)
         # Save basic fields
@@ -278,6 +284,8 @@ class ExperimentConfig:
                     try:
                         s = Sequence(self, name, update_rt=False)
                         self.update_run_table(run, s)
+                    except LookupError:
+                        print(f"skipping {name}, file too short")
                     except:
                         warnings.warn(f'No QMS data found for run {s.name}.')
         return self.run_table
@@ -288,8 +296,11 @@ class ExperimentConfig:
             self.run_table = self.run_table.drop(run)
 
         df = sequence.get_meta(df_index = run)
-
-        self.run_table = pd.concat([self.run_table, df]).sort_index()
+        if self.run_table is None: 
+            self.run_table = df
+        else:
+            self.run_table.loc[df.index[0]] = df.iloc[0]
+        self.run_table.sort_index(inplace=True)
     
     def print_run_table(self):
         style = self.run_table.style
@@ -669,6 +680,17 @@ class Region(specqp.Region):
                  info, conditions, excitation_energy,
                  id_, fermi_flag, flags)
 
+    def __deepcopy__(self, memo):
+            new_obj = object.__new__(type(self))
+            all_members = vars(self).copy()
+            del all_members['config']
+            
+            for key, value in all_members.items():
+                setattr(new_obj, key, copy.deepcopy(value, memo))
+            assert type(self.config) is ExperimentConfig, "Thats bad."
+            new_obj.config = self.config
+            return new_obj
+    
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
 
@@ -830,12 +852,12 @@ class Region(specqp.Region):
             # Since correspondence was checked earlier, I only need to check the normalization of one
             # Case Both normalized:
             if first.get_flags('sweeps_normalized') and first.get_flags('dwell_time_normalized'):
-                warnings.warn(
+                AdditionWarningPOLEVAL(
                     'You are naively adding up two fully normalized regions.'
                     ' Are you sure that is what you intend?')
             # Case only one normalized (using the XOR operator ^):
             if first.get_flags('sweeps_normalized') ^ first.get_flags('dwell_time_normalized'):
-                warnings.warn('The regions are not fully normalized to counts per second! '
+                AdditionWarningPOLEVAL('The regions are not fully normalized to counts per second! '
                               'Consider the result of this simple addition at your own peril! ')
             # # Case neither normalized requires no warning
             # elif not (first.get_flags('sweeps_normalized') or first.get_flags('dwell_time_normalized')):
@@ -884,10 +906,10 @@ class Region(specqp.Region):
         for col_type in col_type_names:
             col_addim_names.append([col_type + str(i) for i in sweep_indices])
 
-        relevant_sweeps = self.get_data().get(col_addim_names[col_type_names.index('counts')])
+        relevant_sweeps = self.get_data(col_addim_names[col_type_names.index('counts')]) # .get(col_addim_names[col_type_names.index('counts')])
         if relevant_sweeps is None:
             raise ValueError('No sweeps left after filtering!')
-        new_total_counts = relevant_sweeps.sum(axis=1).values
+        new_total_counts = relevant_sweeps.sum(axis=1) # .values
         
 
 
@@ -898,8 +920,7 @@ class Region(specqp.Region):
             
         # Make a new region from it
         new_region = Region(energy=self.get_data('energy'), counts=new_total_counts,
-                            add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else self.get_data().get(
-                col_addim_names[col_type_names.index('counts')]).values.T,
+                            add_dimension_flag=M > 1, add_dimension_data=None if M == 1 else relevant_sweeps.T, # .values.T
                             info=self.get_info(), conditions=self.get_conditions(),
                             excitation_energy=self.get_excitation_energy(),
                             id_=new_name,
@@ -915,7 +936,7 @@ class Region(specqp.Region):
                 new_region.add_column(colname, self.get_data(col_addim_names[c]).sum(axis=1), overwrite=True)
 
         new_region._applied_corrections = copy.deepcopy(self._applied_corrections)
-        new_region._flags_backup = copy.deepcopy(self._flags_backup)
+        # new_region._flags_backup = copy.deepcopy(self._flags_backup)
         new_region.config = self.config
         return new_region
     
@@ -971,7 +992,7 @@ class Region(specqp.Region):
                 en_limits[0]=np.min(enax)
             if en_limits[1] is None:
                 en_limits[1]=np.max(enax)
-                
+            
             en_limits = np.array(np.sort(en_limits), dtype = float) # Sort energy limits 
 
             if (en_limits[0]<np.min(enax)) or (en_limits[0]>np.max(enax)):
@@ -1148,6 +1169,7 @@ class Region(specqp.Region):
             label_components (bool, optional): Label the components? Defaults to False.
         """
         assert self.fitter_object is not None, f'No fit result found for region {self._id}.'
+        assert type(self.fitter_object) is specqp.Fitter
         fx, bg_y = self.fitter_object.get_virtual_bg(num = multiply, multiply = bool(multiply))#num=10, multiply=True
 
         if axes is None:
@@ -1364,6 +1386,17 @@ class Sequence:
         self.number_of_sweeps = sweep_numbers[0]
         if start_end_defined: self.sweep_times = pd.date_range(self.start, self.end, periods=self.number_of_sweeps+1, inclusive='left')
         else: self.sweep_times = None
+    
+    def __deepcopy__(self, memo):
+        new_obj = object.__new__(type(self))
+        all_members = vars(self).copy()
+        del all_members['config']
+        
+        for key, value in all_members.items():
+            setattr(new_obj, key, copy.deepcopy(value, memo))
+        assert type(self.config) is ExperimentConfig, "Thats bad."
+        new_obj.config = self.config
+        return new_obj
 
     def get_meta(self, df_index=None):
         assert hasattr(self, "start") and hasattr(self, "start"), "start and end are not defined...."
@@ -1572,7 +1605,7 @@ class Sequence:
             plt.xlabel('Sweep index')
             plt.ylabel('Energy (eV)')
             plt.title(key)
-            plt.tight_layout()
+        plt.tight_layout()
         return axes
 
     def plot_qms(self, axes=None):
@@ -1659,7 +1692,7 @@ class Sequence:
         exact_region_name = self.region_name_lookup(region_name)
         return self.regions[self.region_names.index(exact_region_name)]
 
-    def drop_regions(self, regions_to_drop, new_name = None):
+    def drop_regions(self, regions_to_drop, new_name = None, verbose=True):
         """
         Drops one or more regions from the sequence.
         This function is intended to provide a shorthand to plot that one sequence with more regions into a plot with less regions.
@@ -1685,17 +1718,17 @@ class Sequence:
         if new_name is None:
             new_name = self.name
         new_sequence = Sequence(self.config, [self.get_region(regname) for regname in remaining_regions], name = new_name)
-
-        print(f'Returning shortened sequence.')
-        print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
+        if verbose:
+            print(f'Returning shortened sequence.')
+            print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
             
         return new_sequence
 
-    def filter_regions(self, regions_to_keep: list):
+    def filter_regions(self, regions_to_keep: list, verbose=True):
         assert isinstance(regions_to_keep, list), "Only lists allowed"
         regions_to_drop = copy.deepcopy(self.region_names)
         [regions_to_drop.remove(r) for r in regions_to_keep if r in self.region_names]
-        return self.drop_regions(regions_to_drop)
+        return self.drop_regions(regions_to_drop, verbose=verbose)
 
     def get_region_index(self, region_name: str) -> Region:
         if region_name in self.region_names:
@@ -1739,7 +1772,7 @@ class Sequence:
         self.apply_to_all(poleval.processing.subtract_min, average_over)
         return self
         
-    def filter_sweeps(self, sweep_indices, name = None, rename_regions = False):
+    def filter_sweeps(self, sweep_indices, name = None, rename_regions = False, verbose=True):
         """
          :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
          :param name: (Optional) Name for the new sequence. Defaults to old name+sweep_indices
@@ -1758,7 +1791,7 @@ class Sequence:
         new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
         return new_seq
     
-    def drop_sweeps(self, sweep_indices, name = None, rename_regions = False):
+    def drop_sweeps(self, sweep_indices, name = None, rename_regions = False, verbose=True):
         """
         Similar to filter_sweeps, but drops the given sweeps instead of keeping them.
 
@@ -2057,7 +2090,6 @@ class SequenceGroup:
 
         if sequence_names is not None:
             assert len(sequence_list) == len(sequence_names), 'Rename them all or none please ;-)'
-            assert len(sequence_list) == len(set(sequence_list)), "Make sure all sequence names are unique - else you will not be able to plot this!"
             
         for i, new_input in enumerate(sequence_list):
             if type(new_input) is Sequence:
@@ -2100,7 +2132,19 @@ class SequenceGroup:
             self.name = str(name)
         self.core_levels = [regname.split('_')[0] for regname in self.region_names]
         self.sequence_names = [seq.name for seq in self.sequences]
+        assert len(set(self.sequence_names)) == len(self.sequence_names), "Error, sequence names must be unique"
 
+    def __deepcopy__(self, memo):
+        new_obj = object.__new__(type(self))
+        all_members = vars(self).copy()
+        del all_members['config']
+        
+        for key, value in all_members.items():
+            setattr(new_obj, key, copy.deepcopy(value, memo))
+        assert type(self.config) is ExperimentConfig, "Thats bad."
+        new_obj.config = self.config
+        return new_obj
+    
     def get_sequence(self, name):
         """Returns a specific sequence from the group by name.
 
@@ -2821,10 +2865,13 @@ class SequenceGroup:
         plt.sca(axes)
 
         if colors is None:
+            n = len(self.sequences) # number of sequences
             if colormap is None:
                 colormap = self.config.plotter.default_colormap
-            n = len(self.sequences) # number of sequences
-            colors = mpl.colormaps[colormap](np.linspace(0,1,n))
+                cycle = cycler(color=plt.get_cmap(colormap).colors)()
+                colors = [c['color'] for i,c in zip(range(n), cycle)]
+            else:
+                colors = mpl.colormaps[colormap](np.linspace(0,1,n))
 
         if type(show_fit) is dict:
             show_fit_kwa = show_fit
@@ -2917,11 +2964,11 @@ class SequenceGroup:
         plt.tight_layout()
         return axes
     
-    def drop_regions(self, regions_to_drop, new_names = None):
+    def drop_regions(self, regions_to_drop, new_names = None, verbose=True):
         if new_names == None:
             new_names = [None] * len(self.sequences)
         for i, seq in enumerate(self.sequences):
-            self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i])
+            self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i], verbose=verbose)
             if new_names[i]:
                 self.sequence_names[i] = new_names
         for region in regions_to_drop:
@@ -2929,13 +2976,13 @@ class SequenceGroup:
                 self.region_names.remove(region)
         return self
     
-    def filter_regions(self, regions_to_keep, new_names=None):
+    def filter_regions(self, regions_to_keep, new_names=None, verbose=True):
         # wrapper around drop regions to keep only specific ones.
         region_names_to_keep = [self.sequences[0].region_name_lookup(reg) for reg in regions_to_keep]
         region_names = copy.deepcopy(self.region_names)
         for region_name in region_names_to_keep:
             region_names.remove(region_name)
-        return self.drop_regions(region_names, new_names)
+        return self.drop_regions(region_names, new_names,verbose=verbose)
 
         
 class Plotter:
@@ -3029,12 +3076,13 @@ class Plotter:
                 axes.invert_xaxis()
         else:
             axes.set_xlabel('Kinetic Energy (eV)')
-        axes.legend()
+        if label and label != '_':
+            axes.legend()
         return axes
 
     #@staticmethod
     def _plot_sequence(self, sequence, axes=None, label=None, legend_features=None,
-                       y_data='final', by_index=False, show_fit=True, **kwargs):
+                       y_data='final', by_index=False, show_fit=True, delay_tight=False, **kwargs):
         """
         Plots a sequence of regions on subplots.
 
@@ -3106,8 +3154,7 @@ class Plotter:
                         
                     region.plot_fit_result(axes=ax, data=False, color = color, components = False)            
             ax.set_title(f'Region {sequence.region_names[i]}')
-
-        plt.tight_layout()
+        if not delay_tight: plt.tight_layout()
         return axes
 
     #@staticmethod
@@ -3120,20 +3167,23 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         """
+        L =len(sequence_group.sequences)
         if colormap is None:
             colormap = self.default_colormap
-        
-        L =len(sequence_group.sequences)
-        colors, kwargs = self.get_colors(L, colormap,  **kwargs)
+            cycle = cycler(color=plt.get_cmap(colormap).colors)()
+            colors = [c['color'] for i,c in zip(range(L), cycle)]
+        else:
+            colors, kwargs = self.get_colors(L, colormap,  **kwargs)
 
         legend_fontsize = 8 if L<10 else 6
         
         for color, sequence in zip(colors, sequence_group.sequences):
             axes = self._plot_sequence(sequence, axes, y_data=y_data, label=label,
-                                          legend_features=legend_features, color=color,
+                                          legend_features=legend_features, color=color, delay_tight=True,
                                           **kwargs)
         for i in range(len(sequence_group.region_names)):
             axes[i].legend(fontsize=legend_fontsize)
+        plt.tight_layout()
         return axes
 
     def _plot_region_sweeps(self, region, axes = None, y_data = 'final', 

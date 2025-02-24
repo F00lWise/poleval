@@ -28,7 +28,7 @@ class QMS:
             df = pd.read_csv(filename, sep="\t", header=header_offset)
         df.Timestamp = pd.to_datetime(df.Timestamp, format="%Y-%m-%d %H:%M:%S").astype('datetime64[ms]')
         if "time_ms  " in df.columns:
-            df = df.rename(columns={"time_ms  ": "time_ms"}) ## somebody had fun setting time_ms with two extra spaces... lets get rid of that
+            df.rename(columns={"time_ms  ": "time_ms"}, inplace=True) ## somebody had fun setting time_ms with two extra spaces... lets get rid of that
         if len(df) > len(set(df.Timestamp)):
             warnings.warn(f"QMS Time stamps not unique, using strategy: {self.duplicates_strategy}")
             match self.duplicates_strategy:
@@ -36,9 +36,8 @@ class QMS:
                     df.Timestamp = pd.date_range(df.Timestamp.iloc[0], df.Timestamp.iloc[-1], periods=len(df), unit="ms")
                 case "reduce":
                     df = self.reduce(df)
-        df = df.set_index(pd.to_datetime(df.Timestamp))
-        df = df.tz_localize(tz)
-        self.df = df
+        df.set_index(pd.to_datetime(df.Timestamp), inplace=True)
+        self.df = df.tz_localize(tz)
         self.qms_start = self.df.index[0]
         self.qms_end = self.df.index[-1]
 
