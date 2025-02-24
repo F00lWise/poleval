@@ -1776,6 +1776,7 @@ class Sequence:
         """
          :param sweep_indices: an iterable that specifies the indices of the sweeps to keep.
          :param name: (Optional) Name for the new sequence. Defaults to old name+sweep_indices
+                                if given 'auto', the new name is old name+sweep_indices
          :return: A new region object with a subset of the sweeps. The new 'final' column is an average of the given sweeps.
 
         """
@@ -1783,12 +1784,16 @@ class Sequence:
         for reg in self.regions:
             new_region_list.append(reg.filter_sweeps(sweep_indices, rename=rename_regions))
             
-        if name is None:
+        if name == 'auto':
             name = self.name + f'_sweeps{sweep_indices}'
+        elif name is None:
+            name = self.name
+
         new_seq = Sequence(self.config, new_region_list, name = name)
-        new_seq.sweep_times = self.sweep_times[sweep_indices]
-        new_seq.start = self.sweep_times[0]
-        new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
+        if self.sweep_times is not None: 
+            new_seq.sweep_times = self.sweep_times[sweep_indices]
+            new_seq.start = self.sweep_times[0]
+            new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
         return new_seq
     
     def drop_sweeps(self, sweep_indices, name = None, rename_regions = False, verbose=True):
@@ -1809,7 +1814,13 @@ class Sequence:
             name = self.name + f'_sweeps{sweep_indices}'
         elif name is None:
             name = self.name
-        return Sequence(self.config, new_region_list, name = name)
+
+        new_seq = Sequence(self.config, new_region_list, name = name)
+        if self.sweep_times is not None: 
+            new_seq.sweep_times = self.sweep_times.drop(self.sweep_times[sweep_indices])
+            new_seq.start = self.sweep_times[0]
+            new_seq.end = self.end if self.number_of_sweeps-1 in sweep_indices else self.sweep_times[np.max(sweep_indices)+1]
+        return new_seq
 
     def binn_sweeps(self,bins, bins_by_constant_size = False, names = None, return_binedges = False, name_by = 'interval', meta_param=None, include_all_events = True):
         """
