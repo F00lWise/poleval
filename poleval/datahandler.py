@@ -891,7 +891,7 @@ class Region(specqp.Region):
         
 
 
-        if rename is True:
+        if rename:
             new_name = self.get_id() + '_sweeps_' + str(sweep_indices)
         else:
             new_name = self.get_id()
@@ -1504,7 +1504,8 @@ class Sequence:
             if regions == 'all':
                 regions = self.regions
             elif type(regions) is str:
-                regions = [regions,]
+                regions = [self.get_region(regions),]
+                
             for reg in regions:
                 reg.binn_enaxis(N)
         
