@@ -1,5 +1,4 @@
 import xraylib as xl
-import surfsci
 import numpy as np
 import haxquantpy as hx
 import scipy as sc
@@ -46,8 +45,30 @@ class Material:
                 print("Energy should be enetered as eV")
 
     def get_imfp(self, kinetic_energy):
-        return surfsci.scatter.imfp_TPP2M(kinetic_energy, self.total_density, self.molecular_mass, self.valence_electrons, self.bandgap, 'Angstroms')
+        """TPP-2M is the modified equation for estimating inelastic mean free paths (IMFP)
 
+        S. Tanuma, C. J. Powell, D. R. Penn: Surf. Interf. Anal.,Vol. 21, 165 (1994)
+
+        Ek    : Kinetic energy [eV]
+        rho   : Density (g/cm**3)
+        M     : Atomic or molar mass
+        Nv    : Valence electrons
+        Eg    : Bandgap energy [eV]
+
+        returns IMFP in Angstroms [AA, or 1E-10 m]
+        Bases on the implementation of surfsci.
+        """
+        # NOTE gamma, betaM, U, C, D are fitting parameters as in ref.
+        Ek = kinetic_energy, rho = self.total_density, M = self.molecular_mass, Nv = self.valence_electrons, Eg = self.bandgap, units = 'Angstroms'
+        U = Nv*rho/M
+        C = 1.97 - 0.91*U
+        D = 53.4 - 20.8*U
+        Eplasmon = _sqrt(829.4*U)
+        gamma = 0.191*rho**-0.50
+        betaM = -0.10 + 0.944/_sqrt(Eplasmon**2 + Eg**2) + 0.069*rho**0.1
+
+        return Ek/(Eplasmon**2*(betaM*_log(gamma*Ek) - C/Ek+ D/Ek**2))
+        
     def get_probe_depth(self, electron_imfp, penetration_depth=None):
         if penetration_depth is None:
             penetration_depth = self.xray_penetration_depth
