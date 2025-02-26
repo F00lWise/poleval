@@ -318,18 +318,30 @@ class ExperimentConfig:
 
 @dataclass
 class RegionFitInfo:
-    """ A simple dataclass to store fitting information for a region.
+    """A simple dataclass to store fitting information for a region.
+
+    Attributes:
+        name (str): Name of the core level and must be part of the regions _id.
+        peaks (List[Any]): List of poleval.fitter.PeakDefinition.
+        backgrounds (List[dict]): List of backgrounds (as dictionaries).
+        crop (List[float]): Upper and lower bounds to crop to.
+        result (Any): Initialize with default value None.
+
+    Methods:
+        get_peaks(): Returns a list of peak dictionaries.
+        get_bkgs(): Returns the list of backgrounds.
+        to_dict(): Returns the object as a dictionary.
     """
-    name: str  # Name of the core level and must be part of the regions _id
-    peaks: List[Any]  # List of poleval.fitter.PeakDefinition
-    backgrounds: List[dict]  # List of backgrounds (as dictionaries)
-    crop: List[float]  # Upper and lower bounds to crop to
-    result: Any = field(default=None)  # Initialize with default value None
-    
+    name: str
+    peaks: List[Any]
+    backgrounds: List[dict]
+    crop: List[float]
+    result: Any = field(default=None)
+
     def get_peaks(self):
         peakdicts = [peak.to_dict() for peak in self.peaks]
         return peakdicts
-    
+
     def get_bkgs(self):
         return self.backgrounds
 
@@ -664,8 +676,33 @@ def load_specs_xy(filename: str, group_index=0):
 
 
 class Region(specqp.Region):
-    """Regions are one spectroscopic analysis and contain at least energy and intensity data, but can also have multiple sweeps. Strongly utilizes the specqp region class"""
-    def __init__(self,energy, counts,
+    """Regions are one spectroscopic analysis and contain at least energy and intensity data, 
+    but can also have multiple sweeps. Strongly utilizes the specqp region class
+    
+    Parameters:
+        energy (array-like): The energy values for the region.
+        counts (array-like): The intensity values for the region.
+        add_dimension_flag (bool, optional): Flag indicating if the region has an additional dimension. Defaults to False.
+        add_dimension_data (array-like, optional): Additional data for the region if it has an additional dimension. Defaults to None.
+        info (dict, optional): Additional information about the region. Defaults to None.
+        conditions (dict, optional): Conditions under which the region was acquired. Defaults to None.
+        excitation_energy (float, optional): Excitation energy for the region. Defaults to None.
+        id_ (str, optional): ID for the region. Defaults to None.
+        fermi_flag (bool, optional): Flag indicating if the region is a Fermi region. Defaults to False.
+        flags (dict, optional): Flags associated with the region. Defaults to None.
+    
+    Methods:
+        set_relative_weight(new_val): Sets the relative weight of the region.
+        binn_enaxis(N): Changes the energy step of the region by decimating it by N.
+        get_relative_weight(): Returns the relative weight of the region.
+        plot(*args, **kwargs): Dispatches the plotter to plot the region.
+        plot_sweeps(*args, **kwargs): Dispatches the plotter to plot all sweeps in the region.
+        __add__(other, ignore_rel_weight=True): Adds or averages two regions depending on their normalization.
+        addition(other, ignore_rel_weight=True): Implements a naive addition of the two final columns.
+        average(other, ignore_rel_weight=True): Implements an averaging between two regions.
+        do_math(first, second, math, y_data='final', truncate='True', ignore_rel_weight=True): Combines two regions by adding or subtracting sweeps and results.
+    """
+    def __init__(self, energy, counts,
                  add_dimension_flag=False, add_dimension_data=None,
                  info=None, conditions=None, excitation_energy=None,
                  id_=None, fermi_flag=False, flags=None):
@@ -680,16 +717,16 @@ class Region(specqp.Region):
                  id_, fermi_flag, flags)
 
     def __deepcopy__(self, memo):
-            """How to deepcopy a Region object: deepcopy everything except permanent objects i.e config"""
-            new_obj = object.__new__(type(self))
-            all_members = vars(self).copy()
-            del all_members['config']
-            
-            for key, value in all_members.items():
-                setattr(new_obj, key, copy.deepcopy(value, memo))
-            assert type(self.config) is ExperimentConfig, "Thats bad."
-            new_obj.config = self.config
-            return new_obj
+        """How to deepcopy a Region object: deepcopy everything except permanent objects i.e config"""
+        new_obj = object.__new__(type(self))
+        all_members = vars(self).copy()
+        del all_members['config']
+        
+        for key, value in all_members.items():
+            setattr(new_obj, key, copy.deepcopy(value, memo))
+        assert type(self.config) is ExperimentConfig, "Thats bad."
+        new_obj.config = self.config
+        return new_obj
     
     def set_relative_weight(self, new_val):
         self._relative_weight = new_val
@@ -1231,11 +1268,16 @@ class Sequence:
     Attributes:
     - name (str): The name of the sequence.
     - regions (list[Region]): A list of Region objects that make up the sequence.
-    - Config (ExperimentConfig): The configuration for the experiment associated with the sequence.
+    - config (ExperimentConfig): The configuration for the experiment associated with the sequence.
     - region_names (list[str]): A list of names for each region in the sequence.
+    - core_levels (list[str]): A list of core levels for each region in the sequence.
+    - number_of_sweeps (int): The number of sweeps in the sequence.
+    - sweep_times (pd.date_range): A date range representing the sweep times in the sequence.
+    - start (pd.Timestamp): The start timestamp of the sequence.
+    - end (pd.Timestamp): The end timestamp of the sequence.
 
     Methods:
-    - __init__(self, config: ExperimentConfig, to_load, name=None) -> None:
+    - __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=None, group_id=None) -> None:
         Initializes a Sequence instance.
     - _correct_filename(datadir, file_to_load, prefix: str) -> str:
         Allows to give the filename either as integer, or as a string with or without .txt in the end.
@@ -1253,6 +1295,15 @@ class Sequence:
         Looks up the exact region name based on a partial or full name.
     - get_region(self, region_name: str) -> Region:
         Retrieves a specific region from the sequence based on its name.
+    - get_meta(self, df_index=None):
+        Creates a pd.DataFrame that contains the list of Regions, Start and End Timestamps and certain parameters as defined in Experiment.rt_config.
+    - _correct_filename(datadir, file_to_load, prefix: str) -> str:
+        Allows to give the filename either as integer, or as a string with or without .txt in the end.
+    - __add__(self, other, enforce_correspondence=True, combine_by='auto', ignore_rel_weight=True, new_name=None):
+        Allows for adding two Sequence objects together by adding each corresponding region using region.__add__
+    - __deepcopy__(self, memo):
+        The deep copy operator - it avoids duplicating the config, a static object.
+
     """
 
     name: str
@@ -1368,7 +1419,8 @@ class Sequence:
         else: self.sweep_times = None
     
     def __deepcopy__(self, memo):
-        """ the deep copy operator - it avoids duplicating the config, a static object"""
+        """The deep copy operator - it avoids duplicating the config, a static object.
+        """
         new_obj = object.__new__(type(self))
         all_members = vars(self).copy()
         del all_members['config']
@@ -1380,7 +1432,16 @@ class Sequence:
         return new_obj
 
     def get_meta(self, df_index=None):
-        """Creates a pd.DataFrame that contains the list of Regions, Start and End Timestamps and certain parameters as defined in Experiment.rt_config"""
+        """
+        Creates a pd.DataFrame that contains the list of Regions, Start and End Timestamps and
+        certain parameters as defined in Experiment.rt_config
+        
+        Args:
+            df_index (str): The index to be used for the DataFrame. If not provided, the name of the object will be used.
+        
+        Returns:
+            pd.DataFrame: The DataFrame containing the metadata.
+        """
         assert hasattr(self, "start") and hasattr(self, "start"), "start and end are not defined...."
         if df_index is None:
             df_index = self.name
@@ -1395,12 +1456,12 @@ class Sequence:
                 df.loc[df_index, "Start"] = self.start
             elif "End" == meta:
                 df.loc[df_index, "End"] = self.end
-            else: # always write regions and start and end. If things go bad below this - well we tired!
+            else: # always write regions and start and end. If things go bad below this - well we tried!
                 try:
                     val = qms.avg_time(meta, time_index)
                     df.loc[df_index, meta] = val
                 except Exception as e:
-                    warnings.warn(f'QMS data lookup not successfull for run {df_index} / sequence {self.name}. The error was: {e}')
+                    warnings.warn(f'QMS data lookup not successful for run {df_index} / sequence {self.name}. The error was: {e}')
         return df
     
     @staticmethod
@@ -1589,14 +1650,24 @@ class Sequence:
         return axes
 
     def plot_qms(self, axes=None):
-        """Creates or takes an axes list and plots metainfo from the QMS as timetraces accordingly. By defintion we make a 3x3 plot so up to 9 cols are plotted """
+        """
+        Creates or takes an axes list and plots metainfo from the QMS as timetraces accordingly.
+        By definition, we make a 3x3 plot so up to 9 cols are plotted.
+
+        Parameters:
+            axes (list of matplotlib.axes.Axes, optional): List of axes to use for plotting. If not provided, a new 3x3 grid of axes will be created.
+
+        Returns:
+            list of matplotlib.axes.Axes: List of axes used for plotting.
+
+        """
         qms = self.config.find_qms(self.start, self.end)
         start, end = qms.get_time_index(self.start, self.end)
         if axes is None:
             fig, axs = plt.subplots(3,3, sharex=True) # experience: we only need 9 graphs
             axs = axs.flatten()
         df = qms.df.iloc[start:end]
-        for ax, col in zip(axs, list(self.config.rt_config.keys())[3:]): # dirty trick: we assume that our first rt_config_keys exist and that only number 4 toend is relevant
+        for ax, col in zip(axs, list(self.config.rt_config.keys())[3:]): # dirty trick: we assume that our first rt_config_keys exist and that only number 4 to end is relevant
             ax.plot(df.Timestamp, df.__getattr__(col)) 
             ax.set_title(col)
         plt.tight_layout()
@@ -1706,14 +1777,33 @@ class Sequence:
         return new_sequence
 
     def filter_regions(self, regions_to_keep: list, verbose=True):
-        """Filters out the specified regions and keeps only those"""
+        """Filters out the specified regions and keeps only those.
+
+        Args:
+            regions_to_keep (list): A list of regions to keep.
+            verbose (bool, optional): Whether to print verbose output. Defaults to True.
+
+        Returns:
+            DataFrame: The filtered DataFrame with only the specified regions.
+        """
         assert isinstance(regions_to_keep, list), "Only lists allowed"
         regions_to_drop = copy.deepcopy(self.region_names)
         [regions_to_drop.remove(r) for r in regions_to_keep if r in self.region_names]
         return self.drop_regions(regions_to_drop, verbose=verbose)
 
     def get_region_index(self, region_name: str) -> Region:
-        """Returns the index of a (partial) region name"""
+        """Returns the index of a (partial) region name.
+
+        Args:
+            region_name (str): The name of the region.
+
+        Returns:
+            int: The index of the region.
+
+        Raises:
+            ValueError: If the requested region is not found in the list of regions.
+
+        """
         if region_name in self.region_names:
             for i, rname in enumerate(self.region_names):
                 if region_name == rname:
@@ -1723,16 +1813,31 @@ class Sequence:
             for i, rname in enumerate(self.region_names):
                 if region_name in rname:
                     return i
-            raise ValueError(f'regquested region {region_name} not found in regions: {self.region_names}')
+            raise ValueError(f'requested region {region_name} not found in regions: {self.region_names}')
 
-    def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
-        """Normalizes the sequence to one reference region in the energy window en_limits by one of the allowed_norms specified below"""
+    def normalize_to_region(self, reference_region: str, en_limits=[None, None], norm_by='max'):
+        """Normalizes the sequence to one reference region in the energy window en_limits by one of the allowed_norms specified below.
+
+        Args:
+            reference_region (str): The name of the reference region to normalize to.
+            en_limits (list, optional): The energy limits for the normalization. Defaults to [None, None].
+            norm_by (str, optional): The normalization method to use. Must be one of the allowed_norms 'max', 'sum', or 'integral'. Defaults to 'max'.
+
+        Returns:
+            self: The updated instance of the data handler.
+
+        Raises:
+            ValueError: If en_limits is not in the format [float, float].
+            KeyError: If norm_by is not one of the allowed_norms.
+            ValueError: If normto is 0, None, or NaN.
+            UserWarning: If normto is a negative value.
+
+        """
         allowed_norms = ['max', 'sum', 'integral']
         reference_region = self.region_name_lookup(reference_region)
-        
+
         if not specqp.helpers.is_iterable(en_limits):
             raise ValueError('Make sure en_limits has the format [float, float]!')
-            
 
         if norm_by == 'max':
             normto = self.get_region(reference_region).get_max(en_limits=copy.copy(en_limits))
@@ -1742,17 +1847,25 @@ class Sequence:
             normto = self.get_region(reference_region).get_integral(en_limits=copy.copy(en_limits))
         else:
             raise KeyError(f"norm_by must be in {allowed_norms}")
+
         # Catch some weird cases
-        if (normto==0) or (normto is None) or np.isnan(normto):
-            raise ValueError(f'Normto came out as {normto}, which seems wrong. Occured while normalizing {reference_region} between limits {en_limits}.')
+        if (normto == 0) or (normto is None) or np.isnan(normto):
+            raise ValueError(f'Normto came out as {normto}, which seems wrong. Occurred while normalizing {reference_region} between limits {en_limits}.')
         if normto < 0:
             warnings.warn(f'Normalizing to a negative value({normto}) - is that really what you want to do?')
 
-        self.apply_to_all(poleval.processing.normalize_by_constant,normto)
+        self.apply_to_all(poleval.processing.normalize_by_constant, normto)
         return self
     
     def subtract_minimum(self, average_over=5):
-        '''subtracts  the minimum from all regions in the sequence, averaging over a number of points'''
+        '''Subtracts the minimum from all regions in the sequence, averaging over a number of points.
+        
+        Args:
+            average_over (int): The number of points to average over when calculating the minimum.
+        
+        Returns:
+            self: The modified sequence with the minimum subtracted.
+        '''
         self.apply_to_all(poleval.processing.subtract_min, average_over)
         return self
         
@@ -1913,8 +2026,10 @@ class Sequence:
 
     def split_into_sweeps(self, names = None):
         """Divides the sequence into a SequenceGroup split by sweeps.
+        
 
-        :param names: names for the new sequences
+        Parameters:
+            names: (str) names for the new sequences
         """
         sub_seqences = []
         for i in range(self.number_of_sweeps):
@@ -1956,7 +2071,13 @@ class Sequence:
 
     def start_end(self, filename: str) -> tuple[pd.Timestamp, pd.Timestamp]:
         """
-        finds the start and the end time of the sequence. 
+        Finds the start and end time of the sequence.
+
+        Args:
+            filename (str): The path to the file.
+
+        Returns:
+            tuple[pd.Timestamp, pd.Timestamp]: A tuple containing the start and end time as pandas Timestamp objects.
         """
 
         date, time = None, None
@@ -1977,6 +2098,17 @@ class Sequence:
     def rename_regions(self, current_name, new_name):
         """
         Renames the region from current_name to new_name
+
+        Args:
+            current_name (str): The current name of the region to be renamed.
+            new_name (str): The new name to assign to the region.
+
+        Returns:
+            self: The updated instance of the datahandler.
+
+        Raises:
+            AssertionError: If the current_name is not found in the region_names list.
+
         """
         assert current_name in self.region_names
 
@@ -2018,7 +2150,18 @@ class Sequence:
 
 
 class SequenceAuger(Sequence):
-    ### Like a Sequence but leaves Regions with Auger transitions in Kinetic Energy
+    """
+    A class that represents a sequence with Auger transitions in kinetic energy.
+
+    Args:
+        config (ExperimentConfig): The experiment configuration.
+        to_load: The data to load.
+        name (str, optional): The name of the sequence. Defaults to None.
+        update_rt (bool, optional): Whether to update the reaction time. Defaults to True.
+        group_id: The group ID. Defaults to None.
+        auger_names (list, optional): The names of the Auger transitions. Defaults to ["LMM"].
+    """
+
     def __init__(self, config: ExperimentConfig, to_load, name=None, update_rt=True, group_id=None, auger_names=["LMM"]) -> None:
         super().__init__(config, to_load, name, update_rt, group_id)
         for i, region_name in enumerate(self.region_names):
@@ -2027,11 +2170,21 @@ class SequenceAuger(Sequence):
                     self.regions[i].invert_to_kinetic()
 
 def load_specs_groups(filename, config, auger=True):
-    ## returns a dictionary of Sequences (or SequenceAuger) classes based off all the groups defined in a SPECS XY file
+    """
+    Load and return a dictionary of Sequence (or SequenceAuger) classes based on the groups defined in a SPECS XY file.
+
+    Args:
+        filename (str): The path to the SPECS XY file.
+        config (dict): The configuration for the Sequence (or SequenceAuger) classes.
+        auger (bool, optional): Whether to use SequenceAuger classes. Defaults to True.
+
+    Returns:
+        dict: A dictionary where the keys are the group names and the values are the corresponding Sequence (or SequenceAuger) classes.
+    """
     with open(filename) as f:
         lines = f.read().splitlines()
     cls = SequenceAuger if auger else Sequence
-    group_names = [line.split[":"][-1] for line in lines if "Group" in line]
+    group_names = [line.split(":")[-1] for line in lines if "Group" in line]
     d = dict()
     for i, name in enumerate(group_names):
         d[name] = cls(config, filename, name=name, group_id=i)
@@ -2039,6 +2192,16 @@ def load_specs_groups(filename, config, auger=True):
 
 
 def get_mtime(file, tz) -> pd.Timestamp:
+    """
+    Get the modified time of a file and convert it to the specified timezone.
+    
+    Args:
+        file (str): The path to the file.
+        tz (str): The timezone to convert the modified time to.
+        
+    Returns:
+        pd.Timestamp: The modified time of the file in the specified timezone.
+    """
     t = os.path.getmtime(file)
     # loads in UTC and converts to local time
     return pd.to_datetime(np.datetime64(int(t), 's')).tz_localize("UTC").tz_convert(tz)
@@ -2047,19 +2210,36 @@ class SequenceGroup:
     """
     A class representing a group of sequences to be treated together. This usually represents a measurement series which can then be averaged or compared.
 
+    Example usage:
+        config = ExperimentConfig(...)
+        SG = SequenceGroup(config, [242, 243])
+        
     Attributes:
     - sequences (list[Sequence]): A list of Sequence objects
+    - sequence_names (list[str]): A list of names of the sequences in the group.
     - region_names (list[str]): A list of region names common to all sequences in the group.
+    - core_levels (list[str]): A list of core levels corresponding to the region names.
+    - name (str): The name of the sequence group.
+    - config (ExperimentConfig): The experiment configuration object.
+    - fit_results (dict): Global fit results.
 
     Methods:
-    - __init__(config, sequence_list): Initializes a SequenceGroup instance from a list of sequences or filenames.
-    - sum_regions(): Adds all sequences in the group together, assuming all regions correspond.
-
-    Example usage:
-
-    config = ExperimentConfig(...)
-    SG = SequenceGroup(config, [242, 243])
+    - __init__(config, sequence_list, name, sequence_names, region_names): Initializes a SequenceGroup instance from a list of sequences or filenames.
+    - get_sequence(name): Returns a specific sequence from the group by name.
+    - overwrite_names(new_names): Assigns new names to the sequences in the group.
+    - binn_enaxis(N, regions, inplace): Bins the data along the energy axis.
+    - region_name_lookup(lookup_name): Looks up the exact region name based on a partial or full name.
+    - merge_groups(other, name): Merges this sequence group with another.
+    - __add__(other): Merge with another SG.
+    - combine_regions(name, enforce_correspondence, combine_by, ignore_rel_weight): Adds all sequences in the group together.
+    - apply_to_all(fun, *args, **kwargs): Apply a function to all Sequences in the SequenceGroup.
+    - apply_by_region_name(fun, region_names, *args, **kwargs): Apply a function to all Sequences in the SequenceGroup based on region names.
+    - plot(*args, **kwargs): Plot the SequenceGroup.
+    - normalize_to_region(reference_region, en_limits, norm_by): Normalize the whole SequenceGroup to a reference region.
+    - subtract_minimum(average_over): Invokes subtract_minimum over all sequences.
+    - get_lineout_trend_by_interval(core_level, intervals, estimate_error): Returns an integral of the spectrum over specified energy intervals.
     """
+    
     sequences: list[Sequence]
     sequence_names: list[str]
     region_names: list[str]
@@ -2072,11 +2252,12 @@ class SequenceGroup:
         """
         Initializes a SequenceGroup instance from a list of sequences (or filenames).
 
-        :param config: ExperimentConfig object defining experiment configuration.
-        :param sequence_list: A list containing Sequence objects, file-names as strings, or run numbers as integers.
-        :param name: Optional name of the sequence group. Otherwise, uses name of the first sequence
-        :param sequence_names: A list containing Names to overwrite the names of the given sequences.
-        :param region_names: A list containing those core-levels one wants to retain from the given sequences (also gives order).
+        Parameters:
+        - config: ExperimentConfig object defining experiment configuration.
+        - sequence_list: A list containing Sequence objects, file-names as strings, or run numbers as integers.
+        - name: Optional name of the sequence group. Otherwise, uses name of the first sequence
+        - sequence_names: A list containing Names to overwrite the names of the given sequences.
+        - region_names: A list containing those core-levels one wants to retain from the given sequences (also gives order).
         """
 
         self.config = config
@@ -2257,8 +2438,14 @@ class SequenceGroup:
         return new_seq
 
     def apply_to_all(self, fun, *args, **kwargs):
-        """Apply a function to all Sequences in the SequenceGroup forwarding args and kwargs
-        kwargs can contain except_for which will remove a (partial) region name from the list of regions and then apply to the rest
+        """Apply a function to all Sequences in the SequenceGroup forwarding args and kwargs.
+        
+        Args:
+            fun: The function to apply to each Sequence.
+            *args: Positional arguments to be passed to the function.
+            **kwargs: Keyword arguments to be passed to the function.
+                - except_for: A (partial) region name to be removed from the list of regions before applying the function to the rest.
+        
         """
         for seq in self.sequences:
             seq.apply_to_all(fun, *args, **kwargs)
@@ -2274,16 +2461,45 @@ class SequenceGroup:
             seq.apply_by_region_name(fun, region_names, *args, **kwargs)
 
     def plot(self, *args, **kwargs):
-        """Plot the SequenceGroup, see in plotter._plot_sequence_group"""
+        """Plot the SequenceGroup using the plotter.
+
+        Args:
+            (forwarded)
+            :param sequence: Sequence object containing regions to be plotted.
+            :param axes: Matplotlib axes for plotting (default: None, creates new subplots).
+            :param legend_features: List of region properties to include in the legend label (default: None).
+            :param y_data: Name of the y-axis data (default: 'final').
+            :param by_index: If set to true, the function does not attempt to match plot titles but instead just plots them in their order.
+
+            *args: Variable length argument list.
+            **kwargs: Arbitrary keyword arguments.
+
+        Returns:
+            The result of the plotter's plot method.
+            
+        """
         return self.config.plotter.plot(self, *args, **kwargs)
 
-    def normalize_to_region(self, reference_region:str, en_limits=[None,None], norm_by='max'):
-        """Normalize the whole SequenceGroup to a reference region within en_limits according to one of the norm_by methods defined in Sequence.normalize_to_region"""
+    def normalize_to_region(self, reference_region: str, en_limits=[None, None], norm_by='max'):
+        """Normalize the whole SequenceGroup to a reference region within en_limits according to one of the norm_by methods defined in Sequence.normalize_to_region.
+
+        Args:
+            reference_region (str): The reference region to normalize the sequences to.
+            en_limits (list, optional): Energy limits for normalization. Defaults to [None, None].
+            norm_by (str, optional): The method to use for normalization. Defaults to 'max'.
+        """
         for seq in self.sequences:
             seq.normalize_to_region(reference_region=reference_region, en_limits=en_limits, norm_by=norm_by)
 
     def subtract_minimum(self, average_over=5):
-        '''invokes subtract_minimum over all sequences'''
+        '''Subtracts the minimum value from each sequence.
+
+        Args:
+            average_over (int): The number of values to average over when calculating the minimum.
+
+        Returns:
+            None
+        '''
         for seq in self.sequences:
             seq.subtract_minimum(average_over)
 
@@ -2933,8 +3149,19 @@ class SequenceGroup:
         """Calculates the overlayer thicnkess of the specified core_level_adsorbate on the core_level_substrate.
         
         If normalized is true we do not correct for the cross-sections under the assumption that whoever normalized this has already taken care of this for us.
-        
-        Sometimes we want methods to be quiet so you could set verbose to True if you like more noise.
+                
+        Args:
+            core_level_adsorbate (polover.CoreLevel): The core level of the adsorbate.
+            core_level_substrate (polover.CoreLevel): The core level of the substrate.
+            normalized (bool): If True, assumes that the cross-sections have already been normalized.
+            verbose (bool, optional): If True, prints additional information. Defaults to False.
+
+        Returns:
+            tuple: A tuple containing the sequence names and the corresponding thicknesses.
+
+        Raises:
+            AssertionError: If the sequence names of the adsorbate and substrate do not match.
+
         """
         total_adsorbate = self.integrate_fitted_parameter(core_level_adsorbate.element + core_level_adsorbate.level)
         total_substrate = self.integrate_fitted_parameter(core_level_substrate.element + core_level_substrate.level)
@@ -2949,12 +3176,15 @@ class SequenceGroup:
 
     def plot_map(self, axes=None, colormap=None, **kwargs):
         """
-        Plot a 2d diagram for the given core level. We are assuming someone has made a SequenceGroup by using one of the Sequence methods to split it into sweeps.
+        Plot a 2D diagram for the given core level.
 
-        Could of course also be useful for other systematically varying parameters that are encoded in the list of sequences.
+        Args:
+            axes (list or matplotlib.axes.Axes, optional): The axes to plot the diagram on. If not provided, a new set of axes will be created.
+            colormap (str or matplotlib.colors.Colormap, optional): The colormap to use for the diagram. If not provided, the default colormap will be used.
+            **kwargs: Additional keyword arguments to be passed to the `pcolormesh` function.
 
         Returns:
-            matplotlib.axes.Axes: The axes object containing the plotted waterfall diagram.
+            list or matplotlib.axes.Axes: The axes object(s) containing the plotted diagram.
         """
         n_core_levels = len(self.core_levels)
         if axes is None:
@@ -2963,19 +3193,18 @@ class SequenceGroup:
             axes = [axes,]
         plt.sca(axes[0])
 
-            
         N = len(self.sequences)
         sweep_list = range(N)
         for core_level, ax  in zip(self.core_levels, axes):
             for i, seq in enumerate(self.sequences):
                 region = seq.get_region(core_level)
                 if i == 0:
-                     data = np.zeros((region.get_data('energy').shape[0], N))
+                    data = np.zeros((region.get_data('energy').shape[0], N))
                 data[:, i] = region.get_data('final')
                 ax.set_ylabel('Sweep number')
                 ax.set_xlabel('Energy (eV)')
             ax.set_yticks(ticks=sweep_list, labels=self.sequence_names) 
-            
+
             # Plot the sweeps
             ax.pcolormesh(region.get_data('energy'), sweep_list, data.T, cmap=colormap, **kwargs)
             plt.suptitle(f'Sweeps of {self.name}')
@@ -2984,9 +3213,20 @@ class SequenceGroup:
         plt.tight_layout()
         return axes
     
-    def drop_regions(self, regions_to_drop, new_names = None, verbose=True):
-        """Remove from all Sequences these regions potentially giving them new names."""
-        if new_names == None:
+    def drop_regions(self, regions_to_drop, new_names=None, verbose=True):
+        """
+        Remove specified regions from all Sequences and optionally assign new names to the dropped regions.
+
+        Args:
+            regions_to_drop (list): List of regions to be dropped from all Sequences.
+            new_names (list, optional): List of new names for the dropped regions. If not provided, the regions will be removed without assigning new names. Defaults to None.
+            verbose (bool, optional): Whether to print verbose output. Defaults to True.
+
+        Returns:
+            self: The modified instance of the DataHandler class.
+
+        """
+        if new_names is None:
             new_names = [None] * len(self.sequences)
         for i, seq in enumerate(self.sequences):
             self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i], verbose=verbose)
@@ -2998,12 +3238,21 @@ class SequenceGroup:
         return self
     
     def filter_regions(self, regions_to_keep, new_names=None, verbose=True):
-        """Call to drop regions with the intent to keep the regions that are specified here instead."""
+        """Filter and drop regions from the data handler.
+
+        Args:
+            regions_to_keep (list): List of regions to keep.
+            new_names (list, optional): List of new names for the kept regions. Defaults to None.
+            verbose (bool, optional): Whether to print verbose output. Defaults to True.
+
+        Returns:
+            DataHandler: A new DataHandler object with the filtered regions.
+        """
         region_names_to_keep = [self.sequences[0].region_name_lookup(reg) for reg in regions_to_keep]
         region_names = copy.deepcopy(self.region_names)
         for region_name in region_names_to_keep:
             region_names.remove(region_name)
-        return self.drop_regions(region_names, new_names,verbose=verbose)
+        return self.drop_regions(region_names, new_names, verbose=verbose)
 
         
 class Plotter:
