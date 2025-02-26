@@ -87,7 +87,7 @@ class QMS:
 
     @staticmethod
     @njit
-    def mean_of_lines(data: pd.DataFrame, uniques: np.ndarray) -> nd.array:
+    def mean_of_lines(data: pd.DataFrame, uniques: np.ndarray) -> np.ndarray:
         """Returns an average of all duplicate times in data
         Args:
             data (pd.DataFrame): Times in the Timestamp column.
