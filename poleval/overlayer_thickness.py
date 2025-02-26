@@ -8,6 +8,9 @@ import warnings
 
 
 class Material:
+    """A material as used in CoreLevel to define material properties like density, mass, valence electrons bandgap its name and the x-ray penetration depth. 
+    
+    Can calculate penetration depth using set_angle if needed."""
     def __init__(self, total_density, molecular_mass, valence_electrons, bandgap, name, xray_penetration_depth=None):
         self.total_density = total_density # Total density in g/cm3
         self.molecular_mass = molecular_mass # u
@@ -19,7 +22,9 @@ class Material:
             warnings.warn("Initialization incomplete: X-Ray penetration depth requires set_angle() to be run")
 
     def set_angle(self, compound, angle, photon_energy):
-        ''' compound needs to be a chemical formula (Ni3Ga5) or a valid NIST Compound. angle as ° and photon energy as eV'''
+        '''sets the incidence angle. and iff x-ray penetration depth is not defined yet it calculates the penetration depth.
+         
+          compound needs to be a chemical formula (Ni3Ga5) or a valid NIST Compound. angle as ° and photon energy as eV'''
         
         assert angle>=0, "Nope, we do not illuminate the backside ;)"
         
@@ -45,7 +50,12 @@ class Material:
                 print("Energy should be enetered as eV")
 
     def get_imfp(self, kinetic_energy):
-        """TPP-2M is the modified equation for estimating inelastic mean free paths (IMFP)
+        """TPP-2M is the modified equation for estimating inelastic mean free paths (IMFP) of electrons with a certain kinetic energy.
+        
+        Params:
+            kinetic_energy (float): in eV
+
+        All other params are retrieved from self.
 
         S. Tanuma, C. J. Powell, D. R. Penn: Surf. Interf. Anal.,Vol. 21, 165 (1994)
 
@@ -69,7 +79,9 @@ class Material:
         return Ek/(Eplasmon**2*(betaM*np.log(gamma*Ek) - C/Ek+ D/Ek**2))
         
     def get_probe_depth(self, electron_imfp, penetration_depth=None):
+        """Returns the combined probe depth of electrons leaving the surface and x-rays entering it"""
         if penetration_depth is None:
+            assert self.xray_penetration_depth is not None, "penetration depth must be given or set in self.xray_penetration_depth"
             penetration_depth = self.xray_penetration_depth
         return 1 / (1 / electron_imfp   +   1 / penetration_depth)
     
@@ -98,6 +110,7 @@ class Material:
                             valence_electrons=valence_electrons, bandgap=bandgap, xray_penetration_depth=xray_penetration_depth, name=name)
 
 class CoreLevel:
+    """An XPS core-level using a material and creating properties like binding energy and its cross-section"""
     material: Material
 
     def __init__(self, element, level, spin, binding_energy, photon_energy, material, number_density, angle=12, verbose=False):
@@ -197,7 +210,8 @@ def simplified_adsorbate_thickness(signal_a: float, core_level_a: CoreLevel, sig
     return probe_depth_a * np.log(ratio + 1)
 
 
-def simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized = False):
+def simplified_adsorbate_thickness_double_substrate(signal_a: float, core_level_a: CoreLevel, signal_b: float, core_level_b: CoreLevel, 
+                                                    signal_c: float, core_level_c: CoreLevel, normalized = False):
     """
     Similar to simplified_adsorbate_thickness, but for two bulk core levels.
     
@@ -222,7 +236,7 @@ def simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, sign
                                                   (probe_depth_a * core_level_a.number_density * cs_a)
     return probe_depth_a * np.log(ratio + 1)
 
-def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, normalized=False, verbose=False):
+def ratio_equation(thickness: float, signal_a: float, core_level_a: CoreLevel, signal_b: float, core_level_b: CoreLevel, normalized=False, verbose=False):
     """
     Equation to solve for the thickness of an adsorbate layer on a substrate.
     This is the equation that is solved by the find_thickness function when not using the simplified closed expression
@@ -246,7 +260,7 @@ def ratio_equation(thickness, signal_a, core_level_a, signal_b, core_level_b, no
     bulk_signal_calculation = core_level_b.number_density * cs_b * lambda_b_B * np.exp((-1) * thickness / lambda_a_B)
     return (adsorbate_signal_calculation / bulk_signal_calculation) - (signal_a / signal_b)
 
-def find_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = False, verbose = False, all_verbose=False) -> float:
+def find_thickness(signal_a: float, core_level_a: CoreLevel, signal_b: float, core_level_b: CoreLevel, normalized = False, verbose = False, all_verbose=False) -> float:
     """
     Calculates the thickness of an adsorbate layer on a substrate based on the signal of an adsorbate core level and a bulk core level.
     Uses the ratio_equation to solve for the thickness.
@@ -271,7 +285,21 @@ def find_thickness(signal_a, core_level_a, signal_b, core_level_b, normalized = 
     thickness = sc.optimize.fsolve(ratio_equation, estimate, args=(signal_a, core_level_a, signal_b, core_level_b, normalized, all_verbose))[0]
     return thickness
 
-def ratio_equation_double_substrate(thickness, signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized=False):
+def ratio_equation_double_substrate(thickness: float, signal_a: float, core_level_a: CoreLevel, signal_b: float, core_level_b: CoreLevel,
+                                    signal_c: float, core_level_c: CoreLevel, normalized=False):
+    """
+    Similar to find_thickness, but for two bulk core levels.
+    
+    Parameters
+    ----------
+    signal_a : float, Magnitude of adsorbate signal
+    core_level_a : CoreLevel, Core level Object of the adsorbate
+    signal_b : float, Magnitude of bulk signal
+    core_level_b : CoreLevel, Core level Object of the first bulk
+    signal_c : float, Magnitude of bulk signal
+    core_level_c : CoreLevel, Core level Object of the second bulk
+    normalized : bool, Set to True if the data you are using is already normalized by the PI cross section
+    """
     lambda_a_A = core_level_a.material.get_probe_depth(core_level_a.imfp)
     lambda_b_B = core_level_b.material.get_probe_depth(core_level_b.imfp)
     lambda_c_C = core_level_c.material.get_probe_depth(core_level_c.imfp)
@@ -290,7 +318,9 @@ def ratio_equation_double_substrate(thickness, signal_a, core_level_a, signal_b,
                              core_level_c.number_density * cs_c * lambda_c_C * np.exp((-1)*thickness/ lambda_a_C)
     return (adsorbate_signal_calculation/bulk_signal_calculation) - (signal_a/(signal_b+signal_c))
 
-def find_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized=False, verbose = True):
+def find_thickness_double_substrate(signal_a:float, core_level_a: CoreLevel, signal_b:float, core_level_b: CoreLevel,
+                                     signal_c:float, core_level_c: CoreLevel, normalized=False, verbose = True):
+    """First finds a guess of the thickness for a double substrate using simplified_adsorbate_thickness_double_substrate and then refines it using ratio_equation_double_substrate"""
     estimate = simplified_adsorbate_thickness_double_substrate(signal_a, core_level_a, signal_b, core_level_b, signal_c, core_level_c, normalized=normalized)
     if verbose:
         print(f'Initial thickness estimate of {core_level_a.material._name_} on {core_level_b.material._name_} (Based on two signals): {estimate} Å')
