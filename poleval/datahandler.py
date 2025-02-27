@@ -1131,7 +1131,7 @@ class Region(specqp.Region):
             data (bool, optional): Plot the raw data? Defaults to True. Can also be a dict with keyword arguments to plot the data with.
             components (bool, or kwargs optional): Plot individual components? Defaults to True.
             component_colors (list): colors for components; defaults are defined as a parameter of the plotter
-            residuals (bool, optional): Plot residuals - not implemented. Defaults to False.
+            residuals (bool, optional): Plot residuals.
             label_components (bool, optional): Label the components? Defaults to False.
             show_bg (bool, optional): Show the background? Defaults to True if components = True
         """
