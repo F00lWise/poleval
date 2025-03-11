@@ -241,7 +241,7 @@ class ExperimentConfig:
             return qms
         except Exception as E:
             print(E)
-            raise Exception("No fitting QMS found and not loadable")
+            raise Exception("No fitting QMS found / not loadable. Check the file paths and integrity of the original metadata file timestamps (mdate).")
     
     def load_qms(self, start, end) -> QMS:
         if self.datadir_unset_warned == False:
@@ -1402,7 +1402,7 @@ class Sequence:
                 try:
                     self.config.update_run_table(rt_name, self)
                 except Exception as e:
-                    warnings.warn(f'Unable to update run table while generating sequence {self.name}. The error was: {e}')
+                    warnings.warn(f'Unable to update run table while generating sequence {self.name}. Failed loading {rt_name}. The error was: {e}')
         
                     
         # Assign its own config to each region
