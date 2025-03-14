@@ -1,4 +1,5 @@
 import os
+import pathlib
 
 def restore_timestamps(timestamp_file, file_directory):
     with open(timestamp_file, 'r') as f:
@@ -21,5 +22,6 @@ def restore_timestamps(timestamp_file, file_directory):
                 print(f"Invalid timestamp for {filename}: {timestamp}")
 
 if __name__ == "__main__":
+    os.chdir(os.path.dirname(__file__))
     restore_timestamps("timestamps_RGA.txt", './RGA')  
     restore_timestamps("timestamps_xps.txt", './xps')  
