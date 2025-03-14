@@ -3359,6 +3359,8 @@ class Plotter:
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
         :param by_index: If set to true, the function does not attempt to match plot titles but instead just plots them in their order.
+        :param show_fit: Boolean to show or hide fit result
+        :delay_tight: Delay the "tight_layout()" call to optimize runtime
         :return: Axes used for plotting.
         """
         num_regions = len(sequence.region_names)
@@ -3434,6 +3436,8 @@ class Plotter:
         :param axes: Matplotlib axes for plotting (default: None, creates new subplots).
         :param legend_features: List of region properties to include in the legend label (default: None).
         :param y_data: Name of the y-axis data (default: 'final').
+        
+        :kwarg show_fit: Boolean to show or hide fit result
         """
         L =len(sequence_group.sequences)
         if colormap is None:
