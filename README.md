@@ -18,6 +18,15 @@ pip install -e ./haxquantpy ./specqp ./
 
 
 # Example Notebooks
+
+If you use the provided example data, it is likely that the original timestamps of the files were altered, which breaks the metadata import.
+Run the "restore_timpestamps.py" script in the data folder to restore the example data timestamps before running the example notebooks.
+
+## Quickstart
+This is a quick summary of how an analysis with POLEVAL may look like. In contrast to the other notebooks below, it does not attempt to demponstrate details of the implementation,
+but shows all major steps of an analysis in a brief manner.
+
+
 ## "Data Handling Example.ipynb"
  This notebook demonstrates how to load and plot data using the POLARISeval package. It may cover operations such as loading data, grouping data, and plotting data to visualize the results.
 
