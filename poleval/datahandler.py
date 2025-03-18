@@ -1744,7 +1744,7 @@ class Sequence:
         exact_region_name = self.region_name_lookup(region_name)
         return self.regions[self.region_names.index(exact_region_name)]
 
-    def drop_regions(self, regions_to_drop, new_name = None, verbose=True):
+    def drop_regions(self, regions_to_drop, new_name = None, verbose=True, inplace = False):
         """
         Drops one or more regions from the sequence.
         This function is intended to provide a shorthand to plot that one sequence with more regions into a plot with less regions.
@@ -1753,6 +1753,8 @@ class Sequence:
         ----------
             regions_to_drop : str or list[str],    regions to drop
             new_name: str, name for the returned edited sequence. Defaults to current name
+            inplace: bool, defaults to false
+            
         Returns
         -------
             Sequence    copy of the sequence with dropped regions
@@ -1770,18 +1772,28 @@ class Sequence:
         if new_name is None:
             new_name = self.name
         new_sequence = Sequence(self.config, [self.get_region(regname) for regname in remaining_regions], name = new_name)
-        if verbose:
-            print(f'Returning shortened sequence.')
-            print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
+
             
+        if inplace:
+            self.regions = new_sequence.regions
+            self.region_names = remaining_regions
+        
+        if verbose:
+            if inplace:
+                print(f'Returning shortened sequence.')
+            else:
+                print('Modifying Sequence in place and returning it.')
+            print(f'Dropping regions: {regions_to_drop}, keeping regions: {remaining_regions}')
+
         return new_sequence
 
-    def filter_regions(self, regions_to_keep: list, verbose=True):
+    def filter_regions(self, regions_to_keep: list, verbose=True, inplace=False):
         """Filters out the specified regions and keeps only those.
 
         Args:
             regions_to_keep (list): A list of regions to keep.
             verbose (bool, optional): Whether to print verbose output. Defaults to True.
+            inplace: bool, defaults to false
 
         Returns:
             DataFrame: The filtered DataFrame with only the specified regions.
@@ -1789,7 +1801,7 @@ class Sequence:
         assert isinstance(regions_to_keep, list), "Only lists allowed"
         regions_to_drop = copy.deepcopy(self.region_names)
         [regions_to_drop.remove(r) for r in regions_to_keep if r in self.region_names]
-        return self.drop_regions(regions_to_drop, verbose=verbose)
+        return self.drop_regions(regions_to_drop, verbose=verbose, inplace=inplace)
 
     def get_region_index(self, region_name: str) -> Region:
         """Returns the index of a (partial) region name.
