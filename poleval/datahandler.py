@@ -2503,14 +2503,15 @@ class SequenceGroup:
         for seq in self.sequences:
             seq.subtract_minimum(average_over)
 
-    def get_lineout_trend_by_interval(self, core_level, intervals, estimate_error=False):
+    def get_lineout_trend_by_interval(self, core_level, intervals, estimate_error=False, plot=False):
         """Returns an integral of the spectrum over center_energies +- delta_E/2
      
         Parameters
         ----------
         core_level : str, Core level to look at (only one possible)
         intervals : list(tuple): specify the energy intervals
-        estimate_error: bool, weather to compute and return error estimates
+        estimate_error: bool, weather to compute and return error estimates        
+        plot: bool, weather to generate a plot with the lineout results
         """
         assert len(intervals[0])==2, f'Intervals needs to be a list of limit-tuples, but is {intervals}'
         minima = []
@@ -2528,12 +2529,39 @@ class SequenceGroup:
                     integrals[i,j], uncertainties[i,j] = region.get_integral(en_limits=[min, max], estimate_error=True)
                 else:
                     integrals[i,j] = region.get_integral(en_limits=[min, max], estimate_error=False)
+                    
+        if plot:
+            fig, axs = plt.subplots(1, 2, figsize=(self.config.figure_width,self.config.figure_width/2))
+            
+            # Plot the spectra
+            for seq in self.sequences:
+                region = seq.get_region(core_level)
+                region.plot(axes=axs[0])
+            axs[0].set_title(f"Region: {core_level}")
+            axs[0].set_xlabel("Energy")
+            axs[0].set_ylabel("Intensity")
+            axs[0].get_legend().remove()
+
+            for i, interval in enumerate(intervals):
+                axs[0].axvspan(minima[i], maxima[i], alpha=0.3, color=self.config.component_colors[i])
+                if not estimate_error:
+                    axs[1].plot(self.sequence_names, integrals[:,i], color=self.config.component_colors[i])
+                else:
+                    axs[1].errorbar(self.sequence_names, integrals[:,i], uncertainties[:,i], color=self.config.component_colors[i], label = interval)
+            axs[1].set_title(f"Trends: {core_level}")
+            axs[1].set_xlabel("Center Energies")
+            axs[1].set_ylabel("Integral")
+            axs[1].legend()
+            plt.tight_layout()
+            plt.show()
+
+                    
         if estimate_error:
             return integrals.flatten(), uncertainties.flatten()
         else:
             return integrals.flatten()
             
-    def get_lineout_trend(self, core_level, center_energies, delta_E = 0.5, estimate_error=False):
+    def get_lineout_trend(self, core_level, center_energies, delta_E = 0.5, estimate_error=False, plot=False):
         """Returns an integral of the spectrum over center_energies +- delta_E/2
         
         This function gets lineouts around center values.
@@ -2546,6 +2574,7 @@ class SequenceGroup:
         center_energies : float or list(float), energies to draw lineouts from
         delta_E : flot or list(float), width of energy window(s)
         estimate_error: bool, weather to compute and return error estimates
+        plot: bool, weather to generate a plot with the lineout results
         """
         # Process Inputs
         if type(center_energies) is int:
@@ -2575,6 +2604,33 @@ class SequenceGroup:
                     integrals[i,j], uncertainties[i,j] = region.get_integral(en_limits=[min, max], estimate_error=True)
                 else:
                     integrals[i,j] = region.get_integral(en_limits=[min, max], estimate_error=False)
+
+        if plot:
+            fig, axs = plt.subplots(1, 2, figsize=(self.config.figure_width,self.config.figure_width/2))
+            
+            # Plot the spectra
+            for seq in self.sequences:
+                region = seq.get_region(core_level)
+                region.plot(axes=axs[0])
+            axs[0].set_title(f"Region: {core_level}")
+            axs[0].set_xlabel("Energy")
+            axs[0].set_ylabel("Intensity")
+            axs[0].get_legend().remove()
+
+            for i, interval in enumerate(zip(minima, maxima)):
+                axs[0].axvspan(minima[i], maxima[i], alpha=0.3, color=self.config.component_colors[i])
+                if not estimate_error:
+                    axs[1].plot(self.sequence_names, integrals[:,i], color=self.config.component_colors[i])
+                else:
+                    axs[1].errorbar(self.sequence_names, integrals[:,i], uncertainties[:,i], color=self.config.component_colors[i], label = interval)
+            axs[1].set_title(f"Trends: {core_level}")
+            axs[1].set_xlabel("Center Energies")
+            axs[1].set_ylabel("Integral")
+            axs[1].legend()
+            plt.tight_layout()
+            plt.show()
+
+
         if estimate_error:
             return integrals.flatten(), uncertainties.flatten()
         else:
@@ -2665,9 +2721,47 @@ class SequenceGroup:
             if res is None:
                 raise RuntimeError('No fits were found.')
             return res
-        except:
+        except RuntimeError:
             return self.fit(core_levels_to_fit=core_levels,**kwargs)
 
+    def plot_fitted_trends(self, core_levels='all', axes = None, waterfall_kwargs={}):
+        """
+        Plots the fitted trends for all or a subset of the peaks.
+
+        Parameters:
+            core_levels (str or list, optional): Core levels to plot. Defaults to 'all'.
+            axes (numpy.ndarray, optional): Axes matrix, two columns, one line for each core level.
+            waterfall_kwargs (dict, optional): Additional keyword arguments to pass to the waterfall_plot method.
+
+        Returns:
+            numpy.ndarray: The axes used for plotting.
+        """
+        # Configure variable inputs
+        match core_levels:
+            case 'all':
+                core_levels = self.core_levels
+            case str():
+                core_levels = [core_levels]
+        if axes is None:
+            fig, axes = plt.subplots(len(core_levels), 2, figsize=(self.config.figure_width,len(core_levels) * (self.config.figure_width/2)))
+            axes = np.atleast_2d(axes)  # Ensure axes is two-dimensional
+
+        for i_cl, core_level in enumerate(core_levels):
+            
+            self.plot_waterfall(core_level=core_level, axes=axes[i_cl, 0], **waterfall_kwargs)
+            axes[i_cl, 0].get_legend().remove()
+            
+            # Extract fit results
+            fit_result = self.get_fit_result(core_level)
+            
+            for i_p, peak in enumerate(fit_result.peak_names):
+                axes[i_cl,1].errorbar(self.sequence_names, fit_result.areas[peak], fit_result.areas_err[peak],
+                                    color = self.config.component_colors[i_p], label=peak)
+            axes[i_cl,1].legend()
+            axes[i_cl,1].set_ylabel('Peak Area')
+            
+        plt.tight_layout()
+        return axes
 
     def get_region_integrals(self, core_levels, en_limits=[None,None], col='final', average=False):
         """
@@ -3213,7 +3307,7 @@ class SequenceGroup:
         plt.tight_layout()
         return axes
     
-    def drop_regions(self, regions_to_drop, new_names=None, verbose=True):
+    def drop_regions(self, regions_to_drop, inplace=True, new_names=None, verbose=True):
         """
         Remove specified regions from all Sequences and optionally assign new names to the dropped regions.
 
@@ -3226,18 +3320,23 @@ class SequenceGroup:
             self: The modified instance of the DataHandler class.
 
         """
+        if inplace:
+            SG = self
+        else:
+            SG = copy.deepcopy(self)
+            
         if new_names is None:
-            new_names = [None] * len(self.sequences)
-        for i, seq in enumerate(self.sequences):
-            self.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i], verbose=verbose)
+            new_names = [None] * len(SG.sequences)
+        for i, seq in enumerate(SG.sequences):
+            SG.sequences[i] = seq.drop_regions(regions_to_drop=regions_to_drop, new_name=new_names[i], verbose=verbose)
             if new_names[i]:
-                self.sequence_names[i] = new_names
+                SG.sequence_names[i] = new_names[i]
         for region in regions_to_drop:
-            if region in self.region_names:
-                self.region_names.remove(region)
-        return self
+            if region in SG.region_names:
+                SG.region_names.remove(region)
+        return SG
     
-    def filter_regions(self, regions_to_keep, new_names=None, verbose=True):
+    def filter_regions(self, regions_to_keep, inplace=True, new_names=None, verbose=True):
         """Filter and drop regions from the data handler.
 
         Args:
@@ -3248,11 +3347,16 @@ class SequenceGroup:
         Returns:
             DataHandler: A new DataHandler object with the filtered regions.
         """
-        region_names_to_keep = [self.sequences[0].region_name_lookup(reg) for reg in regions_to_keep]
-        region_names = copy.deepcopy(self.region_names)
+        if inplace:
+            SG = self
+        else:
+            SG = copy.deepcopy(self)
+            
+        region_names_to_keep = [SG.sequences[0].region_name_lookup(reg) for reg in regions_to_keep]
+        region_names = copy.deepcopy(SG.region_names)
         for region_name in region_names_to_keep:
             region_names.remove(region_name)
-        return self.drop_regions(region_names, new_names, verbose=verbose)
+        return SG.drop_regions(region_names, new_names, verbose=verbose)
 
         
 class Plotter:
