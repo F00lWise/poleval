@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name='poleval',
-    version='0.1',
+    version='1.0',
     description='A wrapper around specqp that enables convenient loading and plotting data within jupyter notebooks.',
     author='Robin Y. Engel',
     author_email='robin.engel@fysik.su.se',
