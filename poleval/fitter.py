@@ -86,22 +86,25 @@ class PeakDefinition:
             
         # If no parameters are given, define a sensible default
         parname_list = peak_types[fittype]
+        final_parameters = {}
         if parameters is None:
-            parameters = {}
+            # Paste all the default parameters if nothing was given
             for parname in parname_list:
-                parameters[parname] = copy.copy(self.default_parameters[parname])
+                final_parameters[parname] = copy.deepcopy(self.default_parameters[parname])
         else:
+            
             for parname in parname_list:
                 if (parname!='amplitude') and (parameters[parname] is None):
                     raise ValueError(f'I can only guess amplitudes, and that only if all are None. Here you gave me {parname}={parameters[parname]}')
-                     
-                if not parname in parameters.keys():
-                    parameters[parname] = copy.copy(self.default_parameters[parname])
-                    warnings.warn(f'Failed to find required parameter {parname} in the given values. Using default.')
+                if parname in parameters.keys():
+                    final_parameters[parname] = parameters[parname]
+                else:
+                    final_parameters[parname] = copy.copy(self.default_parameters[parname])
+                    warnings.warn(f'Failed to find required parameter {parname} in the given values. Using default value of {self.default_parameters[parname]}.')
         
         self.peakname=peakname
         self.fittype=fittype
-        self.parameters=parameters
+        self.parameters=final_parameters
         self.load_order_index=load_order_index
 
     def to_dict(self):

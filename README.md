@@ -22,20 +22,26 @@ pip install -e ./haxquantpy ./specqp ./
 If you use the provided example data, it is likely that the original timestamps of the files were altered, which breaks the metadata import.
 Run the "restore_timpestamps.py" script in the data folder to restore the example data timestamps before running the example notebooks.
 
-## Quickstart
-This is a quick summary of how an analysis with POLEVAL may look like. In contrast to the other notebooks below, it does not attempt to demponstrate details of the implementation,
-but shows all major steps of an analysis in a brief manner.
+## 0 - Quickstart
+This is a quick summary of how a full analysis with POLEVAL may look like. In contrast to the other notebooks below, it does not attempt to demponstrate details of the implementation, but shows all major steps of an analysis.
 
+## 1 - Data Loading and Handling
+ This notebook demonstrates how to load and plot data. It covers operations such as loading data, grouping data, and plotting data to visualize the results. The examples are written such as to enable a lower-level understanding of how these features are built up.
 
-## "Data Handling Example.ipynb"
- This notebook demonstrates how to load and plot data using the POLARISeval package. It may cover operations such as loading data, grouping data, and plotting data to visualize the results.
+## 2 - Data Manipulation
+ This notebook demonstrates how to do data manipulations, especially how to subtract background and how to normalize data. While the most common operations are pre-defined in the package, the notebook also shows how to define custom operations and apply them to the data.
 
-## Data Manipulation Example.ipynb"
- This notebook demonstrates how to do data manipulations, especially how to subtract background and how to normalize data.
- While the most common operations are pre-defined in the package, the notebook also shows how to define custom operations and apply them to the data.
-
-## "Data Fitting Example.ipynb"
+## 3 - Fitting
 This notebook showcases the fitting functionality of the POLARISeval package. It demonstrates how to fit data using the available fitters from the specqp package within the poleval context and plot and evaluate the results.
+
+## 4 - Sweep Processing
+This notebook shows how to plot and filter individual sweeps within a region or sequence, and how to binn it into a SequenceGroup.
+
+## 5 Overlayer Estimation
+This notebook shows how an overlayer estimation may be set up in a more step-by-step manner compared to the version shown in the Quickstart notebook.
+
+## 6 - Generate Run table
+This notebook shows how a run table can be generated.
 
 # Roadmap
 
@@ -53,18 +59,18 @@ As of February 2024, Poleval is in a late alpha stage where the core functionali
 - [x] Build a Wiki using sphinx ✅ 2024-02-13
 - [ ] Deploy the wiki and auto-build it through the gitlab pages function
 - [ ] Ditch the Plotter as a separate class.
-- [ ] make component_colors a standard and define it as dictionary mapping peak names to colors
+- [/] make component_colors a standard and define it as dictionary mapping peak names to colors
 - [x] Make sequences with different number of sweeps loadable 
 - [x] poleval wird über ssh authentifiziert und die sub-pakete über https - das sollten wir ändern! 
-- [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
+- [x] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
 - [ ] For plot_sweeps, using imshow instead of pcolormesh would be nice for curser hints
 - [ ] Make it possible to read in and append sweeps of several sequences in one command.
-- [ ] Add a show_trends fucntion that takes binding energies for one or more core levels and plots the mean values of the spectra around that energy.
+- [x] Add a show_trends fucntion that takes binding energies for one or more core levels and plots the mean values of the spectra around that energy.
 - [x] Release Stable 1.0 Version ✅ 2024-05-27
 
 ## Known Issues
-- [ ] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
-- [ ] region.get_area normalizes by dwell time which can be unexpected behavior!
+- [x] If Gauss and Lorentz Parameters are specified in the wrong order, the code mixes them up !
+- [x] region.get_area normalizes by dwell time which can be unexpected behavior!
 
 # Authors and acknowledgment
 The underlying specqp package was written by Mikhail Shipilin and further maintained and developed by Patrick Lömker.
