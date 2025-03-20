@@ -2658,6 +2658,19 @@ class SequenceGroup:
             core_levels_to_fit list[str]: List of core levels to fit, or 'all'
             ydata (str): Column to be used by the fitting algorithm
             kwargs: to be passed on to the globalfitter
+                    The globalfitter takes these:
+                        mode='full',
+                        overwrite='False',
+                        method='least_squares',
+                        max_nfev=None,
+                        guess_amplitude=False, 
+                        global_fit=False
+                        
+                        and forwards further kwargs to the lmfit minimizer.
+                        
+                        Notably, the keyword global_fit controls if the solver uses a fast convergence to the next
+                        local minimum using "least_squares" i.e. Levenberg-marquart (False), or a slower but more reliable global
+                        optimizer using "differential_evolution".
         Returns:
             a lift of ParameterResults, one for each entry of core_levels_to_fit. (unpacked if len==1)
         """
