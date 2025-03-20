@@ -1944,7 +1944,7 @@ class Sequence:
             name_by: Can be 'meta', 'interval', 'start', 'stop' or 'mid', and determines the name of the generated sequences if no custom names are given. With 'interval',
                                      the names will be a string, e.g. '1-2'. 'start' and 'stop' will make integers, 'mid' the middle of the bin range index as a float rounded to two digits after the comma. 
                                      'meta' can be used to retrieve metadata from our logs, it mandates the use of the 'meta_param' parameter
-            meta_param:  Needs to be a MetaParameters class object in conjunction with name_by='meta'
+            meta_param:  Needs to be a MetaParameters class object in conjunction with name_by='meta'. The default is to use the MetaParameters from Config.meta-param.
             include_all_events: Controls if smaller bins are added if the desired number of bins does not result in equally sized bins. Default is True. Set to false to enforce equally sized bins (with the danger of dropping some).
         Returns: 
             A new SequenceGroup object with the binned regions.
