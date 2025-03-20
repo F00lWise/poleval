@@ -1208,7 +1208,7 @@ class Region(specqp.Region):
                 component_colors = self.config.component_colors
             
         for i,peak in enumerate(self.fitter_object.get_peaks()):
-            peak_y = peak.get_virtual_data(num = multiply, multiply = bool(multiply))[1]
+            peak_y = peak.get_virtual_peak(num = multiply, multiply = bool(multiply))[1]
             
             axes.fill_between(fx, peak_y+offset+bg_y,y2=offset+bg_y,label = peak._id if label_components else None, color = component_colors[i], **kwargs)
     
