@@ -26,8 +26,6 @@ test_load*
 Example_save_O1s.csv
 processed_dat*
 fit_result.csv
-example_0_dataC1s.csv
-example_0_dataGa2p.csv
-example_0_dataO1s.csv
-example_0_dataPd3d.csv
-example_0_fit_results.cvs
+example_0_data*.csv
+example_0_fit_results.csv
+processed_data_*.csv
