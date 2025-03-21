@@ -1,5 +1,5 @@
 ---
-title: "POLEVAL: A Python package for AP-HAXPES analysis"
+title: "POLEVAL: A Python package for HAXPES analysis"
 tags:
   - Python
   - XPS
