@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Publishing DTD v1.2 20190208//EN"
+                  "JATS-publishing1.dtd">
+<article xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" dtd-version="1.2" article-type="other">
+<front>
+<journal-meta>
+<journal-id></journal-id>
+<journal-title-group>
+<journal-title>Journal of Open Source Software</journal-title>
+<abbrev-journal-title>JOSS</abbrev-journal-title>
+</journal-title-group>
+<issn publication-format="electronic">2475-9066</issn>
+<publisher>
+<publisher-name>Open Journals</publisher-name>
+</publisher>
+</journal-meta>
+<article-meta>
+<article-id pub-id-type="publisher-id">0</article-id>
+<article-id pub-id-type="doi">N/A</article-id>
+<title-group>
+<article-title>POLEVAL: A Python package for HAXPES
+analysis</article-title>
+</title-group>
+<contrib-group>
+<contrib contrib-type="author">
+<contrib-id contrib-id-type="orcid">https://orcid.org/0000-0002-2347-241X</contrib-id>
+<name>
+<surname>Engel</surname>
+<given-names>Robin Yoël</given-names>
+</name>
+<xref ref-type="aff" rid="aff-1"/>
+<xref ref-type="aff" rid="aff-2"/>
+</contrib>
+<contrib contrib-type="author" corresp="yes">
+<contrib-id contrib-id-type="orcid">https://orcid.org/0000-0002-5297-710X</contrib-id>
+<name>
+<surname>Lömker</surname>
+<given-names>Patrick</given-names>
+</name>
+<xref ref-type="aff" rid="aff-1"/>
+<xref ref-type="corresp" rid="cor-1"><sup>*</sup></xref>
+</contrib>
+<aff id="aff-1">
+<institution-wrap>
+<institution>Chemical Physics, Department of Physics, Stockholm
+University, Roslagstullsbacken 21, 114 21 Stockholm</institution>
+</institution-wrap>
+</aff>
+<aff id="aff-2">
+<institution-wrap>
+<institution>Wallenberg Initiative Materials Science for Sustainability,
+Stockholm University, Roslagstullsbacken 21, 114 21
+Stockholm</institution>
+</institution-wrap>
+</aff>
+</contrib-group>
+<author-notes>
+<corresp id="cor-1">* E-mail: <email></email></corresp>
+</author-notes>
+<pub-date date-type="pub" publication-format="electronic" iso-8601-date="2025-02-28">
+<day>28</day>
+<month>2</month>
+<year>2025</year>
+</pub-date>
+<volume>¿VOL?</volume>
+<issue>¿ISSUE?</issue>
+<fpage>¿PAGE?</fpage>
+<permissions>
+<copyright-statement>Authors of papers retain copyright and release the
+work under a Creative Commons Attribution 4.0 International License (CC
+BY 4.0)</copyright-statement>
+<copyright-year>1970</copyright-year>
+<copyright-holder>The article authors</copyright-holder>
+<license license-type="open-access" xlink:href="https://creativecommons.org/licenses/by/4.0/">
+<license-p>Authors of papers retain copyright and release the work under
+a Creative Commons Attribution 4.0 International License (CC BY
+4.0)</license-p>
+</license>
+</permissions>
+<kwd-group kwd-group-type="author">
+<kwd>Python</kwd>
+<kwd>XPS</kwd>
+<kwd>HAXPES</kwd>
+<kwd>ambient</kwd>
+<kwd>pressure</kwd>
+<kwd>Catalysis</kwd>
+</kwd-group>
+</article-meta>
+</front>
+<body>
+<sec id="summary">
+  <title>Summary</title>
+  <p>POLEVAL provides a software toolbox for collaborative, persistent
+  and reproducible analysis of XPS experiments. It allows to treat,
+  analyse and visualise the results of an extended experimental campaign
+  in a single python notebook in a consistent manner. Managing
+  experimental data in adequate objects enables experimentalists to
+  process and analyse measurements in very few lines of code, so as to
+  provide decision aids through online data analysis during
+  e.g. beamtime experiments. The persistent and self-documentary style
+  of the notebook-based analysis allows for easy communication of
+  intermediate results and enables progressive refinements into
+  publishable figures or exporting the results to other programs.</p>
+  <p>The toolbox facilitates various routines for data treatment
+  (normalization, cropping, etc.) and aggregation of spectra into groups
+  to analyse trends. It also enables quantitative analysis with three
+  major functions:</p>
+  <p>First, normalization to the photoionization cross-section and
+  probability of emission into the analyser cone allows for quantitative
+  comparisons between intensities from different core levels. The
+  integrated <italic>haxquantpy</italic> package allows easy retrieval
+  of literature values
+  (<xref alt="Trzhaskovskaya &amp; Yarzhemsky, 2018" rid="ref-trzhaskovskayaDiracFockPhotoionization2018" ref-type="bibr">Trzhaskovskaya
+  &amp; Yarzhemsky, 2018</xref>) for this purpose.</p>
+  <p>Second, an extensive fitting functionality is implemented to treat
+  groups of spectra together, rather than spectrum-by-spectrum. This
+  grouping allows reinforcing the fit algorithm with prior knowledge,
+  such as the equivalence of peak widths or positions between spectra,
+  which enables for more consistent, and importantly, more confident fit
+  results for sets of potentially noisy spectra.</p>
+  <p>Third, a simple formalism to estimate the thickness of adsorbate
+  layers based on the ratio between the substrate’s and adsorbate’s XPS
+  signal is implemented.</p>
+</sec>
+<sec id="statement-of-need">
+  <title>Statement of Need</title>
+  <p>XPS spectra are often analyzed using home developed tools to
+  perform the analysis. Here, results are reported by specifying
+  spectral shapes and background treatment, but often without a public
+  discussion or publication of the actual procedures, or with the use of
+  commercial software (Casa XPS, UniFit, …).</p>
+  <p>We find that common open-source source algorithms, including their
+  publication, discussion and common development can be extremely
+  beneficial for both the efficiency and scientific rigour of
+  experimental work.</p>
+  <p>While some open source software for XPS is available (i.e.
+  (<xref alt="Nakajima, 2024" rid="ref-nakajimaLG4X2024" ref-type="bibr">Nakajima,
+  2024</xref>) or
+  (<xref alt="Stansbury &amp; Lanzara, 2020" rid="ref-stansburyPyARPESAnalysisFramework2020" ref-type="bibr">Stansbury
+  &amp; Lanzara, 2020</xref>)), published software applicable to the
+  HAXPES regime and a with a focus on code efficiency is so far
+  lacking.</p>
+  <p>Our work is inspired by the special environment of synchrotron
+  based research, which necessitates a frequent information hand-over
+  and near-online data analysis. This motivates the choice of a Jupyter
+  notebook where a documented form of the proceedings (markdown
+  descriptions, headers together with spectra and analysis results) of
+  the last shifts is inherently generated and can be worked on
+  continually. Complex datasets often probe a certain dimension and vary
+  one parameter over sets of spectra. Consequently POLEVAL enables quick
+  plotting with many functions being able to get a single line of code
+  to combine a complex data set, while also enabling a smooth transition
+  into non-standard in-depth analysis within the same framework.</p>
+  <p>The next step after loading and manipulating data is analysing the
+  spectral contributions. The ability to enforce consistent (or even
+  equal) peak shape parameters over entire measurement series is
+  essential, especially in chemically sensitive applications
+  (<xref alt="Major et al., 2020" rid="ref-majorPracticalGuideCurve2020" ref-type="bibr">Major
+  et al., 2020</xref>), yet no published software so far provides this
+  functionality, to the best of the authors knowledge.</p>
+  <p>The big strength of XPS is that it is quantitative, a spectrum can
+  be related to the absolute abundance of chemical species in the sample
+  surface-near region. Experiments in the HAXPES regime using grazing
+  incidence X-rays necessitate a modelling of the X-ray penetration
+  length in combination with the electron emission pathway. This feature
+  is implemented in the tool such that, given the incidence angle and an
+  average adsorbate composition, sample surface coverages can be
+  quantified in terms of mono-layers.</p>
+</sec>
+<sec id="implementation">
+  <title>Implementation</title>
+  <fig>
+    <caption><p>Data pipeline using the poleval package, showing the key
+    classes and and their most important properties and methods as well
+    as typical result plots.</p></caption>
+    <graphic mimetype="image" mime-subtype="png" xlink:href="Figure1.png" />
+  </fig>
+  <p>The principle functions of POLEVAL are illustrated in <bold>Figure
+  1</bold>. Spectra and acquisition settings are read from text-files
+  generated by the SES software which controls the Scienta XPS analyser.
+  While XPS data from other sources (e.g. SPECS) can be read, the SES
+  text-files are tested most.</p>
+  <p>Spectra are organised in <monospace>Region</monospace> objects that
+  represent electronic core-levels. Each <monospace>Region</monospace>
+  object represents a single core-level spectrum and retains information
+  of the individual sweeps as well as the normalizations applied in the
+  import step.</p>
+  <p>An experiment typically compares sets of regions, which are
+  recorded together in an interleaved manner,
+  <monospace>Region</monospace> objects are thus organised into
+  <monospace>Sequence</monospace> objects, which correspond to a loaded
+  file. Key scientific insights often emerge from analysing trends - be
+  it dependent on time, temperature, gas pressure or other experimental
+  variables. Such comparisons are enabled by the
+  <monospace>SequenceGroup</monospace> class.</p>
+  <p>A <monospace>SequenceGroup</monospace> can be generated either from
+  a list of separately imported and treated
+  <monospace>Sequence</monospace> objects, or if applicable, by breaking
+  up and binning the sweeps contained in the
+  <monospace>Regions</monospace> of a single
+  <monospace>Sequence</monospace>. Each of these classes contain rich
+  functionality to facilitate the manipulation and intermediate
+  visualization of data, while also maintaining reproducibility of each
+  data treatment step taken. A <monospace>Config</monospace> object is
+  used to store global settings, such as the photon energy, but also fit
+  models for each core level and metadata in form of a
+  <monospace>QMS</monospace> object, which can be used for binning or
+  generating a run table as an experiment overview.</p>
+  <p>The peak fitting algorithm is based on the
+  <monospace>lmfit</monospace> package, but operates on all
+  <monospace>Regions</monospace> of the same core level within one
+  <monospace>SequenceGroup</monospace>, and allows for dependency
+  constraints between fit parameters. Common applications are to enforce
+  a common (yet variable) peak width across multiple peaks and spectra,
+  or defining a fixed ratio or distance between peak parameters in one
+  spectrum. Defining such constraints by imposing prior knowledge helps
+  to restrict the information content that must be extracted from
+  potentially noisy data and thus reduces the uncertainty of the fit
+  results.</p>
+  <p>Similarly, the estimation of the adsorbate overlayer thickness
+  requires a set of parameters, such as the lattice and atomic constants
+  of each material involved, to be defined explicitly, before an
+  estimate can be computed. The mathematic model is laid out in the
+  README.</p>
+</sec>
+<sec id="acknowledgements">
+  <title>Acknowledgements</title>
+  <p>This work was partially supported by the Wallenberg Initiative
+  Materials Science for Sustainability (WISE) funded by the Knut and
+  Alice Wallenberg Foundation.</p>
+  <p>We acknowledge Mikhail Shipilin for his conceptualization and basic
+  implementation of
+  specqp(<xref alt="Shipilin, 2025" rid="ref-shipilinSPECQPStandsSPECtroscopy2025" ref-type="bibr">Shipilin,
+  2025</xref>) that we used as the starting point to this project.</p>
+</sec>
+</body>
+<back>
+<ref-list>
+  <title></title>
+  <ref id="ref-majorPracticalGuideCurve2020">
+    <element-citation publication-type="article-journal">
+      <person-group person-group-type="author">
+        <name><surname>Major</surname><given-names>George H.</given-names></name>
+        <name><surname>Fairley</surname><given-names>Neal</given-names></name>
+        <name><surname>Sherwood</surname><given-names>Peter M. A.</given-names></name>
+        <name><surname>Linford</surname><given-names>Matthew R.</given-names></name>
+        <name><surname>Terry</surname><given-names>Jeff</given-names></name>
+        <name><surname>Fernandez</surname><given-names>Vincent</given-names></name>
+        <name><surname>Artyushkova</surname><given-names>Kateryna</given-names></name>
+      </person-group>
+      <article-title>Practical guide for curve fitting in x-ray photoelectron spectroscopy</article-title>
+      <source>Journal of Vacuum Science &amp; Technology A: Vacuum, Surfaces, and Films</source>
+      <year iso-8601-date="2020-12-01">2020</year><month>12</month><day>01</day>
+      <date-in-citation content-type="access-date"><year iso-8601-date="2023-09-22">2023</year><month>09</month><day>22</day></date-in-citation>
+      <volume>38</volume>
+      <issue>6</issue>
+      <issn>0734-2101</issn>
+      <uri>https://pubs.aip.org/jva/article/38/6/061203/1023652/Practical-guide-for-curve-fitting-in-x-ray</uri>
+      <pub-id pub-id-type="doi">10.1116/6.0000377</pub-id>
+      <fpage>061203</fpage>
+      <lpage></lpage>
+    </element-citation>
+  </ref>
+  <ref id="ref-nakajimaLG4X2024">
+    <element-citation publication-type="software">
+      <person-group person-group-type="author">
+        <name><surname>Nakajima</surname><given-names>Hideki</given-names></name>
+      </person-group>
+      <article-title>LG4X</article-title>
+      <publisher-name>Zenodo</publisher-name>
+      <year iso-8601-date="2024-01-10">2024</year><month>01</month><day>10</day>
+      <date-in-citation content-type="access-date"><year iso-8601-date="2025-03-20">2025</year><month>03</month><day>20</day></date-in-citation>
+      <uri>https://zenodo.org/doi/10.5281/zenodo.10477914</uri>
+      <pub-id pub-id-type="doi">10.5281/ZENODO.10477914</pub-id>
+    </element-citation>
+  </ref>
+  <ref id="ref-shipilinSPECQPStandsSPECtroscopy2025">
+    <element-citation publication-type="webpage">
+      <person-group person-group-type="author">
+        <name><surname>Shipilin</surname><given-names>Mikhail</given-names></name>
+      </person-group>
+      <article-title>SPECQP stands for SPECtroscopy Quick Peak</article-title>
+      <year iso-8601-date="2025-03-20">2025</year><month>03</month><day>20</day>
+      <uri>https://github.com/Shipilin/specqp</uri>
+    </element-citation>
+  </ref>
+  <ref id="ref-stansburyPyARPESAnalysisFramework2020">
+    <element-citation publication-type="article-journal">
+      <person-group person-group-type="author">
+        <name><surname>Stansbury</surname><given-names>Conrad</given-names></name>
+        <name><surname>Lanzara</surname><given-names>Alessandra</given-names></name>
+      </person-group>
+      <article-title>PyARPES: An analysis framework for multimodal angle-resolved photoemission spectroscopies</article-title>
+      <source>SoftwareX</source>
+      <year iso-8601-date="2020-01-01">2020</year><month>01</month><day>01</day>
+      <date-in-citation content-type="access-date"><year iso-8601-date="2025-03-20">2025</year><month>03</month><day>20</day></date-in-citation>
+      <volume>11</volume>
+      <issn>2352-7110</issn>
+      <uri>https://www.sciencedirect.com/science/article/pii/S2352711019301633</uri>
+      <pub-id pub-id-type="doi">10.1016/j.softx.2020.100472</pub-id>
+      <fpage>100472</fpage>
+      <lpage></lpage>
+    </element-citation>
+  </ref>
+  <ref id="ref-trzhaskovskayaDiracFockPhotoionization2018">
+    <element-citation publication-type="article-journal">
+      <person-group person-group-type="author">
+        <name><surname>Trzhaskovskaya</surname><given-names>M. B.</given-names></name>
+        <name><surname>Yarzhemsky</surname><given-names>V. G.</given-names></name>
+      </person-group>
+      <article-title>Dirac–Fock photoionization parameters for HAXPES applications</article-title>
+      <source>Atomic Data and Nuclear Data Tables</source>
+      <year iso-8601-date="2018-01">2018</year><month>01</month>
+      <date-in-citation content-type="access-date"><year iso-8601-date="2019-01-29">2019</year><month>01</month><day>29</day></date-in-citation>
+      <volume>119</volume>
+      <uri>https://linkinghub.elsevier.com/retrieve/pii/S0092640X16300596</uri>
+      <pub-id pub-id-type="doi">10.1016/j.adt.2017.04.003</pub-id>
+      <fpage>99</fpage>
+      <lpage>174</lpage>
+    </element-citation>
+  </ref>
+</ref-list>
+</back>
+</article>
