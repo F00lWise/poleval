@@ -11,7 +11,7 @@ authors:
   - name: Robin Yoël Engel
     orcid: 0000-0002-2347-241X
     equal-contrib: false
-    affiliation: 1,2
+    affiliation: "1,2"
   - name: Patrick Lömker
     orcid: 0000-0002-5297-710X
     equal-contrib: false
