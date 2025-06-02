@@ -18,9 +18,9 @@ pip install -e ./haxquantpy ./specqp ./
 # Example Notebooks
 
 The seven example notebooks are written to give anyone new to poleval a way to go through all major functionalities of the package. 
-As a side function, running all example notebooks also represents the current way of testing code changes.
 The Quickstart notebook is the most informative one if you want to start an analysis, but also if you want need example code for standard applications.
 The other 6 notebooks are designed to give a deeper understanding into how poleval is implemented "under the hood", by demonstrating both high-level and low-level implementations of common analysis steps.
+As a side function, running all example notebooks also represents the current way of testing code changes.
 
 > Before running the examples:
 > If you use the provided example data, it is likely that the original timestamps of the data files were altered, which breaks the metadata import.
