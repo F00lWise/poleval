@@ -17,29 +17,39 @@ pip install -e ./haxquantpy ./specqp ./
 
 # Example Notebooks
 
-If you use the provided example data, it is likely that the original timestamps of the files were altered, which breaks the metadata import.
-Run the "restore_timpestamps.py" script in the data folder to restore the example data timestamps before running the example notebooks.
+The seven example notebooks are written to give anyone new to poleval a way to go through all major functionalities of the package. 
+As a side function, running all example notebooks also represents the current way of testing code changes.
+The Quickstart notebook is the most informative one if you want to start an analysis, but also if you want need example code for standard applications.
+The other 6 notebooks are designed to give a deeper understanding into how poleval is implemented "under the hood", by demonstrating both high-level and low-level implementations of common analysis steps.
+
+> Before running the examples:
+> If you use the provided example data, it is likely that the original timestamps of the data files were altered, which breaks the metadata import.
+> Run the "restore_timpestamps.py" script in the data folder to restore the example data timestamps before running the example notebooks.
 
 ## 0 - Quickstart
 This is a quick summary of how a full analysis with POLEVAL may look like. In contrast to the other notebooks below, it does not attempt to demponstrate details of the implementation, but shows all major steps of an analysis.
 
 ## 1 - Data Loading and Handling
- This notebook demonstrates how to load and plot data. It covers operations such as loading data, grouping data, and plotting data to visualize the results. The examples are written such as to enable a lower-level understanding of how these features are built up.
+ This notebook demonstrates how to load and plot data. It covers operations such as loading data, grouping data, and plotting data to visualize the results. The examples are written such as to enable a lower-level understanding of how these features are built up, and demonstrates parallel functionality from Region, Sequence and SequenceGroup classes.
 
 ## 2 - Data Manipulation
- This notebook demonstrates how to do data manipulations, especially how to subtract background and how to normalize data. While the most common operations are pre-defined in the package, the notebook also shows how to define custom operations and apply them to the data.
+ This notebook demonstrates how to do data manipulations, especially how to subtract background and how to normalize data. While the most common operations are pre-defined in the package, the notebook also shows how to define custom operations and apply them to the data by use of the make_region_modifier decorator.
 
 ## 3 - Fitting
 This notebook showcases the fitting functionality of the POLARISeval package. It demonstrates how to fit data using the available fitters from the specqp package within the poleval context and plot and evaluate the results.
 
 ## 4 - Sweep Processing
-This notebook shows how to plot and filter individual sweeps within a region or sequence, and how to binn it into a SequenceGroup.
+This notebook shows how to plot and filter individual sweeps within a region or sequence, and how to binn it into a SequenceGroup for manipulation of sweep-resolved data.
 
 ## 5 Overlayer Estimation
-This notebook shows how an overlayer estimation may be set up in a more step-by-step manner compared to the version shown in the Quickstart notebook.
+This notebook shows how an overlayer estimation may be set up in a more step-by-step manner, compared to the quicker version shown in the Quickstart notebook.
 
 ## 6 - Generate Run table
-This notebook shows how a run table can be generated.
+This notebook shows how a run table can be generated from metadata files.
+
+# Contributing
+
+Contributions to this project are very welcome! Please see [CONTRIBUTING.md] for details on how to contribute.
 
 
 # Implementation Details
