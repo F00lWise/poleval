@@ -7,7 +7,7 @@ from .utilities import subtract_linear_bg, shirley_bkg
 def make_region_modifier(read_column:str='final', overwrite:bool=True,
                          write_column:str='auto', correction_label:str=None):
     """
-    This is a decorator factory for modifying a 'region' object by applying a function to its data and adding the result as a new column.
+    This is a decorator factory for modifying a 'region' object by applying a function to its data and adding the result as a new column (or the same!).
 
     :param read_column: The name of the column in the 'region' object from which data is read (default: 'final').
     :param overwrite: If True, overwrite an existing column with the same name (default: True).
@@ -102,6 +102,7 @@ def divide_foot(x,y, average_over=5):
 def crop_region(region, start, end, overwrite=True):
     """
     Crop region to a certain energy range
+
     :param start: Start energy
     :param end: End energy
     :param overwrite: Edit the region in place. Only set this to false if you want to keep the original region and you catch the return of this function
@@ -112,6 +113,7 @@ def crop_region(region, start, end, overwrite=True):
 def shift_x(x,y, offset):
     """
     Subtract offset from energy axis
+
     :param offset: energy offset
     """
     return x - offset
@@ -124,6 +126,7 @@ def add(x, y, offset):
 def smooth_savitzky(x, y, win, pol):
     """
     apply savitzky-golay filter to final
+    
     :param win: Window
     :param pol: Polynomial order
     """

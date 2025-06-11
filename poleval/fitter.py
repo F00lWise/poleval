@@ -17,7 +17,7 @@ import os
 @dataclass
 class Parameter:
     """
-    Just a nice container to contain parameter values
+    Just a nice container to contain parameter values that we wwant to use in a fit. Maybe amplitudes, centers, widths ... of a peak...
     """
     value: float
     fix: bool
@@ -26,9 +26,10 @@ class Parameter:
     dependencetype: str # 'Independent' or 'Common'
     dependencebase: None
     
-    def __init__(self, value, fix=False, min=0., max=None, dependencetype='Independent', dependencebase=None): # we choose min=0 and max=None because so far its physical and makes sense. Other things depend on this :) Go figure ;)
+    def __init__(self, value, fix=False, min=0., max=None, dependencetype='Independent', dependencebase=None): 
+        # we choose min=0 and max=None because so far its physical and makes sense. Other things depend on this :) Go figure ;)
         
-        # WAS macht eigentlich Sinn
+        # Check that dependencetype is a defined value
         if not dependencetype in ['Independent', 'Common', 'Dependent +','Dependent *', 'Same']:
             raise ValueError('Unknown dependency type.')
         
@@ -69,7 +70,7 @@ class PeakDefinition:
                 }
     
     def __init__(self, peakname, fittype, parameters = None, load_order_index=None):
-        
+        """ initizalize a peak. fittype should be one of peak_types """
         peak_types = {
             "Gauss": ["amplitude", "center", "fwhm"],
             "Lorentz": ["amplitude", "center", "fwhm"],
@@ -85,22 +86,25 @@ class PeakDefinition:
             
         # If no parameters are given, define a sensible default
         parname_list = peak_types[fittype]
+        final_parameters = {}
         if parameters is None:
-            parameters = {}
+            # Paste all the default parameters if nothing was given
             for parname in parname_list:
-                parameters[parname] = copy.copy(self.default_parameters[parname])
+                final_parameters[parname] = copy.deepcopy(self.default_parameters[parname])
         else:
+            
             for parname in parname_list:
                 if (parname!='amplitude') and (parameters[parname] is None):
                     raise ValueError(f'I can only guess amplitudes, and that only if all are None. Here you gave me {parname}={parameters[parname]}')
-                     
-                if not parname in parameters.keys():
-                    parameters[parname] = copy.copy(self.default_parameters[parname])
-                    warnings.warn(f'Failed to find required parameter {parname} in the given values. Using default.')
+                if parname in parameters.keys():
+                    final_parameters[parname] = parameters[parname]
+                else:
+                    final_parameters[parname] = copy.copy(self.default_parameters[parname])
+                    warnings.warn(f'Failed to find required parameter {parname} in the given values. Using default value of {self.default_parameters[parname]}.')
         
         self.peakname=peakname
         self.fittype=fittype
-        self.parameters=parameters
+        self.parameters=final_parameters
         self.load_order_index=load_order_index
 
     def to_dict(self):
@@ -123,6 +127,7 @@ class PeakDefinition:
         
 @dataclass
 class ParameterResult:
+    """A class that contains the results of the fit in a structured way."""
     peak_names: list = None
     sequence_names = None
     parameter_names = ['centers',    'areas',     'g_fwhms',     'l_fwhms',     'asymmetries',     'amplitudes', 
@@ -133,6 +138,9 @@ class ParameterResult:
     
 
     def __init__(self, sequence_group, core_level):
+        """ Gets initialized with a SequenceGroup where the fit ran and the name of the core_level
+        
+        Collects for the defined fit types the parameters amplitude, center, l_fwhm.... and stores them in itself."""
         self.core_level = core_level
         self.config = sequence_group.config
         self.peak_names = []
@@ -213,9 +221,11 @@ class ParameterResult:
                             
                             self.backgrounds[bg_type][i] = reg.fitter_object._Bg[bg_type]
     def plot(self, **kwargs):
+        """Dispatches to the relevant plotter function."""
         return self.config.plotter._plot_parameter_result(self, **kwargs)
                     
     def plot_area(self, errorbar=False, axes=None, colors=None, **kwargs):
+        """Dispatches to the relevant plotter function."""
         self.config.plotter._plot_peak_area(self, errorbar, axes, colors, **kwargs)
         
     def get_fitparam_correlation(self, p1, p2):
@@ -224,13 +234,13 @@ class ParameterResult:
         Parameter names should bz specified as <Peak_name>_<amplitude> etc. 
         
         Parameters:
-        - core_level (int): The core level index.
-        - p1 (str): The name of the first fit parameter.
-        - p2 (str): The name of the second fit parameter.
+            core_level (int): The core level index.
+            p1 (str): The name of the first fit parameter.
+            p2 (str): The name of the second fit parameter.
 
         Returns:
-        - np.array: An array of correlations between the two fit parameters for each sequence.
-        - np.array: An array of covariances between the two fit parameters for each sequence.
+            np.array: An array of correlations between the two fit parameters for each sequence.
+            np.array: An array of covariances between the two fit parameters for each sequence.
         """
         res = self.sequence_group.fit_results[self.core_level]
         # Extract the covariance matrix and parameter indices
@@ -282,6 +292,10 @@ class ParameterResult:
 def save_to_directory(peak_list, directory="./interdata/fit_model", backgrounds = None, crop = None, overwrite=True):
     """
     Save a list of PeakDefinition instances to separate JSON files in a directory.
+
+    If directory and its potential parents does not exist it gets created.
+
+    Overwrites potentially already existing files.
 
     Parameters:
         peak_list (list): List of PeakDefinition instances.
@@ -387,12 +401,12 @@ def load_fitparams(config, core_levels, dir="./interdata/fit_model"):
     As opposed to load_from_directory, this directly writes all selected core_levels into the profided config object.
 
     Parameters:
-    - config: The configuration object to add the fit parameters to.
-    - core_levels: A list of core levels to load fit parameters for.
-    - dir: The directory path where the fit parameters are stored. Default is "./interdata/fit_model".
+        config: The configuration object to add the fit parameters to.
+        core_levels: A list of core levels to load fit parameters for.
+        dir: The directory path where the fit parameters are stored. Default is "./interdata/fit_model".
 
     Returns:
-    config: The configuration object with the fit parameters added. 
+        config: The configuration object with the fit parameters added. 
             (This is not a copy - the object is always also modified in place.)
     """
     for core_level in core_levels:

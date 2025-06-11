@@ -2,10 +2,10 @@ from setuptools import setup, find_packages
 
 setup(
     name='poleval',
-    version='0.1',
-    description='A wrapper around specqp that enables convenient loading and plotting data within jupyter notebooks.',
-    author='Robin Y. Engel',
-    author_email='robin.engel@fysik.su.se',
+    version='1.0',
+    description='This tool enables convenient loading and plotting of AP-HAXPES data within jupyter notebooks.',
+    author='Robin Y. Engel and Patrick Lömker',
+    author_email='robin.engel@fysik.su.se, patrick.loemker@fysik.su.se',
     python_requires='>3.10.0',
     packages=find_packages(),
     url='https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval',

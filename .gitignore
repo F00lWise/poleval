@@ -1,4 +1,5 @@
 .ipynb_checkpoints/*
+.idea/*
 poleval/__pycache__/*.pyc
 poleval/__pycache__
 Example_Peaks_Pd/*
@@ -16,15 +17,15 @@ docs/*
 .sync_f48d219fc8c9.db
 .sync_f48d219fc8c9.db-shm
 .sync_f48d219fc8c9.db-wal
-poleval.egg-info/dependency_links.txt
-poleval.egg-info/requires.txt
-poleval.egg-info/SOURCES.txt
-poleval.egg-info/top_level.txt
-poleval.egg*
+poleval.egg-info/*
 data/meta/
 build/
 poleval-0.1/
 dist
 test_load*
 Example_save_O1s.csv
-build/lib/poleval/datahandler.py
+processed_dat*
+fit_result.csv
+example_0_data*.csv
+example_0_fit_results.csv
+processed_data_*.csv

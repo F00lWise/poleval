@@ -2,6 +2,7 @@ import numpy as np
 import scipy as sc
 
 def flatten_list(nested_list):
+    """assume you have a list of lists and you prefer it to be a list where the list elements are appended."""
     flat_list = []
     for row in nested_list:
         flat_list.extend(row)
@@ -11,11 +12,14 @@ def flatten_list(nested_list):
 def shirley_bkg(x, y, bounds=(None, None), backwards=True, shirley_endpoint=None, shirley_endpoint_width=20,
                 compare_end=False):
     """
-    Robins shirley function
-
-    shirley_endpoint: point in the spectrum from which the max background value is extracted, normally its the lasty point
-    shirley_endpoint_width: averaging values around shirley_endpoint?
-    compare_end: if True, raises the end of the shirley background to match the spectrum[shirley_endpoint], otherwise, matches both at shirley_endpoint
+    Shirley function
+    Params:
+        x: the array with energy data unused.
+        y: the array containing intensity data
+        backwards: if x is backwards 
+        shirley_endpoint: point in the spectrum from which the max background value is extracted, normally its the lasty point
+        shirley_endpoint_width: averaging values around shirley_endpoint?
+        compare_end: if True, raises the end of the shirley background to match the spectrum[shirley_endpoint], otherwise, matches both at shirley_endpoint
     """
     # Copy and flip spectrum
     spec = y.copy()
@@ -67,6 +71,7 @@ def shirley_bkg(x, y, bounds=(None, None), backwards=True, shirley_endpoint=None
 def subtract_linear_bg(x, y, endpoint_widths=1):
     """
     Subtract linear background from the input data.
+
     :param x: energy axis
     :param y: y-axis data.
     :param endpoint_widths: Either an integer, in which case the ends of y are averaged over so many points;
@@ -132,11 +137,11 @@ def binn_x(x, N):
     Bins the an axis into bins of size N and returns the binned x values.
 
     Parameters:
-    - x (array-like): The x values to be binned.
-    - N (int): The size of bins to create.
+        x (array-like): The x values to be binned.
+        N (int): The size of bins to create.
 
     Returns:
-    - new_x (ndarray): The binned x values.
+        new_x (ndarray): The binned x values.
     """
     newlen = len(x) // N
     if len(x) % N != 0:
