@@ -13,7 +13,8 @@ git clone --recursive https://gitlab.fysik.su.se/operando-catalysis-spectroscopy
 cd polariseval
 pip install -e ./haxquantpy ./specqp ./
 ```
-
+Please check that you select your relevant python kernel in the example notebooks.
+Also make sure that the current versions of the submodules has been checked out (branch poleval_dev for specqp).
 
 # Example Notebooks
 
