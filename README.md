@@ -11,6 +11,8 @@ Furthermore, poleval implements a fitting functionality aiming to make fitting o
 ```
 git clone --recursive https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git
 cd polariseval
+python -m venv env
+source env/bin/activate
 pip install -e ./haxquantpy ./specqp ./
 ```
 Please check that you select your relevant python kernel in the example notebooks.

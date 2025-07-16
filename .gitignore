@@ -29,3 +29,4 @@ fit_result.csv
 example_0_data*.csv
 example_0_fit_results.csv
 processed_data_*.csv
+env/
