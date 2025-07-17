@@ -22,17 +22,13 @@ import unittest
 from nbconvert.preprocessors import ExecutePreprocessor
 
 PROJ_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../examples/"))
+# Run all notebooks with the default kernel of the current virtual environment
+KERNEL = "python3"
 
 
 def run_notebook(notebook_path):
     nb = nbformat.read(notebook_path, as_version=4)
-    # Note that one could run with a designated kernel:
-    # ep = ExecutePreprocessor(kernel_name=KERNEL)
-    #
-    # Here we assume that Jupyter is installed in the same virtual
-    # environment that holds POLEVAL, so we do not need to change
-    # the kernel.
-    ep = ExecutePreprocessor()
+    ep = ExecutePreprocessor(kernel_name=KERNEL)
     # metadate declares _where_ (in which folder) to execute notebook
     ep.preprocess(nb, {"metadata": {"path": PROJ_DIR}})
 
