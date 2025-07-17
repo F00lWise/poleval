@@ -24,4 +24,5 @@ setup(
         "ipympl",
         "openpyxl"
     ],
+    
 )
