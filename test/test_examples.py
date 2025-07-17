@@ -50,32 +50,33 @@ class TestExampleNotebooks(unittest.TestCase):
 
 class TestGeneratedData(unittest.TestCase):
 
-    def calculate_checksum(file_path):
-        """Calculate the SHA256 checksum of a file."""
-        sha256 = hashlib.sha256()
-        with open(file_path, "rb") as f:
-            while chunk := f.read(8192):
-                sha256.update(chunk)
-        return sha256.hexdigest()
 
-    class TestGeneratedData(unittest.TestCase):
-        def test_checksums(self):
-            """
-            This function should assert that SHA256 hashes (or similar) of generated
-            data files have certain (hard-coded) values, so we can make sure that
-            updates of POLEVAL do not change the retrieved results.
-            """
-            file_paths = os.path.join(PROJ_DIR, ["example_0_dataC1s.csv",
-                                                 'example_0_dataGa2p.csv',
-                                                 'example_0_dataO1s.csv',
-                                                 'example_0_dataPd3d.csv'])
-            expected_checksums = ["01ca934cb72a4096cebcebc4e847dfff1b492495d271ddc76f340c71f2703cde",
-                                  '604be5f36f762c4b8775da784bb48b48aeb6658916773a3e73c1683f872f79f4',
-                                  '76fe33f8766756e45e764c7b07b2d86f0e4716b54f40f14748fc315dc05b311a',
-                                  'f0c898ffae72f4fa265eefe9d80726fb81c35161060646f69269472fec0b6b5b']
-            for file_path, expected_checksum in zip(file_paths, expected_checksums):
-                actual_checksum = calculate_checksum(file_path)
-                self.assertEqual(actual_checksum, expected_checksum, "Checksum does not match!")
+    def test_checksums(self):
+        def calculate_checksum(file_path):
+            """Calculate the SHA256 checksum of a file."""
+            sha256 = hashlib.sha256()
+            with open(file_path, "rb") as f:
+                while chunk := f.read(8192):
+                    sha256.update(chunk)
+            return sha256.hexdigest()
+        
+        """
+        This function should assert that SHA256 hashes (or similar) of generated
+        data files have certain (hard-coded) values, so we can make sure that
+        updates of POLEVAL do not change the retrieved results.
+        """
+        filenames = ["example_0_dataC1s.csv",
+                        'example_0_dataGa2p.csv',
+                        'example_0_dataO1s.csv',
+                        'example_0_dataPd3d.csv']
+        expected_checksums = ['01ca934cb72a4096cebcebc4e847dfff1b492495d271ddc76f340c71f2703cde',
+                                '604be5f36f762c4b8775da784bb48b48aeb6658916773a3e73c1683f872f79f4',
+                                '76fe33f8766756e45e764c7b07b2d86f0e4716b54f40f14748fc315dc05b311a',
+                                'f0c898ffae72f4fa265eefe9d80726fb81c35161060646f69269472fec0b6b5b']
+        for filename, expected_checksum in zip(filenames, expected_checksums):
+            file_path = os.path.join(PROJ_DIR, filename)
+            actual_checksum = calculate_checksum(file_path)
+            self.assertEqual(actual_checksum, expected_checksum, "Checksum does not match!")
 
 
 if __name__ == "__main__":
