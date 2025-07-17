@@ -8,6 +8,14 @@ Furthermore, poleval implements a fitting functionality aiming to make fitting o
 
 
 # Installation
+## Ready built package
+For a quick installation of the built package, run
+```
+pip install git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git@joss_paper
+```
+Note that this does nott pull the example notebooks or makes the install editable - see below for that.
+
+## Full editable pull
 ```
 git clone --recursive https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git
 cd polariseval
