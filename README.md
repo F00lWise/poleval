@@ -10,6 +10,7 @@ Furthermore, poleval implements a fitting functionality aiming to make fitting o
 # Installation
 
 ## Try it!
+You can play with the example notebooks directly in a binder:
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/git/https%3A%2F%2Fgitlab.fysik.su.se%2Foperando-catalysis-spectroscopy%2Fpolariseval/joss_paper?urlpath=%2Fdoc%2Ftree%2Fexamples%2FExample+0+-+Quickstart.ipynb)
 
 ## Direct install via pip
