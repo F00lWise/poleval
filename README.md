@@ -8,7 +8,11 @@ Furthermore, poleval implements a fitting functionality aiming to make fitting o
 
 
 # Installation
-## Ready built package
+
+## Try it!
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/git/https%3A%2F%2Fgitlab.fysik.su.se%2Foperando-catalysis-spectroscopy%2Fpolariseval/joss_paper?urlpath=%2Fdoc%2Ftree%2Fexamples%2FExample+0+-+Quickstart.ipynb)
+
+## Direct install via pip
 For a quick installation of the built package, run
 ```
 pip install git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git@joss_paper
