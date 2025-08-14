@@ -24,11 +24,13 @@ Note that this does nott pull the example notebooks or makes the install editabl
 ```
 git clone --recursive https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git
 cd polariseval
+
 python -m venv env
 source env/bin/activate
+
 pip install -e ./haxquantpy ./specqp ./
 ```
-Please check that you select your relevant python kernel in the example notebooks.
+Please check that you select your relevant python kernel in the example notebooks. The two lines in the middle are optional and put the installation into a newly creatted environment "env".
 Also make sure that the current versions of the submodules has been checked out (branch poleval_dev for specqp).
 
 ## Testing
