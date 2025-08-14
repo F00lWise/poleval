@@ -2636,7 +2636,7 @@ class SequenceGroup:
         thicknesses = np.zeros(len(total_adsorbate[0]))
         for i, (ad, sub) in enumerate(zip(total_adsorbate[1], total_substrate[1])):
             thicknesses[i] = polover.find_thickness(ad, core_level_adsorbate, sub, core_level_substrate, normalized=normalized)
-            if verbose: print(f'Thickness of adsorbate on {ad} is {thickness:.2f} Å')
+            if verbose: print(f'Thickness of adsorbate on {ad} is {thicknesses[i]:.2f} Å')
         return sequence_names, thicknesses
 
     def plot_map(self, axes=None, colormap=None, **kwargs):
