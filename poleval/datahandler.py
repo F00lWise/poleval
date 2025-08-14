@@ -3059,9 +3059,9 @@ class SequenceGroup:
         x=x[indices]
         y = [seq.get_region(core_level).get_data('final')[indices] for seq in self.sequences]
         
-        model = lmfit.models.DoniachModel()
+        model = lmfit.models.VoigtModel() + lmfit.models.ConstantModel()
         
-        params = model.make_params(amplitude = np.max(y[0]), center = np.mean(en_limits), sigma = 0.5)
+        params = model.make_params(amplitude = np.max(y[0]), center = x[np.argmax(y[0])], sigma = 0.5, gamma = 0.2)
         
         results = [model.fit(y[i], params, x=x) for i in range(len(self.sequences))]
         centers = [result.params['center'].value for result in results]
