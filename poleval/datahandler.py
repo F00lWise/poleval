@@ -1827,13 +1827,14 @@ class Sequence:
                     return i
             raise ValueError(f'requested region {region_name} not found in regions: {self.region_names}')
 
-    def normalize_to_region(self, reference_region: str, en_limits=[None, None], norm_by='max'):
+    def normalize_to_region(self, reference_region: str, en_limits=[None, None], norm_by='max', y_data_normregion='final'):
         """Normalizes the sequence to one reference region in the energy window en_limits by one of the allowed_norms specified below.
 
         Args:
             reference_region (str): The name of the reference region to normalize to.
             en_limits (list, optional): The energy limits for the normalization. Defaults to [None, None].
             norm_by (str, optional): The normalization method to use. Must be one of the allowed_norms 'max', 'sum', or 'integral'. Defaults to 'max'.
+            y_data_normregion (str, optional): y_data column which the reference region looks at, defaults to 'final'; Changing the write-column is not implented.
 
         Returns:
             self: The updated instance of the data handler.
@@ -1852,11 +1853,11 @@ class Sequence:
             raise ValueError('Make sure en_limits has the format [float, float]!')
 
         if norm_by == 'max':
-            normto = self.get_region(reference_region).get_max(en_limits=copy.copy(en_limits))
+            normto = self.get_region(reference_region).get_max(en_limits=copy.copy(en_limits), y_data=y_data_normregion)
         elif norm_by == 'sum':
-            normto = self.get_region(reference_region).get_sum(en_limits=copy.copy(en_limits))
+            normto = self.get_region(reference_region).get_sum(en_limits=copy.copy(en_limits), y_data=y_data_normregion)
         elif norm_by == 'integral':
-            normto = self.get_region(reference_region).get_integral(en_limits=copy.copy(en_limits))
+            normto = self.get_region(reference_region).get_integral(en_limits=copy.copy(en_limits), y_data=y_data_normregion)
         else:
             raise KeyError(f"norm_by must be in {allowed_norms}")
 
@@ -2130,14 +2131,14 @@ class Sequence:
         self.region_names[self.region_names.index(current_name)] = new_name
         return self
 
-    def get_region_integral(self, region_name, en_limits=[None, None], col='final', average=False) -> float:
+    def get_region_integral(self, region_name, en_limits=[None, None], y_data='final', average=False) -> float:
         """
         Returns the integral of a single region or a list of regions.
 
         Args:
             region_name (str or list): The name of the region(s) to calculate the integral for.
             en_limits (list, optional): Energy limits [min, max] for the integral calculation. Defaults to [None, None].
-            col (str, optional): The column to use for the integral calculation. Defaults to 'final'.
+            y_data (str, optional): The column to use for the integral calculation. Defaults to 'final'.
             average (bool, optional): Whether to calculate the average integral. Defaults to False.
 
         Returns:
@@ -2153,12 +2154,12 @@ class Sequence:
             integrals = []
             for regname in region_name:
                 region_name_correct = self.region_name_lookup(regname)
-                integral = self.get_region(region_name_correct).get_integral(en_limits, col, average=average)
+                integral = self.get_region(region_name_correct).get_integral(en_limits, y_data, average=average)
                 integrals.append(integral)
             return integrals
         else:
             region_name_correct = self.region_name_lookup(region_name)
-            return self.get_region(region_name_correct).get_integral(en_limits, col, average=average)
+            return self.get_region(region_name_correct).get_integral(en_limits, y_data, average=average)
 
 
 class SequenceAuger(Sequence):
@@ -2788,7 +2789,7 @@ class SequenceGroup:
         plt.tight_layout()
         return axes
 
-    def get_region_integrals(self, core_levels, en_limits=[None,None], col='final', average=False):
+    def get_region_integrals(self, core_levels, en_limits=[None,None], y_data='final', average=False):
         """
         Similar to Sequence.get_region_integral, but for all sequences in the group.
         
@@ -2797,7 +2798,7 @@ class SequenceGroup:
         Parameters:
             core_levels (list): List of core levels to consider.
             en_limits (list, optional): Energy limits for integration. Defaults to [None, None].
-            col (str, optional): Column name to use for integration. Defaults to 'final'.
+            y_data (str, optional): Column name to use for integration. Defaults to 'final'.
             average (bool, optional): Whether to calculate the average of the integrals. Defaults to False.
 
         Returns:
@@ -2805,7 +2806,7 @@ class SequenceGroup:
         """
         integrals = {}
         for seq in self.sequences:
-            integrals[seq.name] = seq.get_region_integral(core_levels, en_limits=en_limits, col=col, average=average)
+            integrals[seq.name] = seq.get_region_integral(core_levels, en_limits=en_limits, y_data=y_data, average=average)
         return integrals
         
                 
