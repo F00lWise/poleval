@@ -21,6 +21,7 @@ import unittest
 
 from nbconvert.preprocessors import ExecutePreprocessor
 import hashlib
+import pandas as pd
 
 PROJ_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../examples/"))
 # Run all notebooks with the default kernel of the current virtual environment
@@ -53,11 +54,15 @@ class TestGeneratedData(unittest.TestCase):
 
     def test_checksums(self):
         def calculate_checksum(file_path):
-            """Calculate the SHA256 checksum of a file."""
+            """Calculate the SHA256 checksum of a normalized CSV file."""
+            df = pd.read_csv(file_path)
+            # round floats to 10 decimal places to avoid errors from computational precision
+            df = df.round(10)
+            # Serialize the DataFrame to a consistent CSV string
+            normalized_csv = df.to_csv(index=False)
+            # Compute the checksum of the normalized content
             sha256 = hashlib.sha256()
-            with open(file_path, "rb") as f:
-                while chunk := f.read(8192):
-                    sha256.update(chunk)
+            sha256.update(normalized_csv.encode("utf-8"))
             return sha256.hexdigest()
         
         """
@@ -69,10 +74,11 @@ class TestGeneratedData(unittest.TestCase):
                         'example_0_dataGa2p.csv',
                         'example_0_dataO1s.csv',
                         'example_0_dataPd3d.csv']
-        expected_checksums = ['01ca934cb72a4096cebcebc4e847dfff1b492495d271ddc76f340c71f2703cde',
-                                '604be5f36f762c4b8775da784bb48b48aeb6658916773a3e73c1683f872f79f4',
-                                '76fe33f8766756e45e764c7b07b2d86f0e4716b54f40f14748fc315dc05b311a',
-                                'f0c898ffae72f4fa265eefe9d80726fb81c35161060646f69269472fec0b6b5b']
+        
+        expected_checksums = ['d7efd303650c478f99b3276f944f3c6e0d22e217cfe78f9536d91b3630354be7',
+                                '716d16ef6dd70dc29f1b228772dcb5c0e1f72076847a643e84593bf8c1e74ad2',
+                                '3d564c3e8452edbcad41c453086abb9f7168abc1d7b380f5d5ae4bfe48ccacb6',
+                                'f9f8eec123457a9482b96252197baa09b13a1ad60d339925cf42adcfa6e9962e']
         for filename, expected_checksum in zip(filenames, expected_checksums):
             file_path = os.path.join(PROJ_DIR, filename)
             actual_checksum = calculate_checksum(file_path)
