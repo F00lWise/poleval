@@ -1,0 +1,39 @@
+[project]
+name = "poleval"
+version = "1.0.1"
+description = "Convenient loading and plotting of AP-HAXPES data within Jupyter notebooks."
+authors = [
+    { name="Robin Y. Engel", email="robin.engel@fysik.su.se" },
+    { name="Patrick Lömker", email="patrick.loemker@fysik.su.se" }
+]
+requires-python = ">=3.10"
+readme = "README.md"
+license = {text = "MIT"}
+dependencies = [
+    "lmfit>=1.2",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "xraylib>=4.1",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+    "numba>=0.60",
+    "ipympl>=0.9",
+    "openpyxl>=3.1",
+    "nbformat",
+    "nbconvert",
+    "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@97a7b36d5ad834ba1fa146ecc493f108cb2fe455",
+    "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
+]
+
+[project.urls]
+Homepage = "https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval"
+Repository = "https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["poleval"]
+

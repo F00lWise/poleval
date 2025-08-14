@@ -8,13 +8,39 @@ Furthermore, poleval implements a fitting functionality aiming to make fitting o
 
 
 # Installation
+
+## Try it!
+You can play with the example notebooks directly in a binder:
+[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/git/https%3A%2F%2Fgitlab.fysik.su.se%2Foperando-catalysis-spectroscopy%2Fpolariseval/joss_paper?urlpath=%2Fdoc%2Ftree%2Fexamples%2FExample+0+-+Quickstart.ipynb)
+
+## Direct install via pip
+For a quick installation of the built package, run
+```
+pip install git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git@joss_paper
+```
+Note that this does nott pull the example notebooks or makes the install editable - see below for that.
+
+## Full editable pull
 ```
 git clone --recursive https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git
 cd polariseval
+python -m venv env
+source env/bin/activate
 pip install -e ./haxquantpy ./specqp ./
 ```
 Please check that you select your relevant python kernel in the example notebooks.
 Also make sure that the current versions of the submodules has been checked out (branch poleval_dev for specqp).
+
+## Testing
+You can either run the example notebooks described below or check that they all run using the testing script:
+````
+python -m unittest discover -s test/ -k "Example"
+```
+After having run example 0, which generates some processed data, you can also run
+````
+python -m unittest discover -s test/ -k "Generated"
+```
+to ensure that the main normalizations and data treatments perform as normal.
 
 # Example Notebooks
 
