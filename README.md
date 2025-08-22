@@ -35,11 +35,11 @@ Also make sure that the current versions of the submodules has been checked out 
 
 ## Testing
 You can either run the example notebooks described below or check that they all run using the testing script:
-````
+```
 python -m unittest discover -s test/ -k "Example"
 ```
 After having run example 0, which generates some processed data, you can also run
-````
+```
 python -m unittest discover -s test/ -k "Generated"
 ```
 to ensure that the main normalizations and data treatments perform as normal.
