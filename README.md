@@ -146,7 +146,7 @@ We use a model for estimating the adsorbate coverage which assumes a single homo
 - $\lambda'$: Effective probing depth \[m]
 - $I_0$: Incident intensity \[typically uncalibrated -> arb unit]
 - $\rho$: Density \[atoms m^-3]
-- $\sigma$: Photo-ionization cross-section \[m^-2]
+- $\sigma$: Photo-ionization cross-section \[m^2]
 - $d$: Adsorbate layer thickness \[m]
 - $z$: Sample depth \[Å]
 - $S$: Signal intensity from photoelectrons leaving the sample (not accounting for instrumental functions) \[typically uncalibrated -> arb unit]
