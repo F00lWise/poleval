@@ -23,7 +23,7 @@ dependencies = [
     "nbformat",
     "nbconvert",
     "haxquantpy",
-    "specqp"
+    "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
 ]
 
 [project.urls]
