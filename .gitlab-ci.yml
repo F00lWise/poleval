@@ -3,10 +3,16 @@ stages:
 
 pages:
   stage: deploy
-  image: alpine:latest
+  image: python:3.12-slim
+  before_script:
+    - python -m pip install --upgrade pip
+    # Sphinx + your theme
+    - python -m pip install sphinx sphinx_rtd_theme
+    # Optional: install your package if autodoc imports it
+    # - python -m pip install .
   script:
-    - mkdir public
-    - echo "<h1>Hello from GitLab CI for polariseval</h1>" > public/index.html
+    # Build Sphinx docs directly into the public/ folder
+    - sphinx-build -b html docs/source public
   artifacts:
     paths:
       - public
