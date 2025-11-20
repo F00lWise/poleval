@@ -1,3 +1,5 @@
+image: python:3.12-slim
+
 stages:
   - build
   - test
@@ -5,28 +7,33 @@ stages:
 
 build-job:
   stage: build
-  before-script:
+  script:
     - apt-get update && apt-get install -y git
     - python -m pip install --upgrade pip
     # Sphinx + theme
     - python -m pip install sphinx sphinx_rtd_theme
-    # Install package e 
+    # Install package 
     - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
     - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
     - python -m pip install .
-  script:
+
     - echo "Installations complete"
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
 
 unit-test-job:
   stage: test
   script:
-    - python -m unittest discover -s test/ -k "Example"
-    - python -m unittest discover -s test/ -k "Generated"
-
+    - python -m pip install pytest
+    - pytest -k "Example" test/
+    - pytest -k "Generated" test/
+    #- python -m unittest discover -s test/ -k "Example"
+    #- python -m unittest discover -s test/ -k "Generated"
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+    
 pages:
   stage: deploy
-  image: python:3.12-slim
-
   script:
     # Build Sphinx docs directly into the public/ folder
     - sphinx-build -b html docs/source public
