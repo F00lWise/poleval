@@ -6,9 +6,11 @@ pages:
   image: python:3.12-slim
   before_script:
     - python -m pip install --upgrade pip
-    # Sphinx + your theme
+    # Sphinx + theme
     - python -m pip install sphinx sphinx_rtd_theme
-    # Optional: install your package if autodoc imports it
+    # Install package e 
+    - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
+    - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
     - python -m pip install .
   script:
     # Build Sphinx docs directly into the public/ folder
