@@ -5,6 +5,7 @@ pages:
   stage: deploy
   image: python:3.12-slim
   before_script:
+    - apt-get update && apt-get install -y git
     - python -m pip install --upgrade pip
     # Sphinx + theme
     - python -m pip install sphinx sphinx_rtd_theme
