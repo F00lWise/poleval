@@ -1,10 +1,11 @@
 stages:
+  - build
+  - test
   - deploy
 
-pages:
-  stage: deploy
-  image: python:3.12-slim
-  before_script:
+build-job:
+  stage: build
+  script:
     - apt-get update && apt-get install -y git
     - python -m pip install --upgrade pip
     # Sphinx + theme
@@ -13,6 +14,17 @@ pages:
     - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
     - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
     - python -m pip install .
+
+unit-test-job:
+  stage: test
+  script:
+    - python -m unittest discover -s test/ -k "Example"
+    - python -m unittest discover -s test/ -k "Generated"
+
+pages:
+  stage: deploy
+  image: python:3.12-slim
+
   script:
     # Build Sphinx docs directly into the public/ folder
     - sphinx-build -b html docs/source public
