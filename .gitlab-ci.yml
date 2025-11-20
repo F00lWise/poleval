@@ -5,7 +5,7 @@ stages:
 
 build-job:
   stage: build
-  script:
+  before-script:
     - apt-get update && apt-get install -y git
     - python -m pip install --upgrade pip
     # Sphinx + theme
@@ -14,6 +14,8 @@ build-job:
     - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
     - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
     - python -m pip install .
+  script:
+    - echo "Installations complete"
 
 unit-test-job:
   stage: test
