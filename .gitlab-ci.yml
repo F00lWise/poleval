@@ -9,8 +9,8 @@ pages:
     # Sphinx + theme
     - python -m pip install sphinx sphinx_rtd_theme
     # Install package e 
-    - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy@main"
-    - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp@poleval_dev"
+    - python -m pip install "haxquantpy @ https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy@main"
+    - python -m pip install "specqp @ https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp@poleval_dev"
     - python -m pip install .
   script:
     # Build Sphinx docs directly into the public/ folder
