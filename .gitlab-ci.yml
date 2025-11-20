@@ -5,38 +5,80 @@ stages:
   - test
   - deploy
 
+# ---------------------------
+# 1. BUILD STAGE
+# ---------------------------
+
 build-job:
   stage: build
   script:
+    # System deps
     - apt-get update && apt-get install -y git
-    - python -m pip install --upgrade pip
-    # Sphinx + theme
-    - python -m pip install sphinx sphinx_rtd_theme
-    # Install package 
-    - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
-    - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
-    - python -m pip install .
 
-    - echo "Installations complete"
+    # Upgrade pip + enable wheel building
+    - python -m pip install --upgrade pip wheel
+
+    # Create wheel output directory
+    - mkdir wheels
+
+    # Build wheels for Git-based dependencies
+    - python -m pip wheel -w wheels "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
+    - python -m pip wheel -w wheels "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
+
+    # Build wheel for package (poleval/polariseval)
+    - python -m pip wheel -w wheels .
+
+    # Build wheels for documentation dependencies
+    - python -m pip wheel -w wheels sphinx sphinx_rtd_theme
+
+    - echo "Wheel build complete."
+
+  artifacts:
+    paths:
+      - wheels
   rules:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
 
+
+# ---------------------------
+# 2. TEST STAGE
+# ---------------------------
+
 unit-test-job:
   stage: test
+  dependencies:
+    - build-job
   script:
-    - python -m pip install pytest
+    # Install dependencies from wheels only (offline!)
+    - python -m pip install --no-index --find-links=wheels poleval
+    - python -m pip install --no-index --find-links=wheels pytest
+
+    # Run the explicit test classes
     - python -m unittest test.test_examples.TestExampleNotebooks
     - python -m unittest test.test_examples.TestGeneratedData
   rules:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
 
+
+# ---------------------------
+# 3. DEPLOY STAGE (GitLab Pages)
+# ---------------------------
+
 pages:
   stage: deploy
+  dependencies:
+    - build-job
   script:
-    # Build Sphinx docs directly into the public/ folder
+    # Install everything needed for docs from wheels
+    - python -m pip install --no-index --find-links=wheels poleval
+    - python -m pip install --no-index --find-links=wheels sphinx sphinx_rtd_theme
+
+    # Build HTML docs into public/
     - sphinx-build -b html docs/source public
+
   artifacts:
     paths:
       - public
+
   rules:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
