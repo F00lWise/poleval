@@ -36,26 +36,26 @@ class ExperimentConfig:
     """
     Standard entries to the parameter dictionary config_dict:
 
-    basic_params (all are required):
-    'datadir': str, where to read data from
-    'datadir_qms': str, where to read QMS data from (Often in RGA folder and called TPD_XZYA.dat)
-    'prefix': prefix for data files
-    'photon energy': float
-    'normalize_by_sweeps': bool
-    'normalize_by_dwell_time': bool
-    'binding': True if binding energy axis, False for kinetic
+    basic_params (all are required):  
+    'datadir': str, where to read data from  
+    'datadir_qms': str, where to read QMS data from (Often in RGA folder and called TPD_XZYA.dat)  
+    'prefix': prefix for data files  
+    'photon energy': float  
+    'normalize_by_sweeps': bool  
+    'normalize_by_dwell_time': bool  
+    'binding': True if binding energy axis, False for kinetic  
 
     additional params (optional):
-    'T_calib_setpoints': list of setpoints
-    'T_calib_measured_offsets': list of measured offsets
-    'energy_shift': float by which every spectrum will be shifted upon loading from file
-    'figure_width': width of plotter figures. Default= 10
-    'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file
-    'qms_duplicate_strategy': can be reduce or interpolate and selects, if given how the QMS routine acts if it encounters duplicate Timestamps.
-    'auto_load_run_table' : Can be set to check if the Sequence constructor should update the run table by default
+    'T_calib_setpoints': list of setpoints  
+    'T_calib_measured_offsets': list of measured offsets  
+    'energy_shift': float by which every spectrum will be shifted upon loading from file  
+    'figure_width': width of plotter figures. Default= 10  
+    'rt_config': list of Fields to read into the run table, check rt_config_base for inspiration or a RGA file  
+    'qms_duplicate_strategy': can be reduce or interpolate and selects, if given how the QMS routine acts if it encounters duplicate Timestamps.  
+    'auto_load_run_table' : Can be set to check if the Sequence constructor should update the run table by default  
     'Timezone': All times need to be given with correct timezones applied. 
-    We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.
-    (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)
+    We assume that the config is to be used with the Europe/Berlin time zone, if you are in a different one use set_timezone.  
+    (Our goal is to make all things be readable without conversion from the labbook that we assume to be in your local time zone!)  
     """
     datadir_unset_warned = False
     def __init__(self, config_dict, plotter = None) -> None:
@@ -179,7 +179,7 @@ class ExperimentConfig:
     def get_T_surface(self, T_set: float)-> float:
         """Returns the surface temperature for a given setpoint temperature.
         Uses the calibration data T_calib_setpoints and T_calib_measured_offsets to fit a polynomial.
-        Args:
+        Parameters:
             T_set (_type_): Thermocouple setpoint temperature
         Returns:
             T_surface (_type_): Sample surface temperature
@@ -187,7 +187,7 @@ class ExperimentConfig:
         return self._fit_set_to_surface(T_set)
     def get_T_set(self, T_surface):
         """Returns the setpoint temperature for a given surface temperature.
-        Args:
+        Parameters:
             T_surface (_type_): Sample surface temperature
         Returns:
             T_set (_type_): Thermocouple setpoint temperature
