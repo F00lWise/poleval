@@ -9,7 +9,7 @@ pages:
     # Sphinx + your theme
     - python -m pip install sphinx sphinx_rtd_theme
     # Optional: install your package if autodoc imports it
-    # - python -m pip install .
+    - python -m pip install .
   script:
     # Build Sphinx docs directly into the public/ folder
     - sphinx-build -b html docs/source public
