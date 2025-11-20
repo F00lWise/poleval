@@ -25,13 +25,13 @@ unit-test-job:
   stage: test
   script:
     - python -m pip install pytest
-    - pytest -k "Example" test/
-    - pytest -k "Generated" test/
-    #- python -m unittest discover -s test/ -k "Example"
-    #- python -m unittest discover -s test/ -k "Generated"
+    #- pytest -k "Example" test/
+    #- pytest -k "Generated" test/
+    - python -m unittest discover -s test/ -k "Example"
+    - python -m unittest discover -s test/ -k "Generated"
   rules:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
-    
+
 pages:
   stage: deploy
   script:
