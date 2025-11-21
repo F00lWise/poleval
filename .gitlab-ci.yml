@@ -8,8 +8,7 @@ stages:
 before_script:
   - apt-get update && apt-get install -y git
   - python -m pip install --upgrade pip
-  # Sphinx + theme
-  - python -m pip install sphinx sphinx_rtd_theme
+
   # Install package 
   - python -m pip install "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@main"
   - python -m pip install "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
@@ -25,7 +24,12 @@ build-job:
 unit-test-job:
   stage: test
   script:
+    # Additional installations needed for the tests
     - python -m pip install pytest
+    - python -m pip install ipykernel nbclient nbconvert
+    - python -m ipykernel install --name python3 --sys-prefix
+
+    # the actual tests
     - python -m unittest test.test_examples.TestExampleNotebooks
     - python -m unittest test.test_examples.TestGeneratedData
   rules:
@@ -34,6 +38,9 @@ unit-test-job:
 pages:
   stage: deploy
   script:
+    # Sphinx + theme
+    - python -m pip install sphinx sphinx_rtd_theme
+
     # Build Sphinx docs directly into the public/ folder
     - sphinx-build -b html docs/source public
   artifacts:
