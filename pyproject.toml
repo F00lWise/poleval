@@ -22,7 +22,7 @@ dependencies = [
     "openpyxl>=3.1",
     "nbformat",
     "nbconvert",
-    "haxquantpy @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/haxquantpy.git@97a7b36d5ad834ba1fa146ecc493f108cb2fe455",
+    "haxquantpy",
     "specqp @ git+https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git@poleval_dev"
 ]
 
