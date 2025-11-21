@@ -36,6 +36,9 @@ def run_notebook(notebook_path):
 
 
 class TestExampleNotebooks(unittest.TestCase):
+    """
+    Runs the example notebooks
+    """
     def test_executes_wo_error_evaluation(self):
         """
         This function simply runs all notebooks and checks that no
@@ -50,8 +53,9 @@ class TestExampleNotebooks(unittest.TestCase):
                 run_notebook(notebook_path)
 
 class TestGeneratedData(unittest.TestCase):
-
-
+    """
+    Checks that spectra saved from the example notebooks remain unchanged.
+    """
     def test_checksums(self):
         def calculate_checksum(file_path):
             """Calculate the SHA256 checksum of a normalized CSV file."""

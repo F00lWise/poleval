@@ -1,0 +1,20 @@
+stages:
+  - deploy
+
+pages:
+  stage: deploy
+  image: python:3.12-slim
+  before_script:
+    - python -m pip install --upgrade pip
+    # Sphinx + your theme
+    - python -m pip install sphinx sphinx_rtd_theme
+    # Optional: install your package if autodoc imports it
+    - python -m pip install .
+  script:
+    # Build Sphinx docs directly into the public/ folder
+    - sphinx-build -b html docs/source public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
