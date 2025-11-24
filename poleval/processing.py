@@ -58,7 +58,15 @@ def make_region_modifier(read_column:str='final', overwrite:bool=True,
             region.add_correction(correction_label)
 
             return result
-        wrapper.__signature__ = inspect.signature(wrapper)
+
+        # Remove x and y from the function signature
+        original_signature = inspect.signature(func)
+        params = [inspect.Parameter("region", inspect.Parameter.POSITIONAL_OR_KEYWORD)]
+        for p in original_signature.parameters.values():
+            if p.name not in ("x", "y"):   # drop low-level args
+                params.append(p)
+
+        wrapper.__signature__ = inspect.Signature(params)
         return wrapper
 
     return decorator
