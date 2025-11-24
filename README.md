@@ -68,6 +68,12 @@ pip install -e .
 ```
 Note that `poleval`uses the specific development branch `poleval_dev`from the `specqp`package, which in this case must be checked out manually.
 
+## Online Documentation
+
+An online documentation can be found here:
+http://operando-catalysis-spectroscopy.pages.fysik.su.se/polariseval/poleval.html
+The documentation is generated from the docstrings automatically upon each update of the main branch, after the tests below succeeded.
+
 ## Testing
 You can either run the example notebooks described below manually or check that they all run correctly using the testing script:
 ```
@@ -78,6 +84,7 @@ After having run example 0, which generates some processed data, you can also ru
 python -m unittest discover -s test/ -k "Generated"
 ```
 to ensure that the main normalizations and data treatments perform as normal.
+These tests are also performed automatically upon each push to the main branch.
 
 # Example Notebooks
 The seven example notebooks are written to give anyone new to `poleval` a way to go through all major functionalities of the package. 
@@ -89,8 +96,8 @@ As a side function, running all example notebooks also represents the current wa
 > If you use the provided example data, it is likely that the original timestamps of the data files were altered, which breaks the metadata import.
 > Run the `restore_timpestamps.py` script in the data folder to restore the example data timestamps before running the example notebooks.
 
-## 0 - Quickstart
-This is a quick summary of how a full analysis with `poleval` may look like. In contrast to the other notebooks below, it does not attempt to demonstrate details of the implementation, but shows all major steps of an analysis.
+## 0 - Short Full Example
+This is an example of how a short but full analysis with `poleval` may look like. In contrast to the other notebooks below, it does not attempt to demonstrate details of the implementation, but shows all major steps of an analysis.
 
 ## 1 - Data Loading and Handling
  This notebook demonstrates how to load and plot data. It covers operations such as loading data, grouping data, and plotting data to visualize the results. The examples are written such as to enable a lower-level understanding of how these features are built up, and demonstrates the in-depth functionality from `Region`, `Sequence` and `SequenceGroup` classes, including redundant ways to achieve similar outcomes to deepen understanding.
