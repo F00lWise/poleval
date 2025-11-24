@@ -2,6 +2,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import specqp
 import scipy as sc
+from functools import wraps
+import inspect
 from .utilities import subtract_linear_bg, shirley_bkg
 
 def make_region_modifier(read_column:str='final', overwrite:bool=True,
@@ -31,6 +33,7 @@ def make_region_modifier(read_column:str='final', overwrite:bool=True,
     """
 
     def decorator(func):
+        @wraps(func)
         def wrapper(region, *args, **kwargs):
             nonlocal read_column, overwrite, write_column, correction_label
 
@@ -56,6 +59,14 @@ def make_region_modifier(read_column:str='final', overwrite:bool=True,
 
             return result
 
+        # Remove x and y from the function signature
+        original_signature = inspect.signature(func)
+        params = [inspect.Parameter("region", inspect.Parameter.POSITIONAL_OR_KEYWORD)]
+        for p in original_signature.parameters.values():
+            if p.name not in ("x", "y"):   # drop low-level args
+                params.append(p)
+
+        wrapper.__signature__ = inspect.Signature(params)
         return wrapper
 
     return decorator
@@ -67,37 +78,48 @@ mod_region = make_region_modifier(read_column='final', write_column='final', ove
 
 @mod_region
 def multiply_by_factor(x,y,factor):
-    """multipy with a factor to normalize the data"""
+    """
+    Multipy with a factor to normalize the data
+    """
     return y*factor
 
 @mod_region
 def normalize_by_constant(x,y,factor):
-    """divide by a factor to normalize the data"""
+    """
+    Divide by a factor to normalize the data
+    """
     return y/factor
 
 @mod_region
 def normalize_by_max(x,y):
-    """Divide by the maximum value of the data to normalize it."""
+    """
+    Divide by the maximum value of the data to normalize it.
+    """
     return y/np.max(y)
 
 @mod_region
 def subtract_min(x,y, average_over=5):
-    """Subtract the average of the <endpoint_widths> minimum values of the data from the data."""
+    """
+    Subtract the average of the <average_over> minimum values of the data from the data.
+    """
     average_of_lowest = np.mean(np.sort(y)[:average_over])
     return y - average_of_lowest
 
 @mod_region
 def subtract_foot(x,y, average_over=5):
-    """Subtract the average of the last <endpoint_widths>  values from the spectrum."""
+    """
+    Subtract the average of the last <average_over>  values from the spectrum.
+    """
     return y - np.mean(y[-average_over:])
 
 
 @mod_region
 def divide_foot(x,y, average_over=5):
-    """Subtract the average of the last <endpoint_widths>  values from the spectrum."""
+    """
+    Divide the spectrum by the average of the last <average_over>  values.
+    """
     return y / np.mean(y[-average_over:])
-
-
+    
 #    SeqGroup.apply_by_region_name(specqp.Region.crop_region, ['O1s'], 536, 528.3,True)
 def crop_region(region, start, end, overwrite=True):
     """
@@ -132,5 +154,9 @@ def smooth_savitzky(x, y, win, pol):
     """
     return  sc.signal.savgol_filter(y, win, pol)
 
+
+### Decorating functions from utilities
+
 simple_linear_bkg = mod_region(subtract_linear_bg)
+
 simple_shirley_bkg = mod_region(shirley_bkg)
