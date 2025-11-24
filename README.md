@@ -42,7 +42,10 @@ If you want to edit the package while using it, we recommend an editable install
 ```
 git clone --recursive https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/polariseval.git
 cd polariseval
-pip install -e ./haxquantpy ./specqp ./
+
+python -m pip install -e ./haxquantpy
+python -m pip install -e ./specqp
+python -m pip install -e . --no-deps
 ```
 
 ## FAQ / Common issues
@@ -64,9 +67,10 @@ git clone https://gitlab.fysik.su.se/operando-catalysis-spectroscopy/specqp.git
 cd specqp
 git checkout poleval_dev
 
-pip install -e .
+pip install -e . --no-deps
 ```
 Note that `poleval`uses the specific development branch `poleval_dev`from the `specqp`package, which in this case must be checked out manually.
+The --no-deps flag prevents that pip complains that the local installation you just downloaded from the online one is no longer that same online version, which is specifically required in the dependencies in order to fix the branch.
 
 ## Online Documentation
 
