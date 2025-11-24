@@ -154,5 +154,9 @@ def smooth_savitzky(x, y, win, pol):
     """
     return  sc.signal.savgol_filter(y, win, pol)
 
+
+### Decorating functions from utilities
+
 simple_linear_bkg = mod_region(subtract_linear_bg)
+
 simple_shirley_bkg = mod_region(shirley_bkg)
