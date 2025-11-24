@@ -10,6 +10,7 @@ T_calib_setpoints:
 - 400
 binding: true
 datadir: ./data/xps
+energy_shift: 0
 normalize_by_dwell_time: true
 normalize_by_sweeps: true
 photon_energy: 4596.035
