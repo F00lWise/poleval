@@ -3154,7 +3154,7 @@ class SequenceGroup:
                 ax = ax
             offset = 0.5 *np.max(y[0])
             for i in range(len(self.sequences)):
-                label = f'{Efs[i]: .3f}+/-{widths[i]/2:.3f}eV' if legend else 'fit'
+                label = f'{Efs[i]: .3f}+/-{results[0].params['Ef'].stderr:.3f}eV' if legend else 'fit'
                 ax.plot(x,y[i]+i*offset,'.')
                 ax.plot(x, results[i].best_fit+i*offset, 'r-', label=label)
                 
