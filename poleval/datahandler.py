@@ -3080,7 +3080,7 @@ class SequenceGroup:
 
     def get_fermilevel(self, core_level, en_limits=None, plot=False, ax=None, legend=True):
         """
-        Fit a Fermi-Dirac Step function to the Fermi-Leveland return the fitted parameters for each sequence.
+        Fit a Fermi-Dirac Step function to the Fermi-Level and return the fitted parameters for each sequence.
         Warning: Same X scales of all Sequences is required for this to work.
 
         Parameters
