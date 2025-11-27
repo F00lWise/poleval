@@ -40,7 +40,7 @@ This file lists the primary authors, maintainers, and contributors to the `polev
 
 ### **Nils Lüttschwager**
 
-* Extensive code review
+* A particularly extensive code review during submission to JOSS
 * Suggestions improving test coverage, structure, and documentation quality
 
 ---
